@@ -2025,6 +2025,7 @@
     });
     var hint;
     if (opt && (opt.kind === 'ready' || opt.kind === 'unready')) hint = 'Wird gesendet …';
+    else if (p.ready && meAway()) hint = 'Du warst weg – ein Bot hat für dich „Bereit“ gedrückt. Mit „Zurück“ spielst du wieder selbst.';
     else if (p.ready) hint = (v.allReady ? 'Alle sind bereit, gleich geht es los.' : 'Du bist bereit. Warte auf die anderen …') + ' Mit „Zurück“ kannst du noch einmal tauschen.';
     else if (swapPrev) hint = 'Getauscht! Passt das so? Dann tippe auf „Bereit“.';
     else if (swapSel) hint = 'Jetzt die Karte antippen, mit der du tauschen willst.';
@@ -2246,9 +2247,25 @@
   function renderTop(d) {
     var v = d.v, t = $('turn'), x = $('turnText');
     if (v.phase === 'over') { t.className = 'tbar'; x.textContent = 'Runde beendet'; }
+    else if (d.turn === d.me && meAway()) { t.className = 'tbar'; x.textContent = 'Bot spielt für dich'; }   // abwesend: kein Gold, der Knopf unten sagt, wie es zurückgeht
     else if (d.turn === d.me) { t.className = 'tbar me'; x.textContent = 'Du bist dran'; }
     else { t.className = 'tbar'; x.textContent = nameOf(v, d.turn) + ' ist dran'; }
     tickClock();
+  }
+  /* Abwesend (net.js p.idle): Nach zwei eigenen Zügen in Folge mit Zeitablauf spielt ein Bot für mich. Ein Tipp auf
+   * „Du warst weg“ (oder jede eigene Spielaktion) beendet das. Nach dem Tipp 3 s Ruhe, bis der Host es bestätigt hat. */
+  var awayOff = 0;
+  function meAway() {
+    var info = cur && cur.lobby && cur.lobby.players[cur.seat];
+    return !!(info && info.idle && !info.left && Date.now() - awayOff > 3000);
+  }
+  function awayTap() {
+    if (!meAway()) return;
+    awayOff = Date.now();
+    Hap.fire('tap');
+    Snd.play('tick');
+    try { session.act({ t: 'idle', on: false }); } catch (e) { /* nichts */ }
+    renderAll();
   }
 
   /* ---------- Zeitlimit: Anzeige ---------- */
@@ -2300,6 +2317,7 @@
     }
     var off = !p.bot && (info.online === false || !!info.left);
     if (off) box.classList.add('off');
+    if (info.idle && !info.left) box.classList.add('idle');
     var n = p.n - (ov && ov.holdSeat === seat ? (ov.holdN != null ? ov.holdN : ov.pile.length) : 0) - (ov && ov.drawSeat === seat ? ov.drawN : 0) - (rollHold[seat] || 0);
     if (n < 0) n = 0;
     var hb = el('span', 'opp-hand' + (n ? '' : ' zero'));
@@ -2317,6 +2335,7 @@
     box.appendChild(row);
     if (info.left) box.appendChild(el('span', 'opp-tag auto gone', 'hat verlassen – Bot spielt'));
     else if (info.auto) box.appendChild(el('span', 'opp-tag auto', 'Bot spielt'));
+    else if (info.idle) box.appendChild(el('span', 'opp-tag auto', 'abwesend – Bot spielt'));
     else if (off) box.appendChild(el('span', 'opp-tag', cur.isHost ? 'offline – tippen' : 'offline'));
     return box;
   }
@@ -2564,7 +2583,11 @@
     }
   }
   function renderActions(d) {
-    var v = d.v, bP = $('btnPickup'), bL = $('btnPlay'), hint = $('actHint');
+    var v = d.v, bP = $('btnPickup'), bL = $('btnPlay'), hint = $('actHint'), bB = $('btnBack');
+    /* Abwesend: Die Leiste gehört dem Knopf „Du warst weg“ – Karten wählen und legen geht trotzdem (beendet es auch) */
+    var away = v.phase === 'play' && !d.p.place && !d.opt && meAway();
+    bB.hidden = !away;
+    if (away) { bP.hidden = bL.hidden = hint.hidden = true; return; }
     var text = '', showP = false, showL = false, pulse = false, strong = false, counter = false, quiet = false;
     var top = v.pile.length ? v.pile[v.pile.length - 1] : null;
     /* Liegen nur Joker auf dem Stapel, gibt es nichts aufzunehmen: Der Joker wird bloß abgeräumt. */
@@ -3016,11 +3039,13 @@
     else if (!dealt) { dealt = true; if (doc.visibilityState !== 'hidden' && me && !me.ready) dealNow = true; }
     if (v.phase === 'play' && v.turn === v.you && v.my) sel = sel.filter(function (c) { return v.my.playable.indexOf(c) >= 0; });
     else sel = [];
-    /* Jemand hat die laufende Partie verlassen: kurz Bescheid sagen. */
+    /* Jemand hat die laufende Partie verlassen oder ist abwesend (ein Bot spielt für ihn): kurz Bescheid sagen. */
+    var idleMsg = null;
     if (pv && prev.lobby && snap.lobby && v.seq >= pv.seq) {
       snap.lobby.players.forEach(function (q, i) {
         var was = prev.lobby.players[i];
         if (q.left && was && !was.left && was.name === q.name) toast(q.name + ' hat verlassen – ein Bot spielt weiter');
+        else if (q.idle && was && !was.idle && was.name === q.name && !q.left) idleMsg = i === v.you ? ['Du warst weg', 'Ein Bot spielt für dich, bis du wieder tippst'] : 'Bot spielt für ' + q.name;
       });
     }
 
@@ -3029,6 +3054,7 @@
       if (ev.auto) { toast(ev.seat === v.you ? 'Zeit abgelaufen – es wurde für dich gespielt' : 'Zeit abgelaufen: Für ' + nameOf(v, ev.seat) + ' wurde gespielt'); Snd.play('timeout'); if (ev.seat === v.you) Hap.fire('bad'); }
       else if (ev.t === 'start' && ev.forced) { toast('Zeit abgelaufen – die Runde beginnt'); Snd.play('timeout'); }
     }
+    if (idleMsg) toast(idleMsg);   // nach der Zeitablauf-Meldung desselben Stands: sie sagt mehr
     if (pv && pv.phase === 'play' && v.phase === 'over' && !skip) { Snd.play(v.loser === v.you ? 'lose' : 'over', 650); scratchSeq = v.seq; }
     var anim = !skip && pv && pv.phase === 'play' && ev && ev.seq === v.seq && v.seq === pv.seq + 1 && pv.turn === ev.seat &&
       doc.visibilityState !== 'hidden' && body.getAttribute('data-screen') === 'game';
@@ -4477,6 +4503,7 @@
     renderSettings();
   });
   on('btnPickup', askPickup);
+  on('btnBack', awayTap);
   on('btnPlay', playButton);
   on('pileTap', playSelection);
   /* Die Rangliste erscheint mitten im Spiel: Ein Tipp, der noch einer Karte galt, darf keinen Knopf auslösen. */

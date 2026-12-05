@@ -255,6 +255,7 @@ test('Zeitlimit Zug: nach T.turn zieht der Host für den Spieler am Zug (ev.auto
     const v1 = host.snap.view;
     assert.equal(v1.seq, v0.seq + 1, 'genau ein Zug');
     assert.equal(v1.ev.seat, 0); assert.equal(v1.ev.auto, true);
+    host.act({ t: 'idle', on: false });   // Tipp auf „Du warst weg“: sonst spielt nach zwei Zügen mit Zeitablauf ein Bot
     autos++;
     if (v1.ev.t === 'pickup' || v1.ev.t === 'flipfail') {
       pickups++;
@@ -298,6 +299,8 @@ test('Zeitlimit beim Gast: die Uhr kommt mit jedem Stand an; läuft sie ab, wird
     assert.deepEqual({ seat: host.snap.view.ev.seat, auto: host.snap.view.ev.auto }, { seat, auto: true });
     w.until(() => guest.snap.view.seq === seq + 1, 100, 'Ben sieht den Timer-Zug');
     assert.equal(guest.snap.view.ev.auto, true);
+    // Tipp auf „Du warst weg“: sonst spielt nach zwei Zügen mit Zeitablauf ein Bot (Abwesend)
+    if (seat === 0) host.act({ t: 'idle', on: false }); else guest.act({ t: 'idle', on: false });
   }
   // Ein eigener Zug vor Ablauf: kein auto, und die Uhr beginnt neu
   w.until(() => host.snap.view.phase !== 'play' || host.snap.view.turn === 0, 5000, 'Anna am Zug');
