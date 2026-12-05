@@ -200,6 +200,8 @@ var DurakTisch = function (K) {
     else if (v.phase === 'over') txt = v.draw || v.loser == null ? 'Unentschieden' : 'Runde vorbei';
     else if (d.deal) txt = 'Es wird gegeben …';
     else if (d.sweep) txt = d.sweep === 'bita' ? 'Alles geschlagen' : r.defender === me ? 'Du nimmst' : Df + ' nimmt';
+    /* abwesend: Wird auf mich gewartet, spielt der Bot – kein Gold, das Band sagt, wie es zurückgeht */
+    else if (need && meAway(d)) txt = 'Bot spielt für dich';
     /* raus: Das sagt das Schild unten – oben steht weiter die Lage am Tisch */
     else if (r.defender === me && r.taking) {
       /* Ich nehme (steht im Band): oben steht, wer noch nachlegen darf */
@@ -256,6 +258,9 @@ var DurakTisch = function (K) {
     av.appendChild(el('span', 'dkc-role'));
     av.appendChild(el('span', 'dkc-n'));
     av.appendChild(el('span', 'dkc-pen'));
+    var ib = el('span', 'dkc-idle');
+    ib.innerHTML = svgUse('i-bot');
+    av.appendChild(ib);
     c.appendChild(av);
     c.appendChild(el('span', 'dkc-name', short(p.name)));
     c._av = av; c._fan = fan; c._n = av.querySelector('.dkc-n'); c._role = av.querySelector('.dkc-role'); c._clk = clk;
@@ -298,7 +303,11 @@ var DurakTisch = function (K) {
     var off = !p.bot && (info.online === false || !!info.left);
     var n = countOf(d, seat), lost = v.phase === 'over' && v.loser === seat;
     var pen = cur.room && cur.room.lastDurak === seat && (v.phase !== 'over' || !endRun || endRun.done);
-    var cls = 'dkc ' + role + (done ? ' done' : '') + (taking ? ' taking' : '') + (off ? ' off' : '') + (info.auto || info.left ? ' auto' : '') +
+    /* Abwesend (net.js p.idle): ein Bot spielt für ihn – kleines Roboter-Symbol unten links, einmal die Sprechblase */
+    var idle = !p.bot && !!info.idle && !info.left && !p.out;
+    if (idle && !c._idle && v.phase === 'play' && !endRun) setTimeout(function () { idleBubble(seat); }, 2400);   // nach dem Zeitablauf-Toast
+    c._idle = idle;
+    var cls = 'dkc ' + role + (done ? ' done' : '') + (taking ? ' taking' : '') + (off ? ' off' : '') + (info.auto || info.left ? ' auto' : '') + (idle ? ' idle' : '') +
       (lost ? ' lost' : '') + (pen ? ' pen' : '') + (v.phase === 'play' && d.roles.clock.indexOf(seat) >= 0 && !d.deal ? ' wait' : '');
     if (c.className !== cls) c.className = cls;
     var sig = role + '|' + (done ? 1 : 0) + '|' + (taking ? 1 : 0) + '|' + p.place;
@@ -314,6 +323,28 @@ var DurakTisch = function (K) {
     var fanN = Math.min(6, Math.max(0, n));
     if (c._fanN !== fanN) { c._fanN = fanN; c._fan.setAttribute('data-n', fanN); }
     c.setAttribute('aria-label', short(p.name) + ': ' + n + ' Karten' + (role === 'def' ? ', verteidigt' : role === 'atk' ? ', greift an' : '') + (p.out ? ', raus, Platz ' + p.place : ''));
+  }
+  function idleBubble(seat) {
+    var v = view(), G = L().chip[seat];
+    if (!v || !G || !v.players[seat] || !active) return;
+    bubble(G.x, G.y + G.w / 2 + 34, 'Bot spielt für ' + short(v.players[seat].name), 1600);
+  }
+  /* Bin ich abwesend (Zeitabläufe in zwei Durchgängen ohne eigene Aktion), sagt das Band es mir – ein Tipp darauf,
+   * und ich spiele wieder selbst. Nach dem Tipp 3 s Ruhe, bis der Host es bestätigt hat. */
+  var awayOff = 0;
+  function meAway(d) {
+    var info = cur.lobby && cur.lobby.players[d.me];
+    return !!(info && info.idle && !info.left && d.v.phase === 'play' && !d.p.out && Date.now() - awayOff > 3000);
+  }
+  function awayTap() {
+    var d = cur && cur.view ? disp() : null;
+    if (!d || !meAway(d)) return;
+    awayOff = Date.now();
+    Hap.fire('tap');
+    Snd.play('tick');
+    try { K.session().act({ t: 'idle', on: false }); } catch (e) { /* nichts */ }
+    renderBand(disp());
+    renderTop(disp());
   }
   /* Zähler am Chip zählt eine Stelle weiter; die Ziffer springt kurz von unten herein */
   function rollChip(seat, k) {
@@ -573,6 +604,8 @@ var DurakTisch = function (K) {
     if (tip) txt = tip;
     /* Nichts passt mehr: Das Band sagt es (Häkchen), „Fertig“ geht gleich von selbst (autoPass) */
     if (kind && !lost && autoOn()) { ic = 'i-check'; txt = 'Nichts passt'; }
+    /* Abwesend: Das Band sagt es (gold, antippbar) – auch, wenn ich gerade keine Rolle habe */
+    if (!lost && !d.deal && meAway(d)) { kind = 'away'; ic = 'i-bot'; txt = 'Du warst weg – tippen zum Weiterspielen'; tip = ''; }
     var myName = v.players[me] ? v.players[me].name : '';
     var key = kind + '|' + txt + '|' + ic + '|' + (pen ? 1 : 0) + '|' + myName;
     if (b._k === key) return;
@@ -2193,6 +2226,7 @@ var DurakTisch = function (K) {
   $('dkHandScroll').addEventListener('scroll', edgeSoon, { passive: true });
   $('dkField').addEventListener('click', function (e) { if (active) tapField(e); });
   $('dkTake').addEventListener('click', takeTap);
+  $('dkTag').addEventListener('click', awayTap);
   $('dkDone').addEventListener('click', doneTap);
   $('dkShove').addEventListener('click', function () { if (canAct()) shoveTap(); });
   $('dkTrump').addEventListener('click', showTrump);

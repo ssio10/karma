@@ -920,7 +920,7 @@
       H.ver++;
       syncOrder();
       if (H.game) countChain(H.game);
-      if (H.game && H.game.game === 'tartib' && H.game.phase === 'play') ttTurn(H.game);
+      if (H.game && (H.game.game === 'tartib' || H.game.game === 'karma') && H.game.phase === 'play') ttTurn(H.game);
       countWin();
       armClock();
       save();
@@ -939,10 +939,14 @@
      * eigene Spielaktion) setzt den Zähler auf 0. p.auto (selbst gewählt bzw. bei Gegangenen) bleibt davon getrennt.
      * Tartib (N6) dasselbe je Zug – ein Zug sind dort viele Aktionen mit eigener Uhr (seq) – plus Kurz-Uhr: Nach dem
      * ersten Zeitablauf eines Zugs läuft dessen Rest mit T.rush je Aktion (H.rush = {seat, turn}), bis der Spieler
-     * selbst eine Aktion schickt (noteOwn) oder das Band antippt (setIdle). Ein neuer Zug beginnt ohne Kurz-Uhr. */
-    var IDLE_GAMES = { naurang: true, tartib: true };
-    /* Tartib kennt kein turnSeq: Der Host zählt die Züge selbst mit (ein neuer Zug = ein anderer Sitz am Zug oder
-     * eine neue Runde). Wird bei jedem Stand (bump) und vor jedem Zeitablauf gefragt. */
+     * selbst eine Aktion schickt (noteOwn) oder das Band antippt (setIdle). Ein neuer Zug beginnt ohne Kurz-Uhr.
+     * KARMA: ein Zug wie bei Tartib (ttTurn – nach dem Aufdecken bleibt der Spieler am Zug, das zählt einmal), ohne
+     * Kurz-Uhr. In der Tauschphase macht der Bot einen Abwesenden gleich bereit (driveBots).
+     * Durak: ein Zug = ein Durchgang (g.bouts) – mehrere Zeitabläufe im selben Durchgang (eröffnen, dann „fertig“)
+     * zählen einmal; abwesend erst nach Zeitabläufen in zwei Durchgängen ohne eigene Aktion dazwischen. */
+    var IDLE_GAMES = { karma: true, durak: true, naurang: true, tartib: true };
+    /* Tartib und KARMA kennen kein turnSeq: Der Host zählt die Züge selbst mit (ein neuer Zug = ein anderer Sitz am
+     * Zug oder eine neue Runde). Wird bei jedem Stand (bump) und vor jedem Zeitablauf gefragt. */
     function ttTurn(g) {
       var r = H.round || 0;
       if (!H.ttT || H.ttR !== r || H.ttS !== g.turn) { H.ttT = (H.ttT | 0) + 1; H.ttR = r; H.ttS = g.turn; }
@@ -950,7 +954,8 @@
     }
     function rushOn(g) { return g.game === 'tartib' && !!H.rush && H.rush.seat === g.turn && H.rush.turn === ttTurn(g); }
     function turnKey(g) {
-      return (H.round || 0) + ':' + (g.game === 'tartib' ? 'z' + ttTurn(g) : typeof g.turnSeq === 'number' ? g.turnSeq : g.seq);
+      return (H.round || 0) + ':' + (g.game === 'tartib' || g.game === 'karma' ? 'z' + ttTurn(g) : g.game === 'durak' ? 'b' + (g.bouts | 0)
+        : typeof g.turnSeq === 'number' ? g.turnSeq : g.seq);
     }
     function noteTimeout(i, key) {
       var p = H.players[i];

@@ -1137,7 +1137,7 @@ test('Tartib abwesend (N6): Kurz-Uhr nach dem ersten Zeitablauf eines Zugs, Ende
   anna.leave(); host.leave();
 });
 
-test('Abwesend nach Spielwechsel (N6): „idle“ aus Tartib gilt in KARMA nicht – kein Bot spielt unbemerkt für den Spieler', (t) => {
+test('Abwesend nach Spielwechsel (N6): „idle“ aus Tartib endet mit dem Wechsel zu KARMA – kein Bot spielt unbemerkt für den Spieler', (t) => {
   const w = world(t, { T: { turn: 0, bot: 30, rush: 1500 } });
   const host = w.host('Sio', 0);
   const anna = w.session();
@@ -1294,6 +1294,117 @@ test('Naurang abwesend (p.idle): nach zwei Zügen in Folge mit Zeitablauf spielt
   w.until(() => w.game.turn === 1, 50);
   w.tick(501);
   assert.equal(idle(host, 1), false, 'nach eigenem Zug zählt ein Zeitablauf wieder als erster');
+  anna.leave(); host.leave();
+});
+
+test('KARMA abwesend (p.idle): nach zwei eigenen Zügen in Folge mit Zeitablauf spielt ein Bot; Ende durch eigene Aktion oder {t:"idle"}', (t) => {
+  const w = world(t, { T: { turn: 500, bot: 100 } });
+  const host = w.host('Sio', 0);
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby', 500);
+  host.lobby({ op: 'opts', game: 'karma', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'start' });
+  w.until(() => anna.snap.view && anna.snap.view.phase === 'swap', 500);
+  assert.equal(host.act({ t: 'ready' }), true);
+  assert.equal(anna.act({ t: 'ready' }), true);
+  w.until(() => w.game.phase === 'play', 500, 'Runde beginnt');
+  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
+  const g = w.game, s0 = g.turn, s1 = 1 - s0;
+  // erster eigener Zug mit Zeitablauf: noch nicht abwesend
+  w.tick(501);
+  assert.equal(g.ev.auto, true);
+  assert.equal(idle(host, s0), false, 'ein Zug mit Zeitablauf: noch nicht abwesend');
+  // bis der Spieler wieder dran ist (der andere lässt die Zeit auch ablaufen), dann der zweite Zeitablauf
+  w.until(() => g.turn === s0 || g.phase !== 'play', 2000, 'wieder dran', 50);
+  assert.equal(g.phase, 'play');
+  assert.equal(idle(host, s1), false, 'der andere hatte erst einen Zug mit Zeitablauf');
+  w.until(() => idle(host, s0), 600, 'zwei Züge in Folge mit Zeitablauf', 10);
+  w.until(() => idle(anna, s0), 200, 'der Gast sieht „abwesend“');
+  // ab jetzt spielt der Bot für ihn im Bot-Takt, nicht erst nach der Zugzeit
+  w.until(() => g.turn !== s0 || g.phase !== 'play', 400, 'Bot zieht', 5);
+  w.until(() => g.turn === s0 || g.phase !== 'play', 2000, 'wieder dran', 5);
+  if (g.phase === 'play') {
+    const n = w.applied.length, at = Date.now();
+    w.until(() => w.applied.length > n, 400, 'Bot spielt für den Abwesenden', 5);
+    assert.equal(w.applied[n].seat, s0);
+    assert.ok(Date.now() - at < 500, 'schneller als die Zugzeit');
+    assert.notEqual(g.ev.auto, true, 'Bot-Zug, kein Zeitablauf');
+  }
+  assert.equal(idle(host, s0), true, 'ping beendet „abwesend“ nicht');
+  // Tipp auf „Du warst weg“ beendet es; selbst abwesend setzen geht nicht
+  const who = s0 === 0 ? host : anna;
+  assert.equal(who.act({ t: 'idle', on: false }), true);
+  w.until(() => !idle(host, s0), 300);
+  assert.equal(host.act({ t: 'idle', on: true }), false, 'abwesend setzt nur der Host aus Zeitabläufen');
+  anna.leave(); host.leave();
+});
+
+test('KARMA abwesend: in der Tauschphase der nächsten Runde macht der Bot den Abwesenden bereit; „Zurück“ beendet es', (t) => {
+  const w = world(t, { T: { turn: 300, bot: 30, start: 1000 } });   // alle bereit → 1 s Countdown, bis dahin geht „Zurück“
+  const host = w.host('Sio', 0);
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby', 500);
+  host.lobby({ op: 'opts', game: 'karma', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'start' });
+  w.until(() => anna.snap.view && anna.snap.view.phase === 'swap', 500);
+  host.act({ t: 'ready' }); anna.act({ t: 'ready' });
+  w.until(() => w.game.phase === 'play', 1500);
+  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
+  // niemand tippt: beide werden abwesend, die Bots spielen die Runde zu Ende
+  w.until(() => idle(host, 0) && idle(host, 1), 20000, 'beide abwesend', 20);
+  w.until(() => w.game.phase === 'over', 400000, 'Runde zu Ende', 50);
+  assert.equal(host.lobby({ op: 'rematch' }), true);
+  w.until(() => w.game.phase === 'swap' && w.game.players.every((p) => p.ready), 500, 'Bots drücken „Bereit“ für die Abwesenden');
+  assert.equal(idle(host, 1), true, '„abwesend“ endet nicht mit der Runde');
+  w.until(() => anna.snap.view.phase === 'swap' && anna.snap.view.players[1].ready, 300, 'Anna sieht die neue Tauschphase');
+  assert.equal(anna.act({ t: 'unready' }), true);
+  w.until(() => !idle(host, 1), 300, 'eigene Aktion („Zurück“) beendet „abwesend“');
+  assert.equal(w.game.phase, 'swap');
+  w.tick(1500);
+  assert.deepEqual([w.game.phase, w.game.players[1].ready], ['swap', false], 'Anna spielt wieder selbst: kein Bot drückt „Bereit“');
+  anna.leave(); host.leave();
+});
+
+test('Durak abwesend (p.idle): ein Durchgang ist ein Zug – abwesend nach Zeitabläufen in zwei Durchgängen; Bot spielt; Ende durch eigene Aktion', (t) => {
+  const w = world(t, { T: { turn: 500, bot: 100 } });
+  const host = w.host('Sio', 0);
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby', 500);
+  host.lobby({ op: 'opts', game: 'durak', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'start' });
+  w.until(() => anna.snap.view && anna.snap.view.game === 'durak', 500);
+  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
+  const g = w.game, a = g.attacker, d = g.defender;
+  assert.deepEqual([g.bouts, g.table.length], [0, 0]);
+  // Durchgang 1: Angreifer eröffnet (Zeitablauf), Verteidiger nimmt (Zeitablauf), Angreifer „fertig“ (Zeitablauf)
+  w.tick(501);
+  assert.deepEqual([g.ev.t, g.ev.auto], ['attack', true]);
+  w.tick(501);
+  assert.deepEqual([g.ev.t, g.ev.auto], ['take', true]);
+  w.until(() => g.bouts === 1, 1200, 'Durchgang endet', 50);
+  assert.deepEqual([idle(host, a), idle(host, d)], [false, false], 'mehrere Zeitabläufe im selben Durchgang zählen einmal');
+  // Durchgang 2: derselbe greift wieder an (Verteidiger hat genommen) – zweiter Durchgang mit Zeitablauf → abwesend
+  assert.equal(g.attacker, a);
+  w.tick(501);
+  assert.equal(g.ev.auto, true);
+  assert.equal(idle(host, a), true, 'Zeitabläufe in zwei Durchgängen in Folge');
+  w.until(() => idle(anna, a), 200, 'der Gast sieht „abwesend“');
+  assert.equal(host.snap.lobby.players[d].idle, undefined, 'der Verteidiger hatte erst einen Durchgang mit Zeitablauf');
+  // der Verteidiger hat nun auch abgewartet: der Bot spielt für beide, schneller als die Zugzeit
+  w.tick(501);
+  assert.equal(idle(host, d), true);
+  const n = w.applied.length, at = Date.now();
+  w.until(() => w.applied.length > n, 400, 'Bot spielt für den Abwesenden', 5);
+  assert.ok(Date.now() - at < 500, 'schneller als die Zugzeit');
+  assert.notEqual(g.ev.auto, true, 'Bot-Zug, kein Zeitablauf');
+  // {t:'idle', on:false} (Tipp aufs Band) beendet es
+  const sa = a === 0 ? host : anna;
+  assert.equal(sa.act({ t: 'idle', on: false }), true);
+  w.until(() => !idle(host, a), 300);
+  assert.equal(host.act({ t: 'idle', on: true }), false, 'abwesend setzt nur der Host aus Zeitabläufen');
   anna.leave(); host.leave();
 });
 
