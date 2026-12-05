@@ -31,7 +31,7 @@ test('Aushang: Raum erscheint mit Host-Name, Spielerzahl und Zustand; Änderunge
   const w = watch(), s = host();
   const code = s.host('  Sio  ');
   await until(() => w.last.rooms.length === 1, 1000, 'Raum erscheint');
-  assert.deepEqual(w.last.rooms[0], { code, host: 'Sio', n: 1, max: N.MAX_PLAYERS, state: 'lobby' });
+  assert.deepEqual(w.last.rooms[0], { code, host: 'Sio', n: 1, max: N.MAX_PLAYERS, state: 'lobby', game: 'karma' });
   assert.equal(w.last.searching, false);
   s.lobby({ op: 'addBot' }); s.lobby({ op: 'addBot' });
   await until(() => w.last.rooms[0] && w.last.rooms[0].n === 3, 1000, 'Spielerzahl 3');   // weit vor dem nächsten Takt (5 s)
@@ -95,7 +95,7 @@ test('Aushang: Unsinn und fremde Formen werden verworfen, Namen gekürzt, Zahlen
   assert.deepEqual(w.last.rooms, []);
   raw.publish('r', { code: 'QRSTU', host: '  Ein   sehr langer Name hier ', n: 12, st: 'irgendwas', extra: { a: 1 } });
   await until(() => w.last.rooms.length === 1, 800, 'gültiger Eintrag');
-  assert.deepEqual(w.last.rooms[0], { code: 'QRSTU', host: 'Ein sehr lange', n: 12, max: N.MAX_PLAYERS, state: 'lobby' });
+  assert.deepEqual(w.last.rooms[0], { code: 'QRSTU', host: 'Ein sehr lange', n: 12, max: N.MAX_PLAYERS, state: 'lobby', game: 'karma' });
   raw.publish('r', { code: 'QRSTU', gone: true });
   await until(() => w.last.rooms.length === 0, 800, 'Abschied');
   raw.close(); w.h.close();
@@ -113,5 +113,28 @@ test('Aushang: Nach close() kommt nichts mehr an, und ein beigetretener Gast än
   await sleep(300);
   assert.equal(w.calls, calls, 'nach close() keine Meldung mehr');
   g.leave(); s.leave();
+  await sleep(350);
+});
+
+test('Aushang: seed – die zuletzt gezeigte Liste steht beim Neustart sofort da; Bestätigte bleiben, Verschwundene fallen nach T.dirWait heraus', async () => {
+  const s = host();
+  const code = s.host('Sio');
+  const w0 = watch();
+  await until(() => w0.last.rooms.length === 1, 1000, 'Raum erscheint');
+  const seen = w0.last.rooms.slice();
+  w0.h.close();
+  /* ein Raum, den es nicht mehr gibt, und Unsinn im seed */
+  const ghost = { code: 'QRSTU', host: 'Weg', n: 2, max: N.MAX_PLAYERS, state: 'lobby', game: 'durak' };
+  const w = { last: null, all: [] };
+  w.h = N.watchRooms({ transport: 'mem', seed: seen.concat([ghost, null, { code: 'x' }]), onChange: (o) => { w.last = o; w.all.push(o); } });
+  await until(() => w.last, 500, 'erste Meldung');
+  assert.deepEqual(w.all[0].rooms.map((r) => r.code).sort(), [code, 'QRSTU'].sort(), 'gleich beim Start: bekannte Räume, keine leere Liste');
+  assert.ok(w.all.every((o) => o.rooms.some((r) => r.code === code)), 'der bestätigte Raum fällt nie heraus');
+  await until(() => w.last.rooms.length === 1, 1500, 'der verschwundene Raum fällt heraus');
+  assert.equal(w.last.rooms[0].code, code);
+  assert.equal(w.last.searching, false);
+  await sleep(400);
+  assert.ok(w.all.every((o) => o.rooms.some((r) => r.code === code)), 'auch danach nicht');
+  s.leave(); w.h.close();
   await sleep(350);
 });

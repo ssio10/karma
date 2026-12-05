@@ -231,7 +231,7 @@ test('Plätze mischen: nach jeder Runde neue Nachbarn, Host bleibt Sitz 0, Gäst
   const w = world(t, 3);
   const { host, guests } = room(w, ['Anna', 'Ben', 'Cem'], 2);
   let order = names(host);
-  assert.deepEqual(order, ['Host', 'Anna', 'Ben', 'Cem', 'Bot Ada', 'Bot Ben']);
+  assert.deepEqual(order, ['Host', 'Anna', 'Ben', 'Cem', 'Bot Ada', 'Bot Cleo'], 'der Bot heißt nicht „Ben“ wie der Gast');
   assert.equal(host.snap.room.mix, true);
   assert.equal(host.lobby({ op: 'start' }), true);
   assert.deepEqual(names(host), order, 'erste Runde: Reihenfolge wie beigetreten');

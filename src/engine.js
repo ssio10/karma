@@ -109,7 +109,7 @@
 
   /* players: [{name, bot}] (2–12). opts: {rng, decks (1 | 1.5 | 2; reicht das Deck nicht für alle, wird
    * das kleinste passende genommen), startSeat (sonst zufällig), startBy ('loser', wenn der Verlierer
-   * der Vorrunde beginnt), holdStart (Runde beginnt erst mit startPlay()),
+   * der Vorrunde beginnt, 'after', wenn der Sitz nach ihm beginnt – nur Anzeige, der Sitz kommt mit startSeat), holdStart (Runde beginnt erst mit startPlay()),
    * mixed (nur für die Anzeige: die Plätze wurden neu gemischt)} */
   function createGame(players, opts) {
     opts = opts || {};
@@ -124,7 +124,7 @@
     ['down', 'up', 'hand'].forEach(function (zone) {
       for (var k = 0; k < 3; k++) ps.forEach(function (p) { p[zone].push(deck.pop()); });
     });
-    var start = opts.startSeat, startBy = opts.startBy === 'loser' ? 'loser' : 'set';
+    var start = opts.startSeat, startBy = opts.startBy === 'loser' || opts.startBy === 'after' ? opts.startBy : 'set';
     if (typeof start !== 'number' || start % 1 !== 0 || start < 0 || start >= n) {
       start = Math.min(n - 1, Math.floor(rng() * n));
       startBy = 'random';
@@ -138,7 +138,7 @@
       turn: -1,             // Sitz, der am Zug ist (nur in 'play')
       dir: 1,               // 1 = im Uhrzeigersinn (aufsteigende Sitze), -1 = gegen
       startSeat: start,
-      startBy: startBy,     // 'random' (ausgelost), 'loser' (Verlierer der Vorrunde) oder 'set'
+      startBy: startBy,     // 'random' (ausgelost), 'loser' (Verlierer der Vorrunde), 'after' (Sitz nach dem Verlierer) oder 'set'
       pile: [],             // Ablagestapel, letzte Karte liegt oben
       stock: deck,          // Nachziehstapel (gezogen wird vom Ende)
       burned: [],           // dauerhaft aus dem Spiel: durch 10 entfernte Stapel und verbrauchte Joker
@@ -697,7 +697,11 @@
     return { t: 'play', cards: [pick] };
   }
 
+  /* Sitze, auf die der Host gerade wartet (Zeitlimit, Bots): in KARMA nur der Spieler am Zug. */
+  function clockSeats(s) { return s && s.phase === 'play' ? [s.turn] : []; }
+
   return {
+    id: 'karma',
     SUITS: SUITS, JB: JB, JR: JR, HAND_SIZE: HAND_SIZE, DECKS: DECKS, MAX_PLAYERS: MAX_PLAYERS,
     fullDeck: fullDeck, buildDeck: buildDeck, maxPlayers: maxPlayers, decksFor: decksFor,
     rank: rank, suit: suit, isJoker: isJoker, isRedJoker: isRedJoker, isBlackJoker: isBlackJoker,
@@ -705,6 +709,6 @@
     options: options, requirement: requirement, canPlayOn: canPlayOn,
     topCard: topCard, zoneOf: zoneOf, nextSeat: nextSeat, activeCount: activeCount,
     legalActions: legalActions, botAction: botAction, canGiveUp: canGiveUp,
-    startPlay: startPlay, autoAction: autoAction
+    startPlay: startPlay, autoAction: autoAction, clockSeats: clockSeats
   };
 });

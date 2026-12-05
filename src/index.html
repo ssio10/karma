@@ -12,7 +12,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
 <!-- Das zuletzt gesehene Tisch-Design gilt schon vor dem ersten Bild: iPhone-Safari färbt Status- und Werkzeugleiste nach dem, was es zuerst sieht. -->
-<script>(function () { try { var d = (localStorage.getItem('karma.design') || '').split('|'), r = document.documentElement, c = { stahl: '#1d2226', hof: '#5a4630', nacht: '#070a12', boss: '#2a110d' }; if (c[d[0]]) { r.setAttribute('data-table', d[0]); document.querySelector('meta[name="theme-color"]').setAttribute('content', c[d[0]]); } if (/^(stift|schwarz|tattoo|hood)$/.test(d[1])) r.setAttribute('data-cards', d[1]); } catch (e) {} })();</script>
+<script>(function () { try { var d = (localStorage.getItem('karma.design') || '').split('|'), r = document.documentElement, c = { stahl: '#1d2226', hof: '#5a4630', nacht: '#070a12', boss: '#2a110d', ruhig: '#E9E4D8', dunkel: '#0E0F12', teehaus: '#3A1414', datscha: '#5B3A22', suzani: '#2A2846', drachen: '#1A3440' }; if (c[d[0]]) { new Image().src = 'img/t-' + d[0] + '.jpg'; r.setAttribute('data-table', d[0]); if (!/^(stahl|hof|nacht|boss)$/.test(d[0])) r.classList.remove('prison'); document.querySelector('meta[name="theme-color"]').setAttribute('content', c[d[0]]); } if (/^(stift|schwarz|tattoo|hood|klassik|onyx|miniatur|lubok|lapis|kaschi)$/.test(d[1])) r.setAttribute('data-cards', d[1]); } catch (e) {} })();</script>
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
 <title>Karma</title>
@@ -47,46 +47,69 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 21V4M6 5h11.5l-2.6 4 2.6 4H6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <!-- Startseite und Lobby (DESIGN.md 6.5): Strich 2 px, runde Enden, currentColor -->
+  <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4"/></g><circle cx="12" cy="17.4" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></g></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 5.5l4 4M4.5 19.5l1-4.6L15.8 4.6a1.6 1.6 0 0 1 2.3 0l1.3 1.3a1.6 1.6 0 0 1 0 2.3L9.1 18.5z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 14.5V3.5M8 7.2l4-3.9 4 3.9M8.5 10.5H6.8A1.8 1.8 0 0 0 5 12.3v6.9A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8v-6.9a1.8 1.8 0 0 0-1.8-1.8h-1.7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9.5 5.5l6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></g></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a1 1 0 0 0 1.5.9l10.6-6.8a1 1 0 0 0 0-1.7L9.5 4.3A1 1 0 0 0 8 5.2z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3.2"/><path d="M12 8V4.5"/></g><circle cx="12" cy="3.6" r="1.4" fill="currentColor"/><circle cx="9.2" cy="13.3" r="1.5" fill="currentColor"/><circle cx="14.8" cy="13.3" r="1.5" fill="currentColor"/></symbol>
+  <!-- Durak-Tisch (DESIGN.md 5.4, 6.5): Rollen, Schieben, Nehmen -->
+  <symbol id="i-sword" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 20 7.2 10.6 16.6 7.4 13.4 16.8 4z"/><path d="M5.2 12.4l6.4 6.4M8.4 15.6 4 20"/></g></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3.2 19 6v5.4c0 4.4-3 7.8-7 9.4-4-1.6-7-5-7-9.4V6z"/></symbol>
+  <symbol id="i-emo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 14.2a4.4 4.4 0 0 0 7.6 0"/></g><circle cx="9.1" cy="9.9" r="1.35" fill="currentColor"/><circle cx="14.9" cy="9.9" r="1.35" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 12h14.5M13.5 6.5 19 12l-5.5 5.5"/></symbol>
+  <symbol id="i-take" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v10.5M7.5 9.6 12 14l4.5-4.4M4.5 14.5v4.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-4.2"/></symbol>
+  <!-- Naurang-Tisch (DESIGN.md 12): Stapel umgedreht (↻), nächster Spieler (Haken) -->
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 2"/><path d="M9.5 3h5"/></g></symbol>
+  <symbol id="i-cycle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1"/><path d="M19.6 4.2v4.1h-4.1"/></g></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7 5v7.5a3 3 0 0 0 3 3h8M14.5 11.5 18.5 15.5l-4 4"/></symbol>
+  <!-- Leere Lobby-Liste: leerer Tisch mit Teeglas (DESIGN.md 5.2) -->
+  <symbol id="i-tea" viewBox="0 0 200 120"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="100" cy="86" rx="86" ry="22" opacity=".55"/>
+    <path d="M30 96v18M170 96v18M100 108v10" opacity=".55"/>
+    <path d="M62 84l12-7 26 4-12 8z" opacity=".5"/><path d="M110 88l18-6 16 7-18 6z" opacity=".35"/>
+    <path d="M86 36h28l-3 44a4 4 0 0 1-4 3.6h-14a4 4 0 0 1-4-3.6z"/>
+    <path d="M84 52h32M84 58h32"/><path d="M114 44h6a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-7"/>
+    <path d="M90 66c3 2 7 2 10 0s7-2 10 0" opacity=".6"/>
+    <path d="M94 28c-3-4 3-6 0-10M106 28c-3-4 3-6 0-10" opacity=".55"/>
+  </g></symbol>
 </svg>
 
 <div id="app">
 
-  <!-- ===== Start ===== -->
+  <!-- ===== Start (DESIGN.md 5.1): ein gefüllter Knopf je Zustand, Name als Chip, Beitreten und offene Lobbys in Sheets ===== -->
   <section id="start" class="screen scrolly">
     <div class="start-inner">
-      <div class="logo-fan" id="logoFan" aria-hidden="true"></div>
-      <h1 class="logo">KARMA</h1>
-      <p class="tagline">Das Kartenspiel für eure Runde</p>
-      <p class="origin">Erfunden hinter Gittern. Gespielt mit dem, was da war.</p>
+      <div class="start-hero">
+        <div class="logo-fan" id="logoFan" aria-hidden="true"></div>
+        <h1 class="logo">KARMA</h1>
+        <p class="tagline">Kartenspiele für eure Runde</p>
+        <p class="origin">Erfunden hinter Gittern. Gespielt mit dem, was da war.</p>
+        <button id="nameChip" class="name-chip" type="button" hidden aria-label="Namen ändern"><span>Du:</span><b id="nameShow"></b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg></button>
+      </div>
 
-      <label class="field">
-        <span>Dein Name</span>
-        <input id="inName" type="text" maxlength="14" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="z. B. Mia">
-      </label>
-
+      <div class="start-act">
       <div id="startErr" class="alert" hidden></div>
 
-      <button id="btnResume" class="btn" hidden>Letztes Spiel fortsetzen</button>
-      <button id="btnCreate" class="btn">Raum erstellen</button>
-
-      <div class="or"><span>oder beitreten</span></div>
-
-      <div class="join-row">
-        <input id="inCode" class="code-in" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raumcode">
-        <button id="btnJoin" class="btn sec">Beitreten</button>
+      <div class="start-btns">
+        <button id="btnLink" class="btn big" hidden></button>
+        <button id="btnResume" class="btn big" hidden>Letztes Spiel fortsetzen</button>
+        <button id="btnCreate" class="btn big">Raum erstellen</button>
+        <button id="btnCode" class="btn big sec">Mit Code beitreten</button>
+        <button id="btnLobbies" class="btn big sec"><span>Offene Lobbys</span><b id="lobCount" class="live-count" hidden></b></button>
       </div>
 
-      <div id="roomBox" class="rooms" hidden>
-        <div class="rooms-head">Offene Räume</div>
-        <div id="roomList" class="rooms-list"></div>
-        <p id="roomNote" class="rooms-note"></p>
-      </div>
-
-      <div class="start-links">
-        <button id="btnRules" class="btn ghost" data-act="rules">Regeln</button>
-        <button class="btn ghost" data-act="settings">Einstellungen</button>
+      <div class="start-icons">
+        <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
+        <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
       <div class="build">Version __BUILD__</div>
+      </div>
     </div>
   </section>
 
@@ -100,32 +123,40 @@
     </div>
   </section>
 
-  <!-- ===== Lobby ===== -->
+  <!-- ===== Lobby (DESIGN.md 5.3): oben das Spiel, dann Code und Plätze, darunter nur die Einstellungen dieses Spiels ===== -->
   <section id="lobby" class="screen">
     <header class="topbar">
       <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
-      <div class="tb-title">Lobby</div>
+      <h1 class="tb-title vh">Lobby</h1>
       <span class="tb-side"></span>
     </header>
     <div class="lobby-body scrolly">
       <div class="lob-col">
-      <div class="code-card">
-        <div id="codeLabel" class="code-label">Raumcode</div>
-        <div id="lobbyCode" class="code-big">–</div>
-        <button id="btnShare" class="btn sec small" data-act="share">Link teilen</button>
-      </div>
-      <p id="lobbyHint" class="hint"></p>
-      <div id="lobbyList" class="plist"></div>
-      <button id="btnAddBot" class="btn sec host-only">Bot hinzufügen</button>
+        <div class="code-card">
+          <div id="codeLabel" class="code-label">Raumcode</div>
+          <div id="lobbyCode" class="code-big">–</div>
+          <button id="btnShare" class="btn sec small share-btn" data-act="share"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg><span>Teilen</span></button>
+        </div>
+        <div class="seat-box">
+          <div class="seat-head"><h3 class="set-head">Spieler</h3><b id="seatCount" class="seat-count"></b></div>
+          <div id="lobbyList" class="seats"></div>
+          <p id="lobbyHint" class="hint"></p>
+        </div>
       </div>
       <div class="lob-col">
-      <div id="lobbyDesign" class="menu-set room-opts design-set host-only"></div>
-      <div id="lobbyOpts" class="menu-set room-opts" hidden></div>
+        <button id="gameBanner" class="game-banner" type="button"></button>
+        <div id="lobbyOpts" class="menu-set room-opts" hidden></div>
+        <div id="lobbyDesign" class="menu-set room-opts design-set host-only"></div>
+        <!-- Gäste: der Fächer des Kartensatzes, der gilt – zum Anfassen, während der Host einstellt -->
+        <div id="lobbyPlay" class="lobby-play guest-only">
+          <div class="logo-fan lobby-fan" id="lobbyFan" aria-hidden="true"></div>
+          <p id="lobbyLook" class="lobby-look"></p>
+        </div>
       </div>
     </div>
     <footer class="foot">
       <button id="btnStart" class="btn host-only">Spiel starten</button>
-      <div id="lobbyWait" class="wait guest-only">Warte auf den Host …</div>
+      <div id="lobbyWait" class="wait guest-only" aria-live="polite"><span class="wait-av av" aria-hidden="true"></span><span class="wait-t">Warte auf den Host</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
     </footer>
   </section>
 
@@ -157,7 +188,7 @@
     <header class="topbar g-top">
       <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
       <div id="turn" class="tbar"><span id="turnText" aria-live="polite"></span><b id="turnSec" class="tsec" aria-hidden="true" hidden></b><i id="turnBar" class="tfill" hidden></i></div>
-      <span id="gCode" class="tb-side"></span>
+      <button id="gCode" class="tb-side" data-act="share" aria-label="Raumcode – Link teilen"></button>
     </header>
 
     <div id="table" class="table">
@@ -201,6 +232,7 @@
     </div>
 
     <div id="mine" class="mine">
+      <button id="emoBtn" class="emo-btn" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
       <button id="btnGiveUp" class="give-up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span>Aufgeben</span></button>
       <div id="myTable" class="my-table"></div>
       <div class="hand-wrap">
@@ -226,11 +258,169 @@
         <h2 id="overTitle"></h2>
         <p id="overNote" class="over-note" hidden></p>
         <div id="overList" class="over-list"></div>
-        <div class="over-btns host-only">
-          <button id="btnRematch" class="btn">Neue Runde</button>
-          <button id="btnToLobby" class="btn sec">Zur Lobby</button>
+        <div class="over-foot">
+          <button id="overEmo" class="emo-btn k-oemo" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+          <div class="over-btns host-only">
+            <button id="btnRematch" class="btn">Neue Runde</button>
+            <button id="btnToLobby" class="btn sec">Zur Lobby</button>
+          </div>
+          <div class="wait guest-only">Warte auf den Host …</div>
         </div>
-        <div class="wait guest-only">Warte auf den Host …</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Durak-Tisch (DESIGN.md 5.4) – eigener Bildschirm im Spiel, gebaut von durak-ui.js ===== -->
+  <section id="durak" class="screen">
+    <div id="dkArrow" class="dk-arrow" aria-hidden="true"><i class="dk-shaft"></i><i class="dk-head"></i></div>
+    <header class="topbar g-top dk-top">
+      <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+      <button id="dkTrump" class="dk-trump" aria-label="Trumpf"></button>
+      <div id="dkTurn" class="tbar"><span id="dkTurnText" aria-live="polite"></span><b id="dkSec" class="tsec" aria-hidden="true" hidden></b><i id="dkBar" class="tfill" hidden></i></div>
+      <button id="dkCode" class="tb-side" data-act="share" aria-label="Raumcode – Link teilen"></button>
+    </header>
+    <div id="dkTable" class="dk-table">
+      <div id="dkTop" class="dk-row"></div>
+      <div class="dk-mid">
+        <div id="dkL" class="dk-side l"></div>
+        <div id="dkCenter" class="dk-center">
+          <div class="dk-strip">
+            <button id="dkStock" class="dk-stock" aria-label="Nachziehstapel"><span id="dkTrumpCard" class="dk-tc"></span><span id="dkStack" class="dk-stack"></span><b id="dkStockN" class="dk-n"></b></button>
+            <div id="dkDisc" class="dk-disc" role="img" aria-label="Ablage"><span id="dkDiscStack" class="dk-dstack"></span><b id="dkDiscN" class="dk-dn"></b></div>
+          </div>
+          <div id="dkField" class="dk-field"><div id="dkPips" class="dk-pips" role="img"></div></div>
+        </div>
+        <div id="dkR" class="dk-side r"></div>
+      </div>
+    </div>
+    <div id="dkMine" class="dk-mine">
+      <div id="dkBand" class="dk-band"><span id="dkMe" class="dk-me" aria-hidden="true"><b id="dkMeL"></b><i id="dkPen" class="dk-mypen"></i></span><span id="dkTag" class="dk-tag"></span></div>
+      <button id="dkEmo" class="emo-btn" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+      <div class="hand-wrap"><div id="dkHandScroll" class="hand-scroll scrollx"><div id="dkHand" class="hand"></div></div></div>
+      <div id="dkActs" class="actions dk-acts">
+        <button id="dkTake" class="btn sec" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-take"/></svg><span>Nehmen</span></button>
+        <div id="dkHint" class="act-hint"></div>
+        <button id="dkShove" class="btn sec" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg><span>Schieben</span></button>
+        <button id="dkDone" class="btn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><span>Fertig</span></button>
+      </div>
+      <div id="dkOutBox" class="dk-outbox" hidden></div>
+    </div>
+    <div id="dkCw" class="cw-probe dk-cw" aria-hidden="true"></div>
+
+    <div id="dkOver" class="over dk-over">
+      <div class="over-box dk-obox" role="dialog" aria-label="Rundenende">
+        <div id="dkOverHero" class="dk-hero"></div>
+        <div class="dk-oscroll scrolly">
+          <div id="dkOverList" class="dk-places"></div>
+          <div id="dkHist" class="dk-hist" hidden></div>
+          <p id="dkStreak" class="dk-streak" hidden></p>
+        </div>
+        <div id="dkReady" class="dk-ready" aria-label="Bereit für die Revanche"></div>
+        <div class="over-btns dk-obtns">
+          <button id="dkOverEmo" class="emo-btn dk-oemo" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+          <button id="dkRematch" class="btn dk-again"><i class="dk-cd" aria-hidden="true"></i><span id="dkAgainTxt">Revanche</span></button>
+          <button id="dkToLobby" class="btn sec host-only">Zur Lobby</button>
+        </div>
+        <button id="dkNow" class="dk-now host-only" type="button" hidden>Ohne Warten starten</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Naurang-Tisch (DESIGN.md 12) – eigener Bildschirm im Spiel, gebaut von naurang-ui.js ===== -->
+  <section id="naurang" class="screen">
+    <header class="topbar g-top nr-top">
+      <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+      <button id="nrGoal" class="nr-goal" aria-label="Ziel"></button>
+      <div id="nrTurn" class="tbar"><span id="nrTurnText" aria-live="polite"></span><b id="nrSec" class="tsec" aria-hidden="true" hidden></b><i id="nrBar" class="tfill" hidden></i></div>
+      <button id="nrCode" class="tb-side" data-act="share" aria-label="Raumcode – Link teilen"></button>
+    </header>
+    <div id="nrTable" class="nr-table">
+      <div id="nrTop" class="dk-row nr-row"></div>
+      <div class="nr-midrow">
+        <div id="nrL" class="dk-side l"></div>
+        <div id="nrCenter" class="nr-center">
+          <div id="nrMid" class="nr-mid">
+            <button id="nrStock" class="nr-stock" aria-label="Stapel"><span id="nrStack" class="nr-stack"></span><span class="nr-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cycle"/></svg><b id="nrBack" class="nr-back"></b></span><b id="nrStockN" class="nr-n"></b><b id="nrFlips" class="nr-flips"></b><i class="nr-ring"></i></button>
+            <button id="nrPile" class="nr-pile" aria-label="Offene Karte"><span id="nrUnder" class="nr-under"></span><span id="nrTopC" class="nr-topc"></span><i class="nr-ring"></i></button>
+          </div>
+          <div id="nrReveal" class="nr-reveal" aria-hidden="true"></div>
+        </div>
+        <div id="nrR" class="dk-side r"></div>
+      </div>
+    </div>
+    <div id="nrMine" class="nr-mine">
+      <div id="nrMiss" class="nr-miss" role="status"></div>
+      <div id="nrBand" class="dk-band nr-band"><span id="nrMe" class="dk-me nr-me" aria-hidden="true"><b id="nrMeL"></b><i id="nrRos" class="nr-myros"></i></span><span id="nrTag" class="dk-tag nr-tag"></span></div>
+      <button id="nrEmo" class="emo-btn" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+      <div id="nrWrap" class="hand-wrap"><div id="nrHandScroll" class="hand-scroll scrollx"><div id="nrHand" class="hand"></div></div></div>
+      <div id="nrActs" class="actions nr-acts">
+        <button id="nrFinish" class="btn nr-fin" hidden><i class="nr-seal" aria-hidden="true"></i><svg class="nr-ck" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><span>Fertig!</span><i id="nrRush" class="nr-rush" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <button id="nrPeek" class="nr-peek" type="button" aria-label="Gezogene Karte" hidden></button>
+
+    <div id="nrOver" class="over dk-over nr-over">
+      <div class="over-box dk-obox nr-obox" role="dialog" aria-label="Rundenende">
+        <button id="nrGrip" class="nr-grip" type="button" aria-label="Mehr zeigen"></button>
+        <div id="nrOverHero" class="dk-hero nr-hero"></div>
+        <div id="nrReady" class="dk-ready" aria-label="Bereit für die Revanche"></div>
+        <div class="over-btns dk-obtns">
+          <button id="nrOverEmo" class="emo-btn dk-oemo" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+          <button id="nrRematch" class="btn dk-again"><i class="dk-cd" aria-hidden="true"></i><span id="nrAgainTxt">Revanche</span></button>
+          <button id="nrToLobby" class="btn sec host-only">Zur Lobby</button>
+        </div>
+        <button id="nrNow" class="dk-now host-only" type="button" hidden>Ohne Warten starten</button>
+        <div class="dk-oscroll scrolly nr-oscroll">
+          <div id="nrOverList" class="dk-places"></div>
+          <div id="nrHist" class="dk-hist" hidden></div>
+          <p id="nrStreak" class="dk-streak" hidden></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Tartib-Tisch (tartib-ui.js, DESIGN.md 13) ===== -->
+  <section id="tartib" class="screen">
+    <header class="topbar g-top tt-top">
+      <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+      <div id="ttTurn" class="tbar"><span id="ttTurnText" aria-live="polite"></span><b id="ttSec" class="tsec" aria-hidden="true" hidden></b><i id="ttBar" class="tfill" hidden></i></div>
+      <button id="ttCode" class="tb-side" data-act="share" aria-label="Raumcode – Link teilen"></button>
+    </header>
+    <div id="ttTable" class="tt-table">
+      <div id="ttTop" class="dk-row tt-row"></div>
+      <div class="tt-midrow">
+        <div id="ttL" class="dk-side l tt-side"></div>
+        <div id="ttCenter" class="tt-center"><div id="ttMid" class="tt-mid" role="group" aria-label="Tischmitte"></div></div>
+        <div id="ttR" class="dk-side r tt-side"></div>
+      </div>
+    </div>
+    <div id="ttMine" class="tt-mine">
+      <div id="ttBand" class="dk-band tt-band"><span id="ttMe" class="dk-me tt-me" aria-hidden="true"><b id="ttMeL"></b><i class="tt-mykite"></i></span><span id="ttTag" class="dk-tag tt-tag"></span></div>
+      <button id="ttEmo" class="emo-btn" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+      <div id="ttPiles" class="tt-piles">
+        <button id="ttDown" class="tt-f tt-down" type="button" aria-label="Verdeckter Stapel"><span id="ttDStack" class="tt-stk"></span><span class="tt-dempty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cycle"/></svg><b>0</b></span><b id="ttDownN" class="tt-dn"></b><i class="tt-ring"></i></button>
+        <button id="ttSlot" class="tt-f tt-slot" type="button" aria-label="Aufdeck-Feld"><span id="ttSlotC" class="tt-slotc"></span><i class="tt-ring"></i></button>
+        <button id="ttUp" class="tt-f tt-up" type="button" aria-label="Offener Stapel"><span id="ttUStack" class="tt-stk"></span><span id="ttUTop" class="tt-utop"></span><b id="ttUpN" class="tt-un"></b><i class="tt-ring"></i></button>
+        <div id="ttPlace" class="tt-place" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="ttHover" class="tt-hover" aria-hidden="true"></div>
+
+    <div id="ttOver" class="over dk-over tt-over">
+      <div class="over-box dk-obox tt-obox" role="dialog" aria-label="Rundenende">
+        <div id="ttOverHero" class="dk-hero tt-hero"></div>
+        <div class="dk-oscroll scrolly">
+          <div id="ttOverList" class="dk-places"></div>
+          <div id="ttHist" class="dk-hist" hidden></div>
+          <p id="ttStreak" class="dk-streak" hidden></p>
+        </div>
+        <div id="ttReady" class="dk-ready" aria-label="Bereit für die Revanche"></div>
+        <div class="over-btns dk-obtns">
+          <button id="ttOverEmo" class="emo-btn dk-oemo" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
+          <button id="ttRematch" class="btn dk-again"><i class="dk-cd" aria-hidden="true"></i><span id="ttAgainTxt">Revanche</span></button>
+          <button id="ttToLobby" class="btn sec host-only">Zur Lobby</button>
+        </div>
+        <button id="ttNow" class="dk-now host-only" type="button" hidden>Ohne Warten starten</button>
       </div>
     </div>
   </section>
@@ -240,8 +430,111 @@
   <!-- ===== Regeln ===== -->
   <div id="sheetRules" class="sheet-wrap" data-sheet>
     <div class="sheet scrolly" role="dialog" aria-label="Regeln">
+      <div class="sheet-grip" aria-hidden="true"></div>
       <div class="sheet-head"><h2>Regeln</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
-      <div class="rules-text">
+      <div id="segRules" class="seg n4 rules-tabs" role="tablist" aria-label="Spiel">
+        <button data-rules="karma" role="tab">KARMA</button><button data-rules="durak" role="tab">Durak</button><button data-rules="naurang" role="tab">Naurang</button><button data-rules="tartib" role="tab">Tartib</button>
+      </div>
+      <div class="rules-text" data-rules-of="naurang" hidden>
+        <p class="rules-lead"><b>Sammle Reihen in einer Farbe.</b> Wer zuerst alle geforderten Reihen auf der Hand hat, tippt „Fertig“ und gewinnt. Für 2 bis 7 Spieler.</p>
+
+        <h3>Reihe</h3>
+        <p>Mindestens <b>3 Karten derselben Farbe ohne Lücke</b>, z. B. ♥4 ♥5 ♥6. Das Ass steht unten (A-2-3) oder oben (D-K-A), nicht dazwischen (K-A-2). Eine Farbe darf mehrere Reihen haben. Übrige Karten sind egal.</p>
+
+        <h3>Stufen</h3>
+        <p class="rank-line"><span>Normal</span>12 Karten · Reihen 4 + 3 + 3 · bis 7 Spieler</p>
+        <p class="rank-line"><span>Schwer</span>13 Karten · Reihen 4 + 3 + 3 + 3 · bis 6 Spieler</p>
+        <p class="rank-line"><span>Sehr schwer</span>14 Karten · Reihen 4 + 4 + 3 + 3 · bis 5 Spieler</p>
+
+        <h3>Dein Zug</h3>
+        <p>Erst eine Karte holen – verdeckt vom Stapel <b>oder</b> die oberste offene Karte. Dann eine Karte offen ablegen. Die offen genommene Karte darfst du nicht gleich zurücklegen; die gezogene schon.</p>
+
+        <h3>Stapel leer</h3>
+        <p>Die offenen Karten außer der obersten werden umgedreht – ohne Mischen – und sind der neue Stapel.</p>
+
+        <h3>Gewinnen</h3>
+        <p>Hast du nach dem Ablegen alle Reihen, tippe <b>„Fertig“</b>. Die Runde endet sofort, alle sehen deine Hand. Die Strichliste zählt Siege.</p>
+
+        <h3>Karten und Beginn</h3>
+        <p>Ohne Joker, 1, 1½ oder 2 Decks je nach Spielerzahl (1½ = ein Deck plus Herz und Pik ein zweites Mal). Wer beginnt, wechselt <b>reihum</b> – jeder kommt einmal dran, auch wenn die Plätze gemischt werden. Der Host kann es ändern.</p>
+
+        <p class="rules-tip"><b>Tipp:</b> Merk dir, was dein Nachbar von der Ablage nimmt – und leg ihm nichts Passendes hin.</p>
+      </div>
+      <div class="rules-text" data-rules-of="tartib" hidden>
+        <p class="rules-lead"><b>Bau die Farben von 2 bis Ass auf und werde deine Karten los.</b> Wer zuletzt noch Karten hat, verliert. Für 2 bis 8 Spieler.</p>
+
+        <h3>Karten</h3>
+        <p>Alle Karten werden verdeckt ausgeteilt – jeder hat seinen eigenen Stapel. 1 Deck ohne Joker; der Host kann 1½ Decks (plus Herz und Karo) oder 2 Decks wählen.</p>
+
+        <h3>Dein Zug</h3>
+        <p>Deck deine oberste Karte auf. Passt sie, <b>musst</b> du sie legen und deckst weiter auf. Passt sie nirgends, kommt sie offen auf deinen Ablagestapel – dein Zug ist vorbei.</p>
+
+        <h3>Wohin passt eine Karte?</h3>
+        <p><b>In die Mitte:</b> gleiche Farbe, genau eins höher (auf ♠4 die ♠5). Jede 2 eröffnet eine neue Farbe.</p>
+        <p><b>Zu einem Gegner:</b> auf seine oberste offene Karte, genau eins höher, Farbe egal (8 auf 7). Passt sie an mehreren Stellen, wählst du.</p>
+
+        <h3>Deine offene Karte</h3>
+        <p>Vor dem Aufdecken darfst du sie spielen – so oft sie passt.</p>
+
+        <h3>Stapel leer</h3>
+        <p>Dein Ablagestapel wird umgedreht, ohne Mischen.</p>
+
+        <h3>Ende</h3>
+        <p>Wer keine Karten mehr hat, ist raus. Der <b>Letzte</b> verliert und beginnt die nächste Runde – er bekommt beim Austeilen die letzte Karte. Die Strichliste zählt, wie oft jemand Letzter war.</p>
+
+        <h3>Zeit</h3>
+        <p>Die Uhr läuft je Karte: 10, 20 oder 30 Sekunden (stellt der Host ein). Läuft sie ab, spielt die App die Karte für dich.</p>
+      </div>
+      <div class="rules-text" data-rules-of="durak" hidden>
+        <p class="rules-lead">Wer zuletzt noch Karten hat, ist der <b>Durak</b> – der Dummkopf. Alle anderen versuchen, rechtzeitig ihre Karten loszuwerden. Für 2 bis 8 Spieler.</p>
+
+        <h3>Karten</h3>
+        <p>Bis 6 Spieler wird mit <b>36 Karten</b> gespielt (6 bis Ass), ab 7 Spielern mit <b>52 Karten</b> (2 bis Ass). Der Host kann 52 Karten auch für weniger Spieler wählen. Joker gibt es nicht.</p>
+        <p class="rank-line"><span>Rangfolge</span>(2 · 3 · 4 · 5 ·) 6 · 7 · 8 · 9 · 10 · Bube · Dame · König · Ass</p>
+
+        <h3>Austeilen und Trumpf</h3>
+        <p>Jeder bekommt <b>6 Karten</b>. Die unterste Karte des Stapels liegt offen quer darunter: Ihre Farbe ist <b>Trumpf</b>. Sie wird als allerletzte gezogen. Reicht der Stapel nicht (36 Karten, 6 Spieler), bestimmt die zuletzt ausgeteilte Karte den Trumpf.</p>
+
+        <h3>Wer fängt an?</h3>
+        <p>Das stellt der Host ein: der <b>Verlierer</b> der letzten Runde (Vorgabe), der Spieler <b>nach dem Verlierer</b>, der <b>kleinste Trumpf</b>, Zufall oder ein bestimmter Spieler. Gibt es noch keinen Verlierer – etwa in der ersten Runde –, greift an, wer den kleinsten Trumpf hat (hat niemand Trumpf, wird ausgelost). Verteidigen muss immer der Nächste im Uhrzeigersinn.</p>
+
+        <h3>Angreifen</h3>
+        <p>Der Angreifer legt eine Karte – oder mehrere Karten <b>gleichen Werts</b> – vor den Verteidiger.</p>
+
+        <h3>Verteidigen</h3>
+        <p>Der Verteidiger schlägt jede Angriffskarte mit einer <b>höheren Karte derselben Farbe</b> oder mit einem <b>Trumpf</b>. Einen Trumpf schlägt nur ein höherer Trumpf. Jede Karte schlägt genau eine Angriffskarte; welche, sucht der Verteidiger aus.</p>
+
+        <h3>Nachlegen</h3>
+        <p>Alle außer dem Verteidiger dürfen jederzeit Karten dazulegen, deren <b>Wert schon auf dem Tisch liegt</b> – egal ob als Angriff oder als Verteidigung. Wer zuerst kommt, legt zuerst.</p>
+        <ul>
+          <li>Höchstens <b>6 Angriffskarten</b> pro Durchgang, im allerersten Durchgang höchstens 5.</li>
+          <li>Es dürfen nie mehr ungeschlagene Karten liegen, als der Verteidiger auf der Hand hat.</li>
+        </ul>
+
+        <h3>Schieben</h3>
+        <p>Ist noch keine Karte geschlagen und haben alle Angriffskarten denselben Wert, darf der Verteidiger eine Karte <b>dieses Werts dazulegen</b> und den Angriff weiterschieben: Dann verteidigt der Nächste im Uhrzeigersinn. Das geht nur, wenn der genug Karten für alle Angriffskarten hat und höchstens 6 (im ersten Durchgang 5) liegen. Geschoben werden darf mehrmals hintereinander.</p>
+
+        <h3>Aufnehmen</h3>
+        <p>Kann oder will der Verteidiger nicht schlagen, <b>nimmt er auf</b>. Die Angreifer dürfen dann noch nachlegen; danach nimmt er alle Karten vom Tisch auf die Hand. Der Nächste nach ihm greift an – er selbst setzt aus.</p>
+
+        <h3>Bito</h3>
+        <p>Sind alle Angriffskarten geschlagen und sagen alle Angreifer „Fertig“, ist der Angriff abgewehrt: <b>Bito!</b> Die Karten kommen aus dem Spiel, und der Verteidiger greift als Nächster an. Legt noch jemand nach, müssen alle wieder „Fertig“ sagen.</p>
+
+        <h3>Nachziehen</h3>
+        <p>Nach jedem Durchgang füllt jeder seine Hand auf <b>6 Karten</b> auf, solange der Stapel reicht: zuerst der Angreifer, dann die anderen reihum, der Verteidiger zuletzt.</p>
+
+        <h3>Ende</h3>
+        <p>Wer bei leerem Stapel keine Karten mehr hat, ist <b>raus</b> und in Sicherheit. Der Letzte mit Karten ist der <b>Durak</b>. Werden die letzten Spieler im selben Zug leer, endet die Runde unentschieden.</p>
+        <p>Die Strichliste zählt, wie oft jemand Durak war.</p>
+
+        <h3>Zugzeit</h3>
+        <p>Der Host stellt 20, 30 oder 50 Sekunden ein. Läuft deine Zeit ab, spielt die App für dich: Eröffnen mit der kleinsten Karte, als Verteidiger aufnehmen, als Angreifer „Fertig“.</p>
+
+        <h3>Bedienung</h3>
+        <p>Was du gerade spielen kannst, hebt sich in deiner Hand. <b>Angreifen und Nachlegen:</b> Karte antippen – sie fliegt aufs Feld. <b>Verteidigen:</b> Karte antippen; passt sie nur auf eine Karte, schlägt sie sofort. Passt sie auf mehrere, leuchten die möglichen Ziele golden – tippe das Ziel an. Du kannst auch zuerst die Angriffskarte antippen. Karten mit blauem Pfeil kannst du <b>schieben</b>: über den Knopf „Schieben“ oder das blaue Feld „→ Name“. Ziehen geht auch: Karte aufs Feld oder auf die Angriffskarte ziehen.</p>
+        <p>Orange mit Schwert greift an, blau mit Schild verteidigt; der Pfeil zeigt, wer wen angreift. Die Punkte über dem Feld zählen die Paare: gefüllt liegt schon, Ring geht noch. Trümpfe tragen oben rechts eine goldene Ecke, der Trumpf steht immer oben links in der Kopfleiste.</p>
+      </div>
+      <div class="rules-text" data-rules-of="karma">
         <h3>Ziel</h3>
         <p>Werde als Erster alle deine Karten los: Handkarten, offene und verdeckte Karten. Die anderen spielen weiter um die Plätze 2, 3, 4 … Wer zuletzt noch Karten hat, hat verloren. Für 2 bis 12 Spieler.</p>
 
@@ -251,7 +544,7 @@
 
         <h3>Vorbereitung</h3>
         <p>Jeder bekommt 9 Karten: <b>3 verdeckte</b>, darauf <b>3 offene</b> und <b>3 Handkarten</b>. Alle übrigen Karten bilden den Nachziehstapel.</p>
-        <p>Vor dem Start darfst du <b>genau eine</b> Handkarte gegen eine deiner offenen Karten tauschen. Dafür ist <b>eine Minute</b> Zeit. Hast du „Bereit“ zu früh gedrückt, kommst du mit „Zurück“ noch einmal zum Tauschen – bis die Runde beginnt. Sind alle bereit, geht es nach drei Sekunden los; nach einer Minute beginnt die Runde auf jeden Fall. In der ersten Runde wird ausgelost, wer beginnt – danach beginnt immer der <b>Verlierer der letzten Runde</b>. Gespielt wird zunächst im Uhrzeigersinn.</p>
+        <p>Vor dem Start darfst du <b>genau eine</b> Handkarte gegen eine deiner offenen Karten tauschen. Dafür ist <b>eine Minute</b> Zeit. Hast du „Bereit“ zu früh gedrückt, kommst du mit „Zurück“ noch einmal zum Tauschen – bis die Runde beginnt. Sind alle bereit, geht es nach drei Sekunden los; nach einer Minute beginnt die Runde auf jeden Fall. In der ersten Runde wird ausgelost, wer beginnt – danach beginnt der <b>Verlierer der letzten Runde</b>. Unter „Wer fängt an?“ kann der Host stattdessen den Spieler nach dem Verlierer, Zufall oder einen bestimmten Spieler wählen. Gespielt wird zunächst im Uhrzeigersinn.</p>
         <p>Nach jeder Runde werden die <b>Plätze neu gemischt</b>, damit nicht immer dieselben nebeneinander sitzen. Zu zweit ändert das nichts, zu dritt dreht sich nur die Reihenfolge um. Der Host kann das Mischen abschalten.</p>
         <p class="rank-line"><span>Rangfolge</span>3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · Bube · Dame · König · Ass</p>
         <p><b>Sonderkarten</b> sind die 2, die 7, die 10 und die beiden Joker. Sie dürfen <b>immer</b> gelegt werden – auch auf Bube, Dame, König und Ass. Einzige Ausnahme: Auf einem Joker geht nichts (nur Rot auf Schwarz).</p>
@@ -323,11 +616,60 @@
         <p>Bist du dran, hörst du einen Ton, das Handy vibriert (wo der Browser das kann) und der Bildschirmrand leuchtet kurz auf – nur bei dir, nicht bei den anderen.</p>
         <p>Unter <b>Einstellungen</b> (im Menü und auf der Startseite) stellt jeder für sein Gerät ein: Töne mit eigener Lautstärke für „Du bist dran“ und für die Karten, den Klang, Vibration, Randleuchten und die <b>Spielhilfe</b>. Ist die Spielhilfe an, steht am Stapel, was gerade passt, und unpassende Karten sind abgedunkelt. Ist sie aus, gibt es beides nicht – legen kannst du trotzdem nur, was erlaubt ist.</p>
         <p>Karten mit Wirkung tragen unten links ein kleines Zeichen: ein <b>offenes Schloss</b> auf der 2 (frei), <b>zwei Pfeile</b> auf der 3 (Richtungswechsel), ein <b>Pfeil nach unten</b> auf der 7 (niedriger spielen) und eine <b>Flamme</b> auf der 10 (Stapel weg). Auch diese Zeichen gehören zur Spielhilfe.</p>
-        <p>Der <b>Host</b> stellt für alle ein: Decks, Zugzeit, Plätze mischen und das <b>Design</b> von Tisch und Karten.</p>
+        <p>Der <b>Host</b> stellt für alle ein: das Spiel, Decks, wer anfängt, Zugzeit, Plätze mischen und das <b>Design</b> von Tisch und Karten.</p>
         <p>Die Bildkarten: <b>König</b> = der Boss, <b>Dame</b> = die Queen, <b>Bube</b> = der Läufer. Der <b>schwarze Joker</b> ist der Dealer, der <b>rote Joker</b> der Wärter – der Wärter schlägt den Dealer.</p>
-        <p>Auf der Startseite stehen unter <b>Offene Räume</b> alle Räume, die gerade offen sind: mit dem Namen des Hosts, der Zahl der Spieler und ob dort noch gewartet oder schon gespielt wird. Ein Tipp auf einen wartenden Raum tritt bei – ohne Code. Läuft dort schon eine Runde, kannst du dazukommen, sobald der Host wieder in der Lobby ist.</p>
+        <p>Auf der Startseite stehen unter <b>Offene Lobbys</b> alle Räume, die gerade offen sind: mit dem Namen des Hosts, dem Spiel, der Zahl der Spieler und ob dort noch gewartet oder schon gespielt wird. Ein Tipp auf einen wartenden Raum tritt bei – ohne Code. Läuft dort schon eine Runde, kannst du dazukommen, sobald der Host wieder in der Lobby ist.</p>
         <p>Mit vielen Mitspielern lohnt es sich, das Handy zu <b>drehen</b>: Im Querformat sind alle größer zu sehen.</p>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== Name (nur beim ersten Erstellen oder Beitreten, danach über den Namens-Chip) ===== -->
+  <div id="sheetName" class="sheet-wrap kb" data-sheet>
+    <div class="sheet mini-sheet" role="dialog" aria-labelledby="nameTitle">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="nameTitle" class="mini-title">Wie heißt du?</h2>
+      <input id="inName" class="name-in" type="text" maxlength="14" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Dein Name" aria-label="Dein Name">
+      <p id="nameErr" class="code-err name-err" aria-live="polite"></p>
+      <button id="btnNameOk" class="btn big">Weiter</button>
+    </div>
+  </div>
+
+  <!-- ===== Mit Code beitreten: fünf Zeichenfelder, beim fünften Zeichen geht es los ===== -->
+  <div id="sheetCode" class="sheet-wrap kb" data-sheet>
+    <div class="sheet mini-sheet" role="dialog" aria-labelledby="codeTitle">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="codeTitle" class="mini-title">Raumcode</h2>
+      <label id="codeBoxes" class="code-boxes">
+        <input id="inCode" type="text" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Raumcode, 5 Zeichen">
+        <span class="cbx"></span><span class="cbx"></span><span class="cbx"></span><span class="cbx"></span><span class="cbx"></span>
+      </label>
+      <p id="codeErr" class="code-err"></p>
+    </div>
+  </div>
+
+  <!-- ===== Offene Lobbys (DESIGN.md 5.2) ===== -->
+  <div id="sheetRooms" class="sheet-wrap" data-sheet>
+    <div class="sheet tall-sheet scrolly" role="dialog" aria-label="Offene Lobbys">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head"><h2>Offene Lobbys</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+      <div id="roomList" class="rooms-list" role="list"></div>
+      <div id="roomSkel" class="rooms-skel" aria-hidden="true" hidden><i></i><i></i></div>
+      <p id="roomNote" class="rooms-note"></p>
+      <div id="roomEmpty" class="rooms-empty" hidden>
+        <svg class="empty-art" viewBox="0 0 200 120" aria-hidden="true"><use href="#i-tea"/></svg>
+        <p>Gerade ist niemand da</p>
+        <button id="btnEmptyCreate" class="btn">Raum erstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Spiel wählen (Host, Lobby) ===== -->
+  <div id="sheetGame" class="sheet-wrap" data-sheet>
+    <div class="sheet scrolly" role="dialog" aria-label="Spiel wählen">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head"><h2>Spiel wählen</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+      <div id="gameTiles" class="game-tiles" role="radiogroup" aria-label="Spiel"></div>
     </div>
   </div>
 
@@ -368,7 +710,9 @@
           <button data-chime="glocke">Glocke</button><button data-chime="holz">Holz</button><button data-chime="klopfen">Klopfen</button><button data-chime="gong">Gong</button><button data-chime="aus">Aus</button>
         </div>
         <div class="set-row wide"><span>Karten</span><input id="rngVolCards" class="vol" type="range" min="0" max="100" step="5" value="70" aria-label="Lautstärke der Kartentöne"></div>
+        <div class="set-row wide"><span>Große Momente</span><input id="rngVolFx" class="vol" type="range" min="0" max="100" step="5" value="80" aria-label="Lautstärke für große Momente"></div>
         <div class="set-row wide"><span>Letzte 5 Sekunden</span><button id="btnTick" class="btn sec small" aria-pressed="true">Ticken: an</button></div>
+        <div class="set-row wide"><span>Brummen, wenn es knapp wird</span><button id="btnHum" class="btn sec small" aria-pressed="false">Spannungston: aus</button></div>
         <p class="set-note">Ist dein Handy stumm geschaltet oder der Bildschirm aus, hörst du nichts.</p>
       </div>
       <div class="menu-set">
@@ -380,8 +724,11 @@
       </div>
       <div class="menu-set">
         <h3 class="set-head">Anzeige</h3>
+        <div class="set-row wide"><span>Bewegung</span><div id="segMotion" class="seg n2" role="group" aria-label="Bewegung"><button data-motion="voll">Voll</button><button data-motion="ruhig">Ruhig</button></div></div>
+        <p id="motionNote" class="set-note"></p>
         <div class="set-row wide"><span>Rand leuchtet, wenn du dran bist</span><button id="btnGlow" class="btn sec small" aria-pressed="true">Randleuchten: an</button></div>
         <div class="set-row wide"><span>Zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
+        <div class="set-row wide"><span>Emojis der anderen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
       </div>
     </div>
   </div>
@@ -407,8 +754,10 @@
     </div>
   </div>
 
+  <div id="tns" class="tns" aria-hidden="true"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
   <div id="turnGlow" class="turn-glow" aria-hidden="true"></div>
   <div id="fx" class="fx" aria-hidden="true"></div>
+  <div id="emo" class="emo-layer"></div>
   <div id="toast" class="toast" role="status"></div>
   <!-- Messpunkt und Hinweis: Dunkelmodus-Erweiterungen (Noir, Dark Reader …) färben die Seite um; app.js erkennt das am Messpunkt -->
   <i id="dmProbe" class="dm-probe" aria-hidden="true"></i>
@@ -423,8 +772,16 @@
 </div>
 
 <script src="engine.js"></script>
+<script src="durak.js"></script>
+<script src="naurang.js"></script>
+<script src="tartib.js"></script>
 <script src="net.js"></script>
 <script src="mqtt.js"></script>
+<script src="juice.js"></script>
+<script src="durak-ui.js"></script>
+<script src="naurang-ui.js"></script>
+<script src="tartib-ui.js"></script>
+<script src="emo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -22,6 +22,6 @@ for (const dir of ['./img/', './dist/img/']) {
   mkdirSync(new URL(dir, import.meta.url), { recursive: true });
   for (const f of imgs) cpSync(new URL('img/' + f, src), new URL(dir + f, import.meta.url));
 }
-for (const m of html.matchAll(/img\/[a-z0-9-]+\.jpg/g)) if (!imgs.includes(m[0].slice(4))) throw new Error('Bild fehlt: ' + m[0]);
+for (const m of html.matchAll(/img\/[a-z0-9-]+\.(jpg|png|webp)/g)) if (!imgs.includes(m[0].slice(4))) throw new Error('Bild fehlt: ' + m[0]);
 console.log(`${imgs.length} Bilder kopiert`);
 console.log(`index.html gebaut: ${n} Dateien eingebettet, ${(html.length / 1024).toFixed(1)} kB`);
