@@ -1367,6 +1367,30 @@ test('KARMA abwesend: in der Tauschphase der nächsten Runde macht der Bot den A
   anna.leave(); host.leave();
 });
 
+test('KARMA abwesend: Tippen auf „Revanche“ beendet es – auch das erste Tippen, das {t:"again", on:false} sendet', (t) => {
+  const w = world(t, { T: { turn: 300, bot: 30, start: 1000 } });
+  const host = w.host('Sio', 0);
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby', 500);
+  host.lobby({ op: 'opts', game: 'karma', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'start' });
+  w.until(() => anna.snap.view && anna.snap.view.phase === 'swap', 500);
+  host.act({ t: 'ready' }); anna.act({ t: 'ready' });
+  w.until(() => w.game.phase === 'play', 1500);
+  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
+  w.until(() => idle(host, 0) && idle(host, 1), 20000, 'beide abwesend', 20);
+  w.until(() => w.game.phase === 'over', 400000, 'Runde zu Ende', 50);
+  // Abwesende gelten als bereit (der Knopf zeigt „Bereit“) – der erste Tipp wählt also ab
+  assert.deepEqual(host.snap.room.again, [true, true]);
+  assert.equal(host.act({ t: 'again', on: false }), true);
+  assert.equal(idle(host, 0), false, 'Host: Tippen ist ein Lebenszeichen');
+  assert.equal(idle(host, 1), true, 'Anna hat nicht getippt');
+  assert.equal(anna.act({ t: 'again', on: true }), true);
+  w.until(() => !idle(host, 1), 300, 'Gast: Tippen ist ein Lebenszeichen');
+  anna.leave(); host.leave();
+});
+
 test('Durak abwesend (p.idle): ein Durchgang ist ein Zug – abwesend nach Zeitabläufen in zwei Durchgängen; Bot spielt; Ende durch eigene Aktion', (t) => {
   const w = world(t, { T: { turn: 500, bot: 100 } });
   const host = w.host('Sio', 0);

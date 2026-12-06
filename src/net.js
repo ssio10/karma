@@ -966,8 +966,9 @@
     }
     function noteOwn(i, a) {
       var p = H.players[i];
-      /* Revanche abwählen und das selbsttätige „Fertig“ der Spielhilfe (Durak, a.auto) sind kein Lebenszeichen */
-      if (!p || !a || a.auto || (a.t === 'again' && !a.on)) return;
+      /* Das selbsttätige „Fertig“ der Spielhilfe (Durak, a.auto) ist kein Lebenszeichen. Jedes Tippen auf „Revanche“
+       * ist eines – auch das Abwählen: Ein Abwesender gilt schon als bereit (againOf), sein erster Tipp sendet on:false */
+      if (!p || !a || a.auto) return;
       p.toN = 0;
       p.toKey = null;   // Tartib: läuft der Rest dieses Zugs danach doch ab, zählt der Zug wieder als einer mit Zeitablauf
       p.idle = false;

@@ -854,7 +854,10 @@ html[data-table="boss"] .seg button { font-size: 13.5px; }
    König = Boss, Dame = Queen, Bube = Läufer, Ass = Emblem, schwarzer Joker = Dealer, roter Joker = Wärter.
    ==================================================================== */
 .card .fig { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--w) * 1.13); background: center bottom / cover no-repeat; }
+.card.f-k .fig { background-image: var(--fig-k); }
+.card.f-q .fig { background-image: var(--fig-q); }
 .card.f-j .fig { background-image: var(--fig-j); }
+.card.f-a .fig { background-image: var(--fig-a); }
 .card.f-jb .fig { background-image: var(--fig-jb); }
 .card.f-jr .fig { background-image: var(--fig-jr); }
 html[data-cards] .card.back { background: var(--fig-back) center / 100% 100% no-repeat; --face-in: 0 0 0 0 rgba(0, 0, 0, 0); }
@@ -1383,6 +1386,8 @@ html[data-cards="kaschi"] .card .fig { left: calc(var(--w) * .075); right: calc(
 html[data-cards="kaschi"] .card.mini { --face-in: inset 0 0 0 1.5px rgba(31, 166, 160, .7); }
 
 /* Vorschau-Kacheln der neuen Designs; 6 Kacheln in drei Spalten */
+.dz.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dz.n6 button i { padding-bottom: 58%; }
 /* Ersatzfarbe je Tisch, bis das Vorschaubild geladen ist (app.js lädt die Vorschauen des Spiels vor) */
 .dz [data-table="ruhig"] i { background-color: #E9E4D8; background-image: url("img/s-t-ruhig.jpg"); }
 .dz [data-table="dunkel"] i { background-color: #16181D; background-image: url("img/s-t-dunkel.jpg"); }
