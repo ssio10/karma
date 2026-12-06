@@ -135,7 +135,9 @@ var DurakTisch = function (K) {
    * zeigt „Nichts passt“, der Knopf füllt sich bis dahin. Ohne Spielhilfe bleibt es beim Tippen. */
   var autoT = 0, autoKey = '', autoMs = 0;
   function autoWant() {
-    var v = cur && cur.view, my = v && v.my;
+    var v = cur && cur.view, my = v && v.my, info = v && cur.lobby && cur.lobby.players[v.you];
+    /* abwesend (net.js p.idle): der Bot des Hosts spielt – der Client sagt dann nichts von selbst */
+    if (info && info.idle) return false;
     return !!(K.help() && v && v.phase === 'play' && my && my.canDone && my.role !== 'defender' &&
       !(my.canThrow && my.throwable && my.throwable.length) && !endRun);
   }
@@ -149,7 +151,7 @@ var DurakTisch = function (K) {
       autoT = 0;
       if (autoKey !== key || !autoWant() || !canAct()) return;
       autoKey = 'sent:' + key;
-      send({ t: 'done' }, null);
+      send({ t: 'done', auto: true }, null);   // auto: zählt beim Host nicht als eigener Zug (net.js noteOwn)
     }, autoMs);
   }
   function autoOn() { return !!autoKey && autoKey.indexOf('sent:') !== 0; }
@@ -1108,7 +1110,7 @@ var DurakTisch = function (K) {
     if (!ok) reject('Das geht gerade nicht');
     else if (a.t !== 'take' && a.t !== 'done') learn(a.t === 'attack' ? 'att' : a.t === 'throw' ? 'throw' : a.t === 'transfer' ? 'shove' : 'beat');
     if (ok && a.t === 'beat' && isTrump(v, a.card) && a.on && !isTrump(v, a.on)) learn('trump');
-    else if (a.t === 'take') learn('take');
+    else if (ok && a.t === 'take') learn('take');
   }
   /* Der Host hat abgelehnt (zu spät beigelegt, Zug inzwischen ungültig): Karte fliegt sanft zurück in die Hand */
   function reject(msg) {

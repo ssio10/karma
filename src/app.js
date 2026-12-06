@@ -82,7 +82,8 @@
   var storage = {
     getItem: function (k) { var v = sGet(SS, k); return v != null ? v : sGet(LS, k); },
     setItem: function (k, v) { sSet(SS, k, v); sSet(LS, k, v); },
-    removeItem: function (k) { sDel(SS, k); sDel(LS, k); }
+    /* Die dauerhafte Kopie gehört dem Tab, der zuletzt geschrieben hat: Sie geht nur mit, wenn sie dieselbe ist */
+    removeItem: function (k) { var v = sGet(SS, k); if (v == null || v === sGet(LS, k)) sDel(LS, k); sDel(SS, k); }
   };
   var NAME_KEY = 'karma.name';
 

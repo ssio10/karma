@@ -1,0 +1,38 @@
+# Lässt bei jedem Push und jedem Pull Request alle Tests laufen und prüft, dass sich das Spiel bauen lässt.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        # Die echten öffentlichen MQTT-Broker bleiben hier außen vor: Fällt einer aus, soll der Lauf nicht rot werden.
+        env:
+          KARMA_TEST_NO_LIVE: "1"
+        run: |
+          for f in test/*.test.cjs; do
+            echo "::group::$f"
+            node "$f"
+            echo "::endgroup::"
+          done
+      - name: Bauen und mit der eingecheckten index.html vergleichen
+        # Fällt auf, wenn index.html nach einer Änderung in src/ nicht neu gebaut oder von Hand geändert wurde.
+        # Die Zeile mit dem Bauzeitpunkt (Version …) zählt nicht.
+        run: |
+          cp index.html /tmp/index.eingecheckt.html
+          node build.mjs
+          if ! diff <(grep -v 'class="build"' /tmp/index.eingecheckt.html) <(grep -v 'class="build"' index.html) > /tmp/build.diff; then
+            echo "::error file=index.html::index.html passt nicht zu src/. Bitte 'node build.mjs' laufen lassen und index.html mit einchecken."
+            head -40 /tmp/build.diff
+            exit 1
+          fi

@@ -731,7 +731,11 @@ test('kick(): Zombie-Socket wird nach der Frist ersetzt, gesunder bleibt, warten
  * ==================================================================================== */
 
 const PROBE_MS = 9000;   // so lange darf ein Broker bei der Vorab-Messung für den Verbindungsaufbau brauchen
-const NO_NET = 'Kein öffentlicher MQTT-Broker erreichbar (kein Internet in dieser Umgebung?) – live-Test übersprungen';
+/* KARMA_TEST_NO_LIVE=1 (so läuft es bei GitHub): Die echten Broker werden gar nicht erst angesprochen – ein Ausfall
+ * fremder Server soll dort keinen Testlauf rot färben. Am eigenen Rechner laufen die live-Tests wie bisher. */
+const NO_LIVE = process.env.KARMA_TEST_NO_LIVE === '1';
+const NO_NET = NO_LIVE ? 'KARMA_TEST_NO_LIVE=1 – live-Test übersprungen'
+  : 'Kein öffentlicher MQTT-Broker erreichbar (kein Internet in dieser Umgebung?) – live-Test übersprungen';
 let up = [];          // erreichbare Broker, schnellster zuerst
 let probe = [];       // Ergebnis der Vorab-Messung je Broker
 const stats = arr => {
@@ -794,6 +798,7 @@ function wrapWS(counter) {
 }
 
 before(async () => {
+  if (NO_LIVE) return;
   // Vorab-Messung je Broker: Zeit bis bereit, Laufzeit Senden → Empfangen zwischen zwei Verbindungen
   const rows = await Promise.all(REAL_BROKERS.map(async spec => {
     const code = newCode(), a = peer(code, ['a'], { brokers: [spec] }), b = peer(code, ['b'], { brokers: [spec] });
