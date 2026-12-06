@@ -1,0 +1,26 @@
+# Lässt bei jedem Push und jedem Pull Request alle Tests laufen und prüft, dass sich das Spiel bauen lässt.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: |
+          for f in test/*.test.cjs; do
+            echo "::group::$f"
+            node "$f"
+            echo "::endgroup::"
+          done
+      - name: Bauen
+        run: node build.mjs

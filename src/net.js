@@ -966,7 +966,8 @@
     }
     function noteOwn(i, a) {
       var p = H.players[i];
-      if (!p || !a || a.t === 'again') return;
+      /* Revanche abwählen und das selbsttätige „Fertig“ der Spielhilfe (Durak, a.auto) sind kein Lebenszeichen */
+      if (!p || !a || a.auto || (a.t === 'again' && !a.on)) return;
       p.toN = 0;
       p.toKey = null;   // Tartib: läuft der Rest dieses Zugs danach doch ab, zählt der Zug wieder als einer mit Zeitablauf
       p.idle = false;
@@ -1313,8 +1314,8 @@
           if (no.start !== 'set') no.startPid = null;
           H.opts = no;
           if (switched) {
-            /* neue Strichliste für das neue Spiel; „abwesend“ aus Naurang/Tartib gilt im neuen Spiel nicht (KARMA und
-             * Durak kennen kein Band „Du warst weg“ – ein Bot spielte sonst unbemerkt die ganze Partie) */
+            /* neue Strichliste für das neue Spiel; „abwesend“ aus dem alten Spiel gilt im neuen nicht – jeder
+             * beginnt die erste Partie selbst */
             H.players.forEach(function (q) { q.wins = 0; q.idle = false; q.toN = 0; q.toKey = null; });
             H.rush = null;
             H.loserPid = null;                                  // ein Verlierer aus dem anderen Spiel zählt nicht

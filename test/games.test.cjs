@@ -1408,6 +1408,34 @@ test('Durak abwesend (p.idle): ein Durchgang ist ein Zug – abwesend nach Zeita
   anna.leave(); host.leave();
 });
 
+test('Durak abwesend: das selbsttätige „Fertig“ der Spielhilfe ({t:"done", auto:true}) zählt nicht als eigener Zug', (t) => {
+  const w = world(t, { T: { turn: 500, bot: 100 } });
+  const host = w.host('Sio', 0);
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby', 500);
+  host.lobby({ op: 'opts', game: 'durak', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'start' });
+  w.until(() => anna.snap.view && anna.snap.view.game === 'durak', 500);
+  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
+  const g = w.game, a = g.attacker;
+  const sa = a === 0 ? host : anna;
+  // Durchgang 1: Eröffnung und Nehmen laufen ab; das „Fertig“ des Angreifers schickt sein Gerät von selbst
+  w.tick(501);
+  assert.deepEqual([g.ev.t, g.ev.auto], ['attack', true]);
+  w.tick(501);
+  assert.deepEqual([g.ev.t, g.ev.auto], ['take', true]);
+  assert.equal(sa.act({ t: 'done', auto: true }), true);
+  w.until(() => g.bouts === 1, 400, 'Durchgang endet', 10);
+  assert.equal(idle(host, a), false);
+  // Durchgang 2: wieder Zeitablauf → abwesend (der Zähler wurde vom selbsttätigen „Fertig“ nicht zurückgesetzt)
+  assert.equal(g.attacker, a);
+  w.tick(501);
+  assert.equal(g.ev.auto, true);
+  assert.equal(idle(host, a), true, 'zwei Durchgänge mit Zeitablauf trotz selbsttätigem „Fertig“');
+  anna.leave(); host.leave();
+});
+
 test('Naurang: Bots klatschen für den Sieger erst, wenn der Stempel sitzt (frühestens 2,5 × T.botEmo nach dem Ende)', (t) => {
   const w = world(t, { T: { bot: 4, turn: 30, finish: 10, emo: 1, botEmo: 100 }, seed: 9 });
   const realR = N.emoRandom;

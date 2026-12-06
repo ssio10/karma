@@ -313,6 +313,8 @@ body.is-host .guest-only { display: none !important; }
 .opp.turn { background: rgba(var(--acc), .2); box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(var(--acc), .45); }
 .opp.turn .opp-name { color: var(--gold); }
 .opp.off { opacity: .62; }
+/* Abwesend (net.js p.idle): ein Bot spielt für ihn – Name und Karten treten zurück, das Schild sagt warum */
+.opp.idle .opp-name, .opp.idle .opp-hand { opacity: .7; filter: saturate(.55); }
 .opp-tag { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #56605b; color: #fff; z-index: 3; }
 .opp-tag.auto { background: #2c4a8c; }
 .opp-tag.gone { font-size: 9px; padding: 1px 5px; letter-spacing: -.01em; }
@@ -533,10 +535,6 @@ body.net-warn .over { top: calc(var(--sat) + 68px); }
 /* ---------- Effekte ---------- */
 .fx { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 55; overflow: hidden; }
 .fx .ghost { position: absolute; margin: 0; will-change: transform; box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .22), 0 8px 18px rgba(0, 0, 0, .4); }
-.fx .drag-group { position: absolute; top: 0; left: 0; will-change: transform; }
-.fx .drag-group .ghost { box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .22), 0 16px 28px rgba(0, 0, 0, .45); }
-.fx .ghost-pile { position: absolute; will-change: transform, opacity; }
-.fx .ghost-pile .card { --w: var(--pw); position: absolute; top: 0; left: 0; }
 .toast { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab) + 84px); display: flex; justify-content: center; transform: translateY(10px); opacity: 0; pointer-events: none; z-index: 90; transition: opacity .2s, transform .2s; }
 .toast span { max-width: 100%; padding: 10px 18px; border-radius: var(--r-panel); background: rgba(var(--dk), .94); color: var(--ink); font-size: 15px; font-weight: 600; text-align: center; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, .5); }
 .toast.show { opacity: 1; transform: none; }
@@ -751,10 +749,6 @@ html.prison .over-star, html.prison .won-star { display: none; }
 @keyframes dealin { 0% { opacity: 0; transform: translate3d(calc((1 - var(--k, 1)) * var(--sw) * 1.14), calc(var(--vh) * -62), 0) rotate(-24deg) scale(.5); } 55% { opacity: 1; } 100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); } }
 
 /* Verdeckte Karte dreht sich im Flug um */
-.fx .flipper { position: absolute; margin: 0; will-change: transform; width: var(--w); height: calc(var(--w) * 1.4); }
-.fx .flip-in { position: absolute; top: 0; left: 0; width: 100%; height: 100%; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; transform: perspective(700px) rotateY(180deg); will-change: transform; }
-.fx .flip-in .card { --w: inherit; position: absolute; left: 0; top: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .22), 0 8px 18px rgba(0, 0, 0, .4); }
-.fx .flip-in .card.back { transform: rotateY(180deg); }
 
 /* Die 10 verbrennt den Stapel: Flammen und Funken */
 .fx .flame { position: absolute; width: var(--fw); height: var(--fh); margin-left: calc(var(--fw) * -.5); transform-origin: 50% 100%; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: radial-gradient(ellipse at 50% 88%, #fff6c4 0 16%, #ffc531 36%, #ff6a1a 60%, rgba(220, 40, 20, 0) 76%); animation: flame .82s ease-in-out var(--d, 0s) both; }
@@ -880,10 +874,7 @@ html[data-table="boss"] .seg button { font-size: 13.5px; }
    König = Boss, Dame = Queen, Bube = Läufer, Ass = Emblem, schwarzer Joker = Dealer, roter Joker = Wärter.
    ==================================================================== */
 .card .fig { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--w) * 1.13); background: center bottom / cover no-repeat; }
-.card.f-k .fig { background-image: var(--fig-k); }
-.card.f-q .fig { background-image: var(--fig-q); }
 .card.f-j .fig { background-image: var(--fig-j); }
-.card.f-a .fig { background-image: var(--fig-a); }
 .card.f-jb .fig { background-image: var(--fig-jb); }
 .card.f-jr .fig { background-image: var(--fig-jr); }
 html[data-cards] .card.back { background: var(--fig-back) center / 100% 100% no-repeat; --face-in: 0 0 0 0 rgba(0, 0, 0, 0); }
@@ -972,7 +963,7 @@ html[data-cards="hood"] .card.jk .fig { left: calc(var(--w) * .05); right: calc(
 html[data-cards="hood"] .card.jk .jt { font-size: calc(var(--w) * .17); -webkit-text-stroke-width: calc(var(--w) * .035); }
 
 /* Hinweise liegen frei auf dem Tischbild */
-.act-hint, #turnText, .dir-note { text-shadow: 0 1px 3px rgba(0, 0, 0, .75); }
+.act-hint, #turnText { text-shadow: 0 1px 3px rgba(0, 0, 0, .75); }
 
 /* ====================================================================
    Feinschliff: Ecken je Tisch, Sonderkarten-Zeichen, Design-Kacheln, Startseite, Rückmeldungen
@@ -1099,8 +1090,6 @@ html:not(.prison) { --lift-a: rgba(0, 0, 0, .3); --lift-b: rgba(0, 0, 0, .42); }
 html:not(.prison) .fx .ghost { box-shadow: var(--face-in), 0 0 0 1px var(--card-edge, rgba(0, 0, 0, .22)), 0 2px 3px var(--lift-a), 0 calc(var(--w) * .25) calc(var(--w) * .35) var(--lift-b); }
 html[data-cards="onyx"] .fx .ghost { box-shadow: var(--face-in), inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 1px rgba(236, 230, 214, .32), 0 2px 3px var(--lift-a), 0 calc(var(--w) * .25) calc(var(--w) * .35) var(--lift-b); }
 /* gezogene Karte (unter dem Finger): höher angehoben, Schatten weiter weg und weicher */
-html:not(.prison) .fx .drag-group .ghost { box-shadow: var(--face-in), 0 0 0 1px var(--card-edge, rgba(0, 0, 0, .22)), 0 3px 5px var(--lift-a), 0 calc(var(--w) * .3) calc(var(--w) * .42) var(--lift-b); }
-html[data-cards="onyx"] .fx .drag-group .ghost { box-shadow: var(--face-in), inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 1px rgba(236, 230, 214, .32), 0 3px 5px var(--lift-a), 0 calc(var(--w) * .3) calc(var(--w) * .42) var(--lift-b); }
 /* Nicht spielbare Karten: Onyx ist schwarz – ein heller, grauer Schleier nimmt Goldrahmen und Index sichtbar zurück */
 html[data-cards="onyx"] .card.dim::after, html[data-cards="onyx"] .hc.no .card::after, html[data-cards="onyx"] .my-table .card.no::after { background: rgba(64, 64, 72, .55); }
 /* Raumcode im Spiel ist ein Knopf (Link teilen): Schild bleibt klein, die Tippfläche ist 44 pt hoch */
@@ -1130,7 +1119,7 @@ html[data-table="ruhig"] {
 }
 html[data-table="ruhig"] body:not([data-screen="game"]):not([data-screen="swap"]) #app::before { filter: none; }
 html[data-table="ruhig"] .logo { text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 -1px 0 rgba(60, 40, 10, .25); }
-html[data-table="ruhig"] .act-hint, html[data-table="ruhig"] #turnText, html[data-table="ruhig"] .dir-note { text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+html[data-table="ruhig"] .act-hint, html[data-table="ruhig"] #turnText { text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
 html[data-table="ruhig"] .tbar.me #turnText { text-shadow: none; }
 html[data-table="ruhig"] input[type="text"], html[data-table="ruhig"] .link-out { background: rgba(255, 255, 255, .72); }
 html[data-table="ruhig"] input[type="text"]::placeholder { color: rgba(42, 39, 34, .38); }
@@ -1414,8 +1403,6 @@ html[data-cards="kaschi"] .card .fig { left: calc(var(--w) * .075); right: calc(
 html[data-cards="kaschi"] .card.mini { --face-in: inset 0 0 0 1.5px rgba(31, 166, 160, .7); }
 
 /* Vorschau-Kacheln der neuen Designs; 6 Kacheln in drei Spalten */
-.dz.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dz.n6 button i { padding-bottom: 58%; }
 /* Ersatzfarbe je Tisch, bis das Vorschaubild geladen ist (app.js lädt die Vorschauen des Spiels vor) */
 .dz [data-table="ruhig"] i { background-color: #E9E4D8; background-image: url("img/s-t-ruhig.jpg"); }
 .dz [data-table="dunkel"] i { background-color: #16181D; background-image: url("img/s-t-dunkel.jpg"); }
@@ -3504,7 +3491,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-05 17:22</div>
+      <div class="build">Version 2026-12-06 17:40</div>
       </div>
     </div>
   </section>
@@ -7859,7 +7846,8 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
     }
     function noteOwn(i, a) {
       var p = H.players[i];
-      if (!p || !a || a.t === 'again') return;
+      /* Revanche abwählen und das selbsttätige „Fertig“ der Spielhilfe (Durak, a.auto) sind kein Lebenszeichen */
+      if (!p || !a || a.auto || (a.t === 'again' && !a.on)) return;
       p.toN = 0;
       p.toKey = null;   // Tartib: läuft der Rest dieses Zugs danach doch ab, zählt der Zug wieder als einer mit Zeitablauf
       p.idle = false;
@@ -8206,8 +8194,8 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
           if (no.start !== 'set') no.startPid = null;
           H.opts = no;
           if (switched) {
-            /* neue Strichliste für das neue Spiel; „abwesend“ aus Naurang/Tartib gilt im neuen Spiel nicht (KARMA und
-             * Durak kennen kein Band „Du warst weg“ – ein Bot spielte sonst unbemerkt die ganze Partie) */
+            /* neue Strichliste für das neue Spiel; „abwesend“ aus dem alten Spiel gilt im neuen nicht – jeder
+             * beginnt die erste Partie selbst */
             H.players.forEach(function (q) { q.wins = 0; q.idle = false; q.toN = 0; q.toKey = null; });
             H.rush = null;
             H.loserPid = null;                                  // ein Verlierer aus dem anderen Spiel zählt nicht
@@ -9735,7 +9723,9 @@ var DurakTisch = function (K) {
    * zeigt „Nichts passt“, der Knopf füllt sich bis dahin. Ohne Spielhilfe bleibt es beim Tippen. */
   var autoT = 0, autoKey = '', autoMs = 0;
   function autoWant() {
-    var v = cur && cur.view, my = v && v.my;
+    var v = cur && cur.view, my = v && v.my, info = v && cur.lobby && cur.lobby.players[v.you];
+    /* abwesend (net.js p.idle): der Bot des Hosts spielt – der Client sagt dann nichts von selbst */
+    if (info && info.idle) return false;
     return !!(K.help() && v && v.phase === 'play' && my && my.canDone && my.role !== 'defender' &&
       !(my.canThrow && my.throwable && my.throwable.length) && !endRun);
   }
@@ -9749,7 +9739,7 @@ var DurakTisch = function (K) {
       autoT = 0;
       if (autoKey !== key || !autoWant() || !canAct()) return;
       autoKey = 'sent:' + key;
-      send({ t: 'done' }, null);
+      send({ t: 'done', auto: true }, null);   // auto: zählt beim Host nicht als eigener Zug (net.js noteOwn)
     }, autoMs);
   }
   function autoOn() { return !!autoKey && autoKey.indexOf('sent:') !== 0; }
@@ -10708,7 +10698,7 @@ var DurakTisch = function (K) {
     if (!ok) reject('Das geht gerade nicht');
     else if (a.t !== 'take' && a.t !== 'done') learn(a.t === 'attack' ? 'att' : a.t === 'throw' ? 'throw' : a.t === 'transfer' ? 'shove' : 'beat');
     if (ok && a.t === 'beat' && isTrump(v, a.card) && a.on && !isTrump(v, a.on)) learn('trump');
-    else if (a.t === 'take') learn('take');
+    else if (ok && a.t === 'take') learn('take');
   }
   /* Der Host hat abgelehnt (zu spät beigelegt, Zug inzwischen ungültig): Karte fliegt sanft zurück in die Hand */
   function reject(msg) {
@@ -15084,20 +15074,12 @@ var TartibTisch = function (K) {
   }
 
   /* ---------- Kopfleiste ---------- */
-  var topFlash = '', topFlashT = 0;
-  function flashTop(t, ms) {
-    topFlash = t;
-    clearTimeout(topFlashT);
-    topFlashT = setTimeout(function () { topFlash = ''; if (active && cur) renderTop(disp()); }, ms || 1200);
-    if (active && cur) renderTop(disp());
-  }
   function renderTop(d) {
     var v = d.v, S = d.S, x = $('ttTurnText'), t = $('ttTurn'), txt, mine = false;
     var plate = cur.code || '';
     if ($('ttCode').textContent !== plate) $('ttCode').textContent = plate;
     if (S.phase === 'over') txt = 'Runde vorbei';
     else if (S.deal) txt = 'Es wird gegeben …';
-    else if (topFlash) txt = topFlash;
     else if (S.turn === d.me && meAway(d)) txt = 'Bot spielt für dich';   // abwesend: kein Gold, das Band sagt, wie es zurückgeht
     else if (S.turn === d.me) {
       mine = true;
@@ -17961,7 +17943,8 @@ var KarmaEmo = function (K) {
   var storage = {
     getItem: function (k) { var v = sGet(SS, k); return v != null ? v : sGet(LS, k); },
     setItem: function (k, v) { sSet(SS, k, v); sSet(LS, k, v); },
-    removeItem: function (k) { sDel(SS, k); sDel(LS, k); }
+    /* Die dauerhafte Kopie gehört dem Tab, der zuletzt geschrieben hat: Sie geht nur mit, wenn sie dieselbe ist */
+    removeItem: function (k) { var v = sGet(SS, k); if (v == null || v === sGet(LS, k)) sDel(LS, k); sDel(SS, k); }
   };
   var NAME_KEY = 'karma.name';
 

@@ -233,20 +233,12 @@ var TartibTisch = function (K) {
   }
 
   /* ---------- Kopfleiste ---------- */
-  var topFlash = '', topFlashT = 0;
-  function flashTop(t, ms) {
-    topFlash = t;
-    clearTimeout(topFlashT);
-    topFlashT = setTimeout(function () { topFlash = ''; if (active && cur) renderTop(disp()); }, ms || 1200);
-    if (active && cur) renderTop(disp());
-  }
   function renderTop(d) {
     var v = d.v, S = d.S, x = $('ttTurnText'), t = $('ttTurn'), txt, mine = false;
     var plate = cur.code || '';
     if ($('ttCode').textContent !== plate) $('ttCode').textContent = plate;
     if (S.phase === 'over') txt = 'Runde vorbei';
     else if (S.deal) txt = 'Es wird gegeben …';
-    else if (topFlash) txt = topFlash;
     else if (S.turn === d.me && meAway(d)) txt = 'Bot spielt für dich';   // abwesend: kein Gold, das Band sagt, wie es zurückgeht
     else if (S.turn === d.me) {
       mine = true;
