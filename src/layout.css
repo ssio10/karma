@@ -162,3 +162,77 @@
   /* Naurang: Die Spieler-Chips neben der Kopfleiste ragten oben 6 px aus dem Bild */
   #naurang .dk-row { margin-top: 6px; }
 }
+
+/* ====================================================================
+   Menü im Spiel: zuerst nur Raum, Spieler und Aktionen. Raum-Einstellungen sowie Tisch und Karten sind
+   zugeklappte Zeilen darunter (vorher hing beides als lange Liste am Menü).
+   ==================================================================== */
+.menu-fold { margin-top: 10px; border-radius: var(--r-panel); background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 1px var(--line); }
+.menu-fold:has(> #menuOpts[hidden]) { display: none; }
+.menu-fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 12px 0 16px; cursor: pointer; font-weight: 700; font-size: 16px; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.menu-fold > summary::-webkit-details-marker { display: none; }
+.menu-fold > summary svg { width: 22px; height: 22px; flex: none; color: var(--mute); transition: transform .2s; }
+.menu-fold[open] > summary svg { transform: rotate(90deg); }
+.menu-fold > .menu-set, .sheet .menu-fold > .room-opts, .sheet .menu-fold > .design-set { margin-top: 0; background: none; padding-top: 2px; }
+html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
+/* Abstände im Menü: Raumcode, Spieler, Aktionen klar getrennt */
+#sheetMenu .menu-code { padding: 8px 0 14px; }
+#sheetMenu .plist.compact { gap: 6px; }
+#sheetMenu .menu-btns { margin-top: 16px; gap: 10px; }
+#sheetMenu .menu-btns .btn { flex-basis: calc(50% - 5px); min-height: 50px; }
+#sheetMenu .menu-btns #btnMenuRematch, #sheetMenu .menu-btns #btnLeave { flex-basis: 100%; }
+#sheetMenu .menu-btns #btnLeave { margin-top: 6px; }
+#sheetMenu .menu-fold.fold-opts { margin-top: 18px; }
+
+/* iPhone quer: Menü in zwei Spalten (links Raum und Spieler, rechts die Aktionen) – passt ohne Rollen ins Bild */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
+  #sheetMenu .sheet { max-width: 760px; max-height: 96%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-content: start; padding-bottom: calc(12px + var(--sab)); }
+  #sheetMenu .sheet > .sheet-grip, #sheetMenu .sheet > .sheet-head, #sheetMenu .sheet > .menu-fold { grid-column: 1 / -1; }
+  #sheetMenu .sheet > .menu-code { grid-column: 1; padding: 2px 0 8px; }
+  #sheetMenu .sheet > .plist { grid-column: 1; }
+  #sheetMenu .sheet > .menu-btns { grid-column: 2; grid-row: 3 / span 2; margin-top: 2px; gap: 8px; align-content: start; }
+  #sheetMenu .menu-btns .btn { min-height: 44px; padding: 0 6px; font-size: 13px; letter-spacing: .02em; }
+  html[data-table="stahl"] #sheetMenu .menu-btns .btn { font-size: 12px; letter-spacing: .03em; }
+  #sheetMenu .menu-btns #btnLeave { margin-top: 0; }
+  #sheetMenu .menu-fold.fold-opts { margin-top: 12px; }
+  .menu-fold > summary { min-height: 46px; }
+}
+
+/* Mac / Desktop: Dialoge, Rundenende und Meldungen im Spiel sind größer (vorher 340 px breit auf einem 1440er-Bildschirm) */
+@media (min-width: 900px) and (min-height: 600px) {
+  html .dialog { max-width: 460px; padding: 28px; gap: 14px; }
+  html .dialog h2 { font-size: 24px; }
+  html .dialog p { font-size: 17px; line-height: 1.45; }
+  html .dialog-btns { gap: 14px; margin-top: 12px; }
+  html .dialog-btns .btn { min-height: 54px; font-size: 18px; }
+  html .over { top: calc(var(--sat) + 56px); }
+  html #over .over-box { max-width: 560px; padding: 30px 30px 26px; gap: 16px; }
+  html #over .over-box h2 { font-size: 34px; }
+  html #over .over-note { font-size: 17px; }
+  html #over .rank { min-height: 48px; padding: 8px 16px; font-size: 18px; }
+  html #over .wall-row { min-height: 30px; font-size: 16px; }
+  html #over .over-btns { flex-direction: row; gap: 12px; }
+  html #over .over-btns .btn { flex: 1; min-height: 56px; font-size: 18px; }
+  html .won-box { max-width: 460px; padding: 24px 26px; gap: 12px; }
+  html .won-box h2 { font-size: 28px; }
+  html .won-box p { font-size: 17px; }
+  html .won-btns .btn { min-height: 52px; font-size: 17px; }
+  #sheetMenu .sheet { max-width: 560px; }
+}
+
+/* ====================================================================
+   iPhone hoch, niedrige sichtbare Fläche (iPhone SE oder Safari mit beiden Leisten, bis 600 px hoch):
+   KARMA hatte hier keinen Pixel Luft – Ansage, Richtungs-Hinweis und eigene Karten stießen aneinander.
+   Ring um den Stapel flacher, Leisten etwas niedriger: rund 36 px mehr Luft für die Mitte.
+   ==================================================================== */
+@media (orientation: portrait) and (max-height: 600px) and (max-width: 699px) {
+  #game .g-top { height: 40px; }
+  #game .g-top .icon-btn { height: 100%; }
+  #game .center { height: calc(var(--pw) * 1.72); }
+  #game .req-row { padding: 4px 8px 6px; gap: 2px; }
+  #game .hand-scroll { padding-top: 18px; padding-bottom: 6px; }
+  #game .hand-scroll.scrolls { padding-top: 22px; padding-bottom: 2px; }
+  #game .actions { height: 46px; }
+  #game .actions .btn { min-height: 44px; }
+  #game .table[data-k="8"] .tinfo, #game .table[data-k="9"] .tinfo, #game .table[data-k="10"] .tinfo, #game .table[data-k="11"] .tinfo { display: none; }
+}
