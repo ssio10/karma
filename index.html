@@ -3478,6 +3478,84 @@ html[data-table="stahl"] .menu-btns .btn { font-size: 14px; letter-spacing: .04e
 #k .nr-obox .over-btns .btn, #k .dk-obox .over-btns .btn { min-height: 48px; }
 #k .nr-obox .over-btns { margin-bottom: 4px; }
 
+/* ====================================================================
+   Am Spieltisch: Der Tisch bleibt sein Design – alles, was man bedient (Kopfleiste, Knöpfe, Hinweise,
+   Meldungen), spricht die Markensprache: feste dunkle Schilder, Display-Schrift, Glut für „du bist dran“.
+   Nur Farben, Schrift und Flächen; Größen und Anordnung regelt layout.css.
+   ==================================================================== */
+#k #durak { --ds-acc-rgb: var(--ds-durak); --ds-acc: rgb(var(--ds-durak)); }
+#k #naurang { --ds-acc-rgb: var(--ds-naurang); --ds-acc: rgb(var(--ds-naurang)); --ds-on-acc: #02201c; }
+#k .g-top, #k #swap .topbar, #k .actions, #k #swap .foot, #k .dk-band, #k .nr-miss, #k .g-toast, #k .req-row, #k .emo-btn,
+#k .done-panel, #k .give-up, #k .hand-info, #k #swap .chips {
+  color-scheme: dark;
+  --ink: var(--ds-ink); --mute: var(--ds-ink-2); --gold: var(--ds-ink); --acc: var(--ds-acc-rgb); --on-acc: var(--ds-on-acc);
+  --dk: 14, 14, 19; --panel: rgba(14, 14, 19, .88); --panel-2: var(--ds-s1); --line: var(--ds-line-2);
+  --hi: var(--ds-acc); --hi-c: var(--ds-acc-rgb); --on-hi: var(--ds-on-acc); --ok: var(--ds-ok); --bad: var(--ds-bad);
+  --r-panel: var(--ds-r-l); --r-in: var(--ds-r-m); --r-chip: var(--ds-r-pill); --pill-r: var(--ds-r-pill); --btn-r: var(--ds-r-m);
+  --f-head: var(--ds-f-display); --f-word: var(--ds-f-display); --f-num: var(--ds-f-display); --f-ui: var(--ds-f-display);
+}
+#k :is(.g-top, #swap) :is(.tbar, .tb-title, .tb-side, .tsec), #k .chip, #k .chip small, #k .g-toast span, #k .actions .act-hint, #k .actions .btn, #k #swap .foot .btn,
+#k .dk-tag, #k .nr-miss span, #k .opp-name, #k .done-title, #k .pchip, #k .sw-clock, #k .give-up, #k .hand-info, #k .tinfo {
+  font-family: var(--ds-f-display); text-transform: none; font-variant-caps: normal; letter-spacing: 0; text-shadow: none;
+}
+/* Kopfleiste */
+#k :is(.g-top, #swap .topbar) .icon-btn { width: 40px; height: 40px; border-radius: 50%; color: var(--ds-ink); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k :is(.g-top, #swap .topbar) .icon-btn svg { width: 20px; height: 20px; }
+#k :is(.g-top, #swap .topbar) .icon-btn:active { background: var(--ds-s3); }
+#k .g-top .tbar { border-radius: var(--ds-r-pill); font-size: 15px; font-weight: 700; color: var(--ds-ink); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k .g-top .tbar #turnText, #k .g-top .tbar span { text-shadow: none; }
+#k .g-top .tbar.me { font-size: 16px; color: var(--ds-on-acc); background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 60%), var(--ds-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 0 3px rgba(var(--ds-acc-rgb), .25), 0 6px 20px rgba(var(--ds-acc-rgb), .4); }
+#k .dk-top .tbar.me.def { color: #04203a; background: linear-gradient(180deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0) 60%), var(--def); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 0 3px rgba(79, 179, 255, .25), 0 6px 20px rgba(79, 179, 255, .4); }
+#k .g-top .tsec { font-weight: 800; font-variant-numeric: lining-nums tabular-nums; opacity: .8; }
+#k .g-top .tbar.low .tsec { color: var(--ds-bad); opacity: 1; }
+#k .g-top .tbar.low .tfill { background: var(--ds-bad); opacity: 1; }
+#k .g-top .tbar.me.low .tsec { color: #5c0710; }
+#k .g-top .tbar.me.low .tfill { background: #5c0710; }
+#k #swap .tb-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ds-ink); }
+/* Raumcode: kleines dunkles Schild in allen Designs */
+#k #gCode, #k #dkCode, #k #nrCode { width: auto; min-width: 0; margin-right: 4px; padding: 5px 10px; text-align: center; line-height: 1.1; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ds-ink-2); background: rgba(14, 14, 19, .88); border-radius: var(--ds-r-pill); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k #gCode::before { content: none; }
+/* Schilder auf dem Tisch */
+#k .chip { padding: 7px 16px; border-radius: var(--ds-r-pill); font-weight: 700; color: var(--ds-ink); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2), 0 6px 18px rgba(0, 0, 0, .35); }
+#k .chip small { color: var(--ds-ink-2); opacity: 1; font-weight: 500; }
+#k .chip.warn { color: #fff; background: var(--ds-bad); box-shadow: 0 6px 18px rgba(255, 77, 94, .4); }
+#k .tinfo:not(:empty) { align-self: center; padding: 2px 10px; border-radius: var(--ds-r-pill); font-size: 12px; font-weight: 600; color: var(--ds-ink-2); background: rgba(14, 14, 19, .7); }
+#k .g-toast span { padding: 12px 22px; border-radius: var(--ds-r-l); font-weight: 800; letter-spacing: -.01em; color: var(--ds-ink); background: var(--ds-s1); box-shadow: inset 0 0 0 1px var(--ds-line-2), 0 0 0 3px rgba(var(--ds-acc-rgb), .28), 0 16px 40px rgba(0, 0, 0, .6); }
+#k .g-toast span i.more { color: var(--ds-ink-2); font-weight: 600; }
+#k .g-toast.bad span { color: #ffd3d8; box-shadow: inset 0 0 0 1.5px var(--ds-bad), 0 16px 40px rgba(0, 0, 0, .6); }
+#k .g-toast.bad span i.more { color: #ffb3bb; }
+#k .emo-btn { color: var(--ds-ink); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2), 0 4px 12px rgba(0, 0, 0, .35); }
+#k .emo-btn.on { color: var(--ds-on-light); background: var(--ds-ink); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+#k .give-up { border-radius: var(--ds-r-m); color: var(--ds-ink-2); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k .hand-info { border-radius: var(--ds-r-s); color: var(--ds-ink-2); background: rgba(14, 14, 19, .8); }
+#k .opp-name { font-weight: 700; }
+/* Knöpfe unter der Hand und in der Tauschphase */
+#k .actions .btn, #k #swap .foot .btn, #k .done-panel .btn {
+  border: 0; border-radius: var(--ds-r-m); font-size: 17px; font-weight: 700; color: var(--ds-on-acc);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), var(--ds-acc);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 0 color-mix(in srgb, var(--ds-acc) 58%, #000), 0 10px 26px rgba(var(--ds-acc-rgb), .35);
+  filter: none; transition: transform var(--ds-t-fast) var(--ds-ease-out), box-shadow var(--ds-t-fast) var(--ds-ease-out);
+}
+#k .actions .btn:active, #k #swap .foot .btn:active, #k .done-panel .btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 0 color-mix(in srgb, var(--ds-acc) 58%, #000), 0 5px 14px rgba(var(--ds-acc-rgb), .25); }
+#k .actions .btn.sec, #k #swap .foot .btn.sec { color: var(--ds-ink); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line-2), inset 0 1px 0 rgba(255, 255, 255, .07), 0 3px 0 #050507, 0 8px 20px rgba(0, 0, 0, .35); }
+#k .actions .btn.sec:active, #k #swap .foot .btn.sec:active { box-shadow: inset 0 0 0 1px var(--ds-line-2), 0 1px 0 #050507; }
+#k .actions .btn:disabled, #k #swap .foot .btn:disabled, #k .actions .btn.quiet { opacity: 1; color: var(--ds-ink-3); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k .actions .btn.quiet { color: var(--ds-ink-2); font-size: 14px; font-weight: 600; }
+#k .actions .btn.away { font-size: 14px; }
+#k .actions .act-hint:not(:empty) { flex: 0 1 auto; margin: 0 auto; padding: 6px 14px; border-radius: var(--ds-r-pill); font-size: 14px; font-weight: 500; color: var(--ds-ink-2); background: rgba(14, 14, 19, .86); }
+#k .actions .act-hint.strong:not(:empty) { font-size: 15px; font-weight: 700; color: var(--ds-ink); }
+#k .done-title { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--ds-ink); text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+/* Rollen-Schild über der Hand (Durak, Naurang): Bedeutungsfarben bleiben, Schrift und Form sind Marke */
+#k .dk-tag { font-weight: 700; }
+#k .dk-band.lost .dk-tag, #k .nr-band.win .dk-tag { font-weight: 800; letter-spacing: .04em; text-transform: none; }
+#k .nr-band.on .dk-tag, #k .nr-band.win .dk-tag, #k .nr-band.away .dk-tag, #k .nr-miss.one span { color: var(--ds-on-acc); }
+#k .nr-miss span { font-weight: 700; }
+/* Tauschphase: wer bereit ist */
+#k #swap .pchip { color: var(--ds-ink-2); background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); font-weight: 600; }
+#k #swap .pchip.ok { color: #04261a; background: var(--ds-ok); box-shadow: none; }
+#k #swap .pchip.ok svg { color: #04261a; }
+#k #swap .tb-title { flex: 0 1 auto; margin: 0 auto; padding: 7px 18px; border-radius: var(--ds-r-pill); font-size: 17px; background: rgba(14, 14, 19, .88); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+
 </style>
 <style>
 /* fx-atmo – Atmosphäre: Farbwirbel, Lichtkegel, Staub, Vignette (hinten, direkt über dem Tischbild) und
@@ -4703,7 +4781,7 @@ html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 11:56</div>
+      <div class="build">Version 2026-12-11 12:37</div>
       </div>
     </div>
   </section>
