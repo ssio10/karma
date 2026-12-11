@@ -2964,6 +2964,104 @@ html.calm #naurang .nr-over.open .nr-obox, html.calm .over.open .nr-hero.drop-in
 html[data-table="ruhig"] .nr-n, html[data-table="ruhig"] .nr-back, html[data-table="ruhig"] .nr-flips { background: rgba(34, 30, 24, .82); color: #fff; }
 html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
 
+/* ====================================================================
+   Layout-Feinschliff für iPhone-Safari und Mac-Safari: Menüs, Einstellungen, Lobby und Spielwahl luftiger,
+   nichts abgeschnitten, große Bildschirme genutzt. Nur Anordnung und Abstände – keine Spielregeln.
+   ==================================================================== */
+
+/* ---------- Einstellungen: eine ruhige Liste – links, was es ist; rechts ein Schalter ---------- */
+#sheetSet .menu-set { gap: 0; padding: 6px 14px 10px; }
+#sheetSet .set-head { padding: 8px 0 4px; }
+#sheetSet .set-row { min-height: 52px; gap: 14px; }
+#sheetSet .set-row + .set-row, #sheetSet .seg + .set-row, #sheetSet .set-note + .set-row { border-top: 1px solid var(--line); }
+#sheetSet .set-row.wide > span { color: var(--ink); font-size: 15px; font-weight: 600; }
+#sheetSet .menu-set > .seg { margin: 4px 0 10px; }
+#sheetSet .set-note { padding: 6px 0 2px; }
+#sheetSet .set-row.wide .seg { flex: 0 1 190px; }
+/* An/Aus als Schalter: der Text des Knopfes („Ton: an“) bleibt für Vorleseprogramme, sichtbar ist nur der Schalter */
+#sheetSet .set-row .btn.small[aria-pressed] {
+  position: relative; flex: none; width: 54px; min-width: 0; height: 32px; min-height: 0; padding: 0; overflow: visible;
+  border-radius: 16px; font-size: 0; letter-spacing: 0; color: transparent;
+  background: rgba(127, 127, 127, .38); box-shadow: inset 0 0 0 1px var(--line); transform: none; filter: none;
+  transition: background-color .18s;
+}
+#sheetSet .set-row .btn.small[aria-pressed]::before { content: ""; position: absolute; top: -8px; right: -8px; bottom: -8px; left: -8px; }
+#sheetSet .set-row .btn.small[aria-pressed]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1);
+}
+#sheetSet .set-row .btn.small[aria-pressed="true"] { background: var(--ok); }
+#sheetSet .set-row .btn.small[aria-pressed="true"]::after { transform: translateX(22px); }
+#sheetSet .set-row .btn.small[aria-pressed]:active::after { width: 30px; }
+/* Fünf Klänge nebeneinander: Schrift so, dass „Klopfen“ ganz dasteht */
+.seg.n5 button { font-size: 11px; letter-spacing: 0; padding: 0 1px; }
+html[data-table="stahl"] .seg.n5 button { font-size: 10.5px; letter-spacing: 0; }
+
+/* ---------- Menü: die Knöpfe stehen gleich unter den Spielern, je zwei nebeneinander ---------- */
+.menu-btns { flex-direction: row; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.menu-btns .btn { flex: 1 1 calc(50% - 4px); min-width: 0; min-height: 48px; padding: 0 10px; font-size: 15px; white-space: nowrap; }
+.menu-btns .menu-note { flex: 1 1 100%; }
+.menu-btns #btnMenuRematch, .menu-btns #btnLeave { flex-basis: 100%; }
+html[data-table="stahl"] .menu-btns .btn { font-size: 14px; letter-spacing: .04em; }
+.sheet .room-opts, .sheet .design-set { margin-top: 12px; }
+
+/* ---------- Tisch- und Kartenwahl: Namen ganz lesbar ---------- */
+.dz.n10 { gap: 6px; }
+.dz.n10 button { font-size: 10px; letter-spacing: 0; padding: 3px 1px 5px; }
+.dz.n10 button span { text-overflow: clip; }
+
+/* ---------- Lobby hochkant: etwas mehr Luft zwischen den Blöcken und Zeilen ---------- */
+.lobby-body { gap: 14px; }
+.room-opts { gap: 10px; padding: 12px 14px; }
+
+/* ---------- Spielwahl: auf dem Telefon hochkant eine Liste (Bild links, Text rechts) statt zwei Spalten mit Lücke ---------- */
+@media (orientation: portrait) and (max-width: 699px) {
+  .game-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .game-tile { flex-direction: row; align-items: stretch; min-height: 104px; }
+  .game-tile .g-art { flex: none; width: 132px; height: auto; }
+  .game-tile .g-card { top: 13px; }
+  .gt-text { flex: 1 1 0; min-width: 0; justify-content: center; padding: 10px 14px; }
+  .game-tile[aria-checked="true"] { transform: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
+  .game-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* fünf Plätze passen in eine Reihe, „+ Bot“ rutscht nicht hinter den Startknopf */
+  .seats { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  .seat { min-height: 80px; }
+  /* der Raumcode stößt in der schmalen Spalte nicht an „Teilen“ */
+  .code-big { font-size: clamp(24px, 3.9vw, 40px); letter-spacing: .12em; }
+  html:not(.prison) .code-big { font-size: clamp(22px, 3.7vw, 36px); }
+}
+
+/* ---------- Große Bildschirme (Mac, iPad): Sheets als Fenster in der Mitte, Lobby in zwei Spalten ---------- */
+@media (min-width: 700px) and (min-height: 521px) {
+  .sheet-wrap:not(.center-wrap) { align-items: center; padding-bottom: var(--sab); }
+  .sheet { max-height: 86%; border-radius: 22px; padding-bottom: 20px; box-shadow: inset 0 0 0 1px var(--line), 0 18px 44px rgba(0, 0, 0, .55); }
+  html.prison .sheet { border-radius: var(--r-panel); }
+  .sheet-grip { visibility: hidden; height: 10px; }
+  #sheetGame .sheet { max-width: 760px; }
+  .game-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .dk-acts, .nr-acts { width: 100%; max-width: 620px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 900px) and (min-height: 521px) {
+  body[data-screen="lobby"] #lobby { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 480px); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 28px; justify-content: center; }
+  #lobby .topbar { grid-column: 1 / -1; grid-row: 1; }
+  #lobby .lobby-body, #lobby .lobby-body.scrolly { display: contents; }
+  #lobby .lob-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 6px 2px 26px;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), rgba(0, 0, 0, 0)); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), rgba(0, 0, 0, 0)); }
+  #lobby .lob-col > .game-banner { order: 0; }
+  #lobby .lob-col:first-child { grid-column: 1; grid-row: 2; }
+  #lobby .lob-col:last-child { grid-column: 2; grid-row: 2 / span 2; padding-bottom: calc(26px + var(--sab)); }
+  #lobby .foot { grid-column: 1; grid-row: 3; max-width: none; margin: 0; padding: 8px 2px calc(22px + var(--sab)); }
+}
+
+/* ---------- Maus und Tastatur (Mac): Knöpfe reagieren beim Überfahren, Tastatur-Fokus ist sichtbar ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .seg button:hover, .dz button:hover, .game-banner.host:hover, .game-tile:hover { filter: brightness(1.12); }
+  .icon-btn:hover { opacity: .8; }
+}
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+
 </style>
 </head>
 <body data-screen="start">
@@ -3055,7 +3153,7 @@ html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 00:34</div>
+      <div class="build">Version 2026-12-11 01:16</div>
       </div>
     </div>
   </section>
@@ -3556,19 +3654,19 @@ html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
       <div class="sheet-head"><h2>Menü</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
       <div class="menu-code"><span>Raum</span><b id="menuCode"></b><button class="btn sec small" data-act="share">Link teilen</button></div>
       <div id="menuList" class="plist compact"></div>
-      <div id="menuOpts" class="menu-set room-opts" hidden></div>
-      <div class="menu-set design-set">
-        <div id="menuDesign" class="host-only"></div>
-        <p id="designNote" class="set-note"></p>
-      </div>
       <div class="menu-btns">
         <p id="menuNote" class="muted menu-note" hidden></p>
         <button id="btnMenuRematch" class="btn" hidden>Neue Runde</button>
-        <button class="btn sec" data-act="settings">Einstellungen: Ton, Vibration …</button>
+        <button class="btn sec" data-act="settings">Einstellungen</button>
         <button class="btn sec" data-act="rules">Regeln</button>
         <button id="btnMenuGiveUp" class="btn sec" hidden>Aufgeben</button>
         <button id="btnMenuLobby" class="btn sec">Zurück zur Lobby</button>
         <button id="btnLeave" class="btn danger">Spiel verlassen</button>
+      </div>
+      <div id="menuOpts" class="menu-set room-opts" hidden></div>
+      <div class="menu-set design-set">
+        <div id="menuDesign" class="host-only"></div>
+        <p id="designNote" class="set-note"></p>
       </div>
     </div>
   </div>
@@ -3580,7 +3678,7 @@ html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
       <p class="muted">Gilt nur für dein Gerät. Jeder stellt das für sich ein.</p>
       <div class="menu-set">
         <h3 class="set-head">Töne</h3>
-        <div class="set-row wide"><span>Alle Töne</span><button id="btnMute" class="btn sec small" aria-pressed="true">Ton: an</button></div>
+        <div class="set-row wide"><span>Ton</span><button id="btnMute" class="btn sec small" aria-pressed="true">Ton: an</button></div>
         <div class="set-row wide"><span>Gesamt</span><input id="rngVol" class="vol" type="range" min="0" max="100" step="5" value="70" aria-label="Gesamtlautstärke"></div>
         <div class="set-row wide"><span>Du bist dran</span><input id="rngVolTurn" class="vol" type="range" min="0" max="100" step="5" value="80" aria-label="Lautstärke für „Du bist dran“"></div>
         <div id="segChime" class="seg n5" role="group" aria-label="Klang für „Du bist dran“">
@@ -3588,8 +3686,8 @@ html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
         </div>
         <div class="set-row wide"><span>Karten</span><input id="rngVolCards" class="vol" type="range" min="0" max="100" step="5" value="70" aria-label="Lautstärke der Kartentöne"></div>
         <div class="set-row wide"><span>Große Momente</span><input id="rngVolFx" class="vol" type="range" min="0" max="100" step="5" value="80" aria-label="Lautstärke für große Momente"></div>
-        <div class="set-row wide"><span>Letzte 5 Sekunden</span><button id="btnTick" class="btn sec small" aria-pressed="true">Ticken: an</button></div>
-        <div class="set-row wide"><span>Brummen, wenn es knapp wird</span><button id="btnHum" class="btn sec small" aria-pressed="false">Spannungston: aus</button></div>
+        <div class="set-row wide"><span>Ticken in den letzten 5 Sekunden</span><button id="btnTick" class="btn sec small" aria-pressed="true">Ticken: an</button></div>
+        <div class="set-row wide"><span>Spannungston, wenn es knapp wird</span><button id="btnHum" class="btn sec small" aria-pressed="false">Spannungston: aus</button></div>
         <p class="set-note">Ist dein Handy stumm geschaltet oder der Bildschirm aus, hörst du nichts.</p>
       </div>
       <div class="menu-set">
@@ -3604,8 +3702,8 @@ html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
         <div class="set-row wide"><span>Bewegung</span><div id="segMotion" class="seg n2" role="group" aria-label="Bewegung"><button data-motion="voll">Voll</button><button data-motion="ruhig">Ruhig</button></div></div>
         <p id="motionNote" class="set-note"></p>
         <div class="set-row wide"><span>Rand leuchtet, wenn du dran bist</span><button id="btnGlow" class="btn sec small" aria-pressed="true">Randleuchten: an</button></div>
-        <div class="set-row wide"><span>Zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
-        <div class="set-row wide"><span>Emojis der anderen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
+        <div class="set-row wide"><span>Spielhilfe: zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
+        <div class="set-row wide"><span>Reaktionen der anderen zeigen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
       </div>
     </div>
   </div>
