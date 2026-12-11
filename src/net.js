@@ -31,9 +31,9 @@
   var DECK_OPTS = ['auto', 1, 1.5, 2];
   /* Spiele im Raum: Höchstzahl Spieler, Deck-Wahl des Hosts und wer anfangen kann ("Wer fängt an?", der erste Eintrag
    * ist die Vorgabe des Spiels). Die Vorgabe ist KARMA – alte Hosts schicken kein Spiel mit.
-   *  turns:   Zugzeiten, die der Host wählen kann; turn = Vorgabe in s (Tartib: je Aktion, sonst je Zug)
+   *  turns:   Zugzeiten, die der Host wählen kann; turn = Vorgabe in s je Zug
    *  loser:   das Spiel hat einen Verlierer, der gezählt und markiert wird (Strichliste = Niederlagen, room.lastDurak:
-   *           Mütze/Teeglas bei Durak, zerrissener Drachen bei Tartib, Verlaufsstreifen der letzten Verlierer)
+   *           Mütze/Teeglas bei Durak, Verlaufsstreifen der letzten Verlierer)
    *  winMark: der Sieger wird markiert (Naurang: Rosette, room.lastWin, Verlaufsstreifen der letzten Sieger)
    *  noLoser: wie die Runde ohne Verlierer beginnt ('trump' bei Durak, sonst ausgelost)
    *  after1:  der Regelkern rechnet bei startBy 'after' selbst einen Sitz weiter (dann kommt der Verlierer mit)
@@ -43,10 +43,9 @@
   var GAMES = {
     karma: { max: 12, decks: DECK_OPTS, start: ['loser', 'after', 'random', 'set'], turns: TURN_SECS, turn: 50, swap: true, early: true },
     durak: { max: 8, decks: ['auto', 36, 52], start: ['loser', 'after', 'random', 'set', 'trump'], turns: TURN_SECS, turn: 50, loser: true, noLoser: 'trump', after1: true },
-    naurang: { max: 7, decks: DECK_OPTS, start: ['after', 'random', 'set'], turns: TURN_SECS, turn: 50, winMark: true, rotate: true, levels: true },
-    tartib: { max: 8, decks: DECK_OPTS, start: ['loser', 'after', 'random', 'set'], turns: [10, 20, 30], turn: 20, perAction: true, loser: true, after1: true }
+    naurang: { max: 7, decks: DECK_OPTS, start: ['after', 'random', 'set'], turns: TURN_SECS, turn: 50, winMark: true, rotate: true, levels: true }
   };
-  var DECKS_NOW = { karma: [1, 1.5, 2], durak: [36, 52], naurang: [1, 1.5, 2], tartib: [1, 1.5, 2] };
+  var DECKS_NOW = { karma: [1, 1.5, 2], durak: [36, 52], naurang: [1, 1.5, 2] };
   /* Naurang-Stufen und ihre Höchstzahl Spieler (wie NaurangEngine.LEVELS; hier fest, damit Gäste ohne Regelkern prüfen
    * können). Fertig-Uhr: Steht ein Naurang-Spieler im Schritt 'finish', drückt die Automatik nach T.finish. */
   var LEVELS = ['normal', 'schwer', 'sehr'];
@@ -59,9 +58,9 @@
   var EMOJI = ['\uD83D\uDE02', '\uD83D\uDC4F', '\uD83D\uDD25', '\uD83D\uDE31', '\uD83D\uDC22', '\uD83C\uDF75'];
   var AGAIN_SOLO = 450;   // Revanche allein unter Bots: kurzer Takt statt Countdown
   var EMO_BURST = 3;   // Token-Eimer je Spieler: 3 auf einmal, dann eine je T.emo
-  var HISTORY = 10;    // Verlaufsstreifen: die letzten 10 Verlierer (Durak, Tartib) bzw. Sieger (Naurang)
+  var HISTORY = 10;    // Verlaufsstreifen: die letzten 10 Verlierer (Durak) bzw. Sieger (Naurang)
   /* Welche Spiele ein Gerät kennt (hello.games). Ältere Apps schicken die Liste nicht – sie kennen nur KARMA und
-   * würden ein Naurang-/Tartib-/Durak-Bild in den KARMA-Tisch füttern (cleanRoom macht aus Unbekanntem 'karma'). */
+   * würden ein Naurang-/Durak-Bild in den KARMA-Tisch füttern (cleanRoom macht aus Unbekanntem 'karma'). */
   function knownGames(m) {
     if (!m || !Array.isArray(m.games)) return ['karma'];
     return m.games.filter(function (g) { return typeof g === 'string' && g.length < 20; }).slice(0, 20);
@@ -69,30 +68,18 @@
   function gameOf(x) { return typeof x === 'string' && Object.prototype.hasOwnProperty.call(GAMES, x) ? x : 'karma'; }
   /* Regelkern je Spiel – erst bei Bedarf nachschlagen: DurakEngine & Co. können nach net.js geladen werden oder fehlen. */
   var ENGINES = {};
-  var ENGINE_NAME = { karma: 'KarmaEngine', durak: 'DurakEngine', naurang: 'NaurangEngine', tartib: 'TartibEngine' };
+  var ENGINE_NAME = { karma: 'KarmaEngine', durak: 'DurakEngine', naurang: 'NaurangEngine' };
   function engineOf(game) {
     if (ENGINES[game]) return ENGINES[game];
     return ENGINE_NAME[game] ? root[ENGINE_NAME[game]] || null : null;
   }
-  /* Takt der Bots (ms bis zur nächsten Bot-Aktion nach dem Ereignis ev; chain = Karten, die der Spieler am Zug in diesem
-   * Zug schon gelegt hat – nur Tartib). Alle Werte skalieren mit T.bot (Vorgabe 900 ms).
+  /* Takt der Bots (ms bis zur nächsten Bot-Aktion nach dem Ereignis ev). Alle Werte skalieren mit T.bot (Vorgabe 900 ms).
    *  KARMA/Durak: T.bot, nach Joker, Konter, Aufnehmen, Schieben und Bito 1,7-fach (die Meldung soll lesbar bleiben).
    *  Naurang: Menschen-Tempo – Holen → Ablegen T.bot, neuer Zug 1,2-fach, Hand komplett → „Fertig“ 1,6-fach,
-   *           nach dem Austeilen 1,9-fach (die Hand sortiert sich erst).
-   *  Tartib (DESIGN.md 13.6): Host-Takt = Dauer eines Kettenglieds am Tisch, max(350, 560 − 32k) ms – Ketten werden
-   *           schneller statt länger; Wahl 600 ms, neuer Zug nach „passt nicht“ 750 ms, nach „raus“ 1100 ms. */
+   *           nach dem Austeilen 1,9-fach (die Hand sortiert sich erst). */
   var SLOW_EV = ['pickup', 'flipfail', 'take', 'took', 'transfer', 'bita'];
-  function botDelay(game, ev, chain) {
-    var f = T.bot / 900, t = ev && ev.t;
-    if (game === 'tartib') {
-      if (!ev) return T.bot;
-      if (t === 'deal') return Math.round(2000 * f);
-      if (t === 'out') return Math.round(1100 * f);
-      if (t === 'flip' && ev.choose) return Math.round(600 * f);
-      if (t === 'flip' && ev.end) return Math.round(750 * f);
-      var k = Math.max(0, (chain | 0) - 1);
-      return Math.round(Math.max(350, 560 - 32 * k) * f);
-    }
+  function botDelay(game, ev) {
+    var t = ev && ev.t;
     if (game === 'naurang') {
       if (t === 'deal') return Math.round(T.bot * 1.9);
       if (t === 'discard') return Math.round(T.bot * (ev.complete ? 1.6 : 1.2));
@@ -106,7 +93,6 @@
   var T = { tick: 400, ping: 3000, hostDead: 10000, playerDead: 10000, resend: 1200, hello: 1500, joinTimeout: 9000, bot: 900, sweep: 2000,
     turn: 50000,    // Zeit pro Zug; danach zieht der Host automatisch (0 = kein Zeitlimit)
     finish: 7000,   // Naurang: Hand komplett, nur noch „Fertig“ möglich – so lange, dann drückt die Automatik
-    rush: 1500,     // Tartib: Kurz-Uhr je Aktion für den Rest eines Zugs nach einem Zeitablauf (DESIGN.md 13.3 „Abwesend“ 1)
     swap: 60000,    // Zeit für die Tauschphase; danach beginnt die Runde, auch wenn nicht alle bereit sind (0 = kein Limit)
     start: 3000,    // sind alle bereit: so lange kann man „Bereit“ noch zurücknehmen (0 = Runde beginnt sofort)
     mix: true,      // Plätze nach jeder Runde mischen, solange der Host nichts anderes einstellt
@@ -184,22 +170,23 @@
     return t;
   };
 
-  /* Designs je Spiel: Tisch und Kartensatz, der jeweils erste Eintrag ist die Vorgabe des Spiels. Erst die eigenen
-   * Designs des Spiels, dann die allgemeinen (ruhig/dunkel, klassik/onyx), die es in jedem Spiel gibt. */
-  var DESIGNS = {
-    karma: { table: ['stahl', 'hof', 'nacht', 'boss', 'ruhig', 'dunkel'], cards: ['stift', 'schwarz', 'tattoo', 'hood', 'klassik', 'onyx'] },
-    durak: { table: ['datscha', 'teehaus', 'ruhig', 'dunkel'], cards: ['lubok', 'miniatur', 'klassik', 'onyx'] },
-    naurang: { table: ['suzani', 'teehaus', 'ruhig', 'dunkel'], cards: ['lapis', 'miniatur', 'klassik', 'onyx'] },
-    tartib: { table: ['drachen', 'teehaus', 'ruhig', 'dunkel'], cards: ['kaschi', 'miniatur', 'klassik', 'onyx'] }
+  /* Designs: Alle Tische und alle Kartensätze sind in jedem Spiel wählbar (DESIGN_ALL, jedes genau einmal). Je Spiel
+   * gibt es nur noch eine Vorgabe (DESIGN_FIRST) – sie gilt, solange der Host nichts gewählt hat. DESIGNS[spiel] ist
+   * dieselbe Liste mit der Vorgabe des Spiels an erster Stelle. Drachen und Kaschi stammen vom früheren Spiel Tartib. */
+  var DESIGN_ALL = {
+    table: ['stahl', 'hof', 'nacht', 'boss', 'datscha', 'teehaus', 'suzani', 'drachen', 'ruhig', 'dunkel'],
+    cards: ['stift', 'schwarz', 'tattoo', 'hood', 'lubok', 'miniatur', 'lapis', 'kaschi', 'klassik', 'onyx']
   };
-  /* Alle bekannten Namen (für Stände vom Host: ein neuerer Host darf jedes bekannte Design schicken). */
-  var DESIGN_ALL = { table: [], cards: [] };
-  Object.keys(DESIGNS).forEach(function (g) {
-    ['table', 'cards'].forEach(function (k) {
-      DESIGNS[g][k].forEach(function (n) { if (DESIGN_ALL[k].indexOf(n) < 0) DESIGN_ALL[k].push(n); });
+  var DESIGN_FIRST = { karma: ['stahl', 'stift'], durak: ['datscha', 'lubok'], naurang: ['suzani', 'lapis'] };
+  var DESIGNS = {};
+  Object.keys(DESIGN_FIRST).forEach(function (g) {
+    DESIGNS[g] = {};
+    ['table', 'cards'].forEach(function (k, i) {
+      var first = DESIGN_FIRST[g][i];
+      DESIGNS[g][k] = [first].concat(DESIGN_ALL[k].filter(function (n) { return n !== first; }));
     });
   });
-  /* Passt das Design zum Spiel? Sonst gilt die Vorgabe des Spiels. kind = 'table' | 'cards' */
+  /* Kennt das Spiel das Design (heute: jedes bekannte)? Sonst gilt die Vorgabe des Spiels. kind = 'table' | 'cards' */
   function designFor(game, kind, name) {
     var list = DESIGNS[gameOf(game)][kind];
     return list.indexOf(name) >= 0 ? name : list[0];
@@ -283,7 +270,7 @@
   }
   /* opts: { transport: 'mqtt'|'bc'|'mem', onChange({searching, rooms: [{code, host, n, max, state, game}]}),
    *         seed: rooms einer früheren Liste (optional) }
-   * game: 'karma' | 'durak' | 'naurang' | 'tartib' (alte Hosts melden kein Spiel: 'karma'); max meldet der Host (Naurang: je
+   * game: 'karma' | 'durak' | 'naurang' (alte Hosts melden kein Spiel: 'karma'); max meldet der Host (Naurang: je
    *       Stufe, dann auch level), sonst die Höchstzahl des Spiels.
    * seed: Kommt die Seite aus dem Hintergrund zurück, startet die App den Aushang neu und gibt die zuletzt gezeigte
    *       Liste mit. Diese Räume stehen sofort wieder da (keine Leer-Zeichnung, kein Aus- und Einblenden); wer sich
@@ -361,11 +348,11 @@
    *          idle: abwesend – nach zwei Zügen in Folge mit Zeitablauf spielt ein Bot für ihn (nur wenn wahr gesetzt)   Sitzreihenfolge = Uhrzeigersinn; starter = Sitz, der die nächste Runde
    *          beginnt (nach room.start), sonst -1 (wird ausgelost, Trumpf entscheidet oder steht erst nach dem Mischen der Plätze fest)
    *   view: viewFor(...) des Regelkerns (KarmaEngine bzw. DurakEngine) oder null (in der Lobby)
-   *   room: { game: 'karma'|'durak'|'naurang'|'tartib' (welches Spiel der Raum spielt; wechseln nur in der Lobby),
+   *   room: { game: 'karma'|'durak'|'naurang' (welches Spiel der Raum spielt; wechseln nur in der Lobby),
    *           table, cards, wins: [Striche je Sitz],  Design (stellt der Host ein, gilt für alle) und Strichliste
-   *           tallyKind: 'wins' (KARMA, Naurang: Siege) | 'durak' (Durak: wie oft jemand Durak war) | 'loss' (Tartib: wie
+   *           tallyKind: 'wins' (KARMA, Naurang: Siege) | 'durak' (Durak: wie oft jemand Durak war) | 'loss' (frei: wie
    *                      oft jemand Letzter war),
-   *           decks: Wahl des Hosts – KARMA/Naurang/Tartib 'auto'|1|1.5|2, Durak 'auto'|36|52,
+   *           decks: Wahl des Hosts – KARMA/Naurang 'auto'|1|1.5|2, Durak 'auto'|36|52,
    *           decksNow: was gerade gilt bzw. bei dieser Spielerzahl gelten würde – Durak 36|52, sonst 1|1.5|2,
    *           level: Naurang-Stufe 'normal'|'schwer'|'sehr' (andere Spiele: 'normal'),
    *           start: 'loser'|'after'|'random'|'set' (+ 'trump' bei Durak; Naurang ohne 'loser', 'after' = reihum) –
@@ -374,12 +361,12 @@
    *           startNow: wie die nächste Runde tatsächlich beginnt – wie start, außer es gibt (noch) keinen Verlierer bzw. der
    *                     gewählte Spieler ist weg: dann 'random' (KARMA) oder 'trump' (Durak); '' während einer Partie.
    *                     lobby.starter -1 mit startNow 'after' heißt: steht erst nach dem Mischen der Plätze fest,
-   *           max: Höchstzahl Spieler (KARMA 12, Durak 8, Naurang je Stufe 7/6/5, Tartib 8),
-   *           mix: bool (Plätze nach jeder Runde mischen), turn: Sekunden pro Zug bzw. bei Tartib je Aktion (0 = kein Limit),
-   *           lastDurak: Spiele mit Verlierer (Durak, Tartib): Sitz dessen, der zuletzt verloren hat (Mütze/Teeglas bzw.
+   *           max: Höchstzahl Spieler (KARMA 12, Durak 8, Naurang je Stufe 7/6/5),
+   *           mix: bool (Plätze nach jeder Runde mischen), turn: Sekunden pro Zug (0 = kein Limit),
+   *           lastDurak: Spiele mit Verlierer (Durak): Sitz dessen, der zuletzt verloren hat (Mütze/Teeglas bzw.
    *                      Drachen bleiben bis zum nächsten Verlierer), sonst -1,
    *           lastWin: Naurang: Sitz des letzten Siegers (Rosette bis zum nächsten Sieger), sonst -1,
-   *           history: Durak/Tartib: die letzten 10 Verlierer, Naurang: die letzten 10 Sieger (Sitze, ältester zuerst;
+   *           history: Durak: die letzten 10 Verlierer, Naurang: die letzten 10 Sieger (Sitze, ältester zuerst;
    *                    -1 = hat den Raum verlassen), KARMA [],
    *           again: nach einer Partie (phase 'over'): je Sitz, ob er für die Revanche bereit ist (Bots, Abwesende und
    *                  Spieler, für die ein Bot spielt, zählen als bereit); sonst []. Sind alle bereit, läuft ein
@@ -582,7 +569,7 @@
     function mixOn() { var m = H.opts && H.opts.mix; return m == null ? !!T.mix : !!m; }
     /* Werden die Plätze vor der nächsten Runde gemischt? (wie mixSeats, ohne zu mischen) */
     function willMix() { return H.round > 0 && mixOn() && H.players.filter(function (p) { return !p.left; }).length >= 3; }
-    /* Welches Spiel der Raum spielt ('karma' | 'durak' | 'naurang' | 'tartib'); ohne Wahl KARMA. */
+    /* Welches Spiel der Raum spielt ('karma' | 'durak' | 'naurang'); ohne Wahl KARMA. */
     function gameId() { return gameOf(H && H.opts && H.opts.game); }
     /* Naurang-Stufe (andere Spiele: 'normal') */
     /* Ein Mitspieler, dessen Gerät nicht alle Spiele kennt (ältere App, ohne hello.games: nur KARMA) */
@@ -612,7 +599,7 @@
       var want = H.opts && H.opts.decks, game = gameId();
       if (game !== 'karma') {
         want = GAMES[game].decks.indexOf(want) > 0 ? want : 'auto';
-        /* Naurang rechnet mit der Stufe (weniger Decks als die Automatik, wenn die Karten reichen), Tartib nimmt die Wahl */
+        /* Naurang rechnet mit der Stufe (weniger Decks als die Automatik, wenn die Karten reichen) */
         if (typeof E.deckFor === 'function') return E.deckFor(Math.max(2, n), want, levelNow());
         if (game !== 'durak') return typeof want === 'number' ? want : 1;
         return typeof want === 'number' && n * 6 <= want ? want : n <= 6 ? 36 : 52;
@@ -677,8 +664,8 @@
       }
       return -1;
     }
-    /* Zeit pro Zug (Tartib: je Aktion): stellt der Host ein (GAMES[game].turns); ohne Wahl gilt T.turn (Vorgabe 50 s je
-     * Zug), je Aktion im selben Verhältnis wie die Vorgaben (Tartib 20 von 50 s). T.turn = 0 schaltet das Limit ganz ab. */
+    /* Zeit pro Zug: stellt der Host ein (GAMES[game].turns); ohne Wahl gilt T.turn (Vorgabe 50 s je
+     * Zug). T.turn = 0 schaltet das Limit ganz ab. */
     function turnMs() {
       var sec = H && H.opts && H.opts.turn, G = GAMES[gameId()];
       if (!(T.turn > 0)) return T.turn;
@@ -686,7 +673,7 @@
       return Math.round(T.turn * G.turn / 50);
     }
     /* Ein Strich pro Runde, sobald er feststeht: KARMA und Naurang für den Sieger (KARMA schon, während die anderen
-     * weiterspielen), Spiele mit Verlierer (Durak, Tartib) für den Verlierer, wenn die Partie vorbei ist (Unentschieden:
+     * weiterspielen), Spiele mit Verlierer (Durak) für den Verlierer, wenn die Partie vorbei ist (Unentschieden:
      * kein Strich). Sitze und H.players decken sich während einer Partie. */
     function countWin() {
       var g = H.game, G = GAMES[gameId()];
@@ -696,7 +683,7 @@
       H.wonRound = H.round || 0;
       H.players[seat].wins = (H.players[seat].wins | 0) + 1;
       var pid = H.players[seat].pid;
-      if (G.loser) H.durakPid = pid;       // Strafe (Mütze, Teeglas, Drachen) bleibt bis zum nächsten Verlierer
+      if (G.loser) H.durakPid = pid;       // Strafe (Mütze, Teeglas) bleibt bis zum nächsten Verlierer
       else if (G.winMark) H.winPid = pid;  // Naurang: Rosette bis zum nächsten Sieger
       if (G.loser || G.winMark) H.history = (H.history || []).concat([pid]).slice(-HISTORY);   // Verlaufsstreifen
     }
@@ -777,12 +764,11 @@
         next = clock && clock.key === ak ? clock : { key: ak, end: now + at, total: at, kind: 'again' };
       } else if (g && g.phase === 'play' && turnMs() > 0 && waitSeats(g).length) {
         /* Naurang führt die Uhr je Zug (turnSeq bleibt zwischen Holen, Ablegen und „Fertig“ gleich), die anderen je
-         * Spielstand. Naurang-Fertig-Uhr: Hand komplett, nur noch „Fertig“ möglich → eigene kurze Uhr (T.finish).
-         * Tartib-Kurz-Uhr: nach einem Zeitablauf läuft der Rest dieses Zugs mit T.rush je Aktion (rushOn). */
-        var fin = g.game === 'naurang' && g.step === 'finish', rush = !fin && rushOn(g);
-        var key = 'play:' + (H.round || 0) + ':' + (typeof g.turnSeq === 'number' ? 't' + g.turnSeq : g.seq) + (fin ? ':fin' : rush ? ':rush' : '');
-        var ms = fin ? Math.min(T.finish, turnMs()) : rush ? Math.min(T.rush, turnMs()) : turnMs();
-        next = clock && clock.key === key ? clock : { key: key, end: now + ms, total: ms, kind: fin || rush ? 'rush' : 'turn' };
+         * Spielstand. Naurang-Fertig-Uhr: Hand komplett, nur noch „Fertig“ möglich → eigene kurze Uhr (T.finish). */
+        var fin = g.game === 'naurang' && g.step === 'finish';
+        var key = 'play:' + (H.round || 0) + ':' + (typeof g.turnSeq === 'number' ? 't' + g.turnSeq : g.seq) + (fin ? ':fin' : '');
+        var ms = fin ? Math.min(T.finish, turnMs()) : turnMs();
+        next = clock && clock.key === key ? clock : { key: key, end: now + ms, total: ms, kind: fin ? 'rush' : 'turn' };
       }
       clock = next;
       if (clockTimer) { clearTimeout(clockTimer); clockTimer = null; }
@@ -803,11 +789,8 @@
       } else if (g.phase === 'play') {
         var seats = waitSeats(g), moved = false;
         for (var k = 0; k < seats.length && g.phase === 'play'; k++) {
-          var a = E.autoAction(g, seats[k]), tk = turnKey(g), tn = g.game === 'tartib' ? ttTurn(g) : 0;
-          if (a && E.applyAction(g, seats[k], a).ok) {
-            g.ev.auto = true; moved = true; noteTimeout(seats[k], tk);
-            if (tn) H.rush = { seat: seats[k], turn: tn };   // Tartib: Rest dieses Zugs mit Kurz-Uhr
-          }
+          var a = E.autoAction(g, seats[k]), tk = turnKey(g);
+          if (a && E.applyAction(g, seats[k], a).ok) { g.ev.auto = true; moved = true; noteTimeout(seats[k], tk); }
         }
         if (moved) return bump();
       }
@@ -868,14 +851,6 @@
          * Menschen (Fertig-Uhr läuft): 25 % ein Bot Schreck auf ihn (bei Bots drückt „Fertig“ gleich, das Ende folgt) */
         else if (ev.t === 'draw' && ev.flip && R() < 0.15) { i = other(ev.seat); if (i >= 0) plan.push({ from: i, k: 4, to: -1 }); }
         else if (ev.t === 'discard' && ev.complete && !isBot(ev.seat) && R() < 0.25) { i = other(ev.seat); if (i >= 0) plan.push({ from: i, k: 3, to: ev.seat }); }
-      } else if (gameId() === 'tartib') {
-        /* Letzter: 30 % je Bot Lachen über ihn (höchstens zwei); bekommt ein Bot im selben Zug die dritte Karte
-         * aufgeladen, 20 % Schreck auf den Lader; geht jemand raus, 20 % Klatschen eines anderen Bots; legt jemand die
-         * 8. Karte einer Kette, 15 % Feuer eines anderen Bots (N5T) */
-        if (over) bots.forEach(function (b) { if (b !== g.loser && plan.length < 2 && R() < 0.3) plan.push({ from: b, k: 0, to: g.loser }); });
-        else if (H.loaded >= 0 && isBot(H.loaded) && R() < 0.2) plan.push({ from: H.loaded, k: 3, to: ev.seat });
-        else if (ev.t === 'out' && R() < 0.2) { i = other(ev.seat); if (i >= 0) plan.push({ from: i, k: 1, to: ev.seat }); }
-        else if (H.laid && H.chain === 8 && R() < 0.15) { i = other(ev.seat); if (i >= 0) plan.push({ from: i, k: 2, to: ev.seat }); }
       } else if (gameId() === 'durak') {
         if (over) bots.forEach(function (b) { if (b !== g.loser && plan.length < 2 && R() < 0.3) plan.push({ from: b, k: 0, to: g.loser }); });
         else if (ev.t === 'bita' && H.players[ev.def] && H.players[ev.def].bot && R() < 0.15) plan.push({ from: ev.def, k: 1, to: -1 });
@@ -893,34 +868,10 @@
       });
     }
     function deny(pid, why, more) { if (tr) tr.publish('p/' + pid, Object.assign({ t: 'deny', why: why }, more || {})); }
-    /* Tartib: Kettenglieder des Spielers am Zug zählen (für den Bot-Takt, DESIGN.md 13.6) und Karten, die er in diesem
-     * Zug bei einem Gegner abgeladen hat (H.loaded = Sitz, der gerade die dritte bekommen hat, sonst -1; H.laid: dieses
-     * Ereignis hat eine Karte gelegt). */
-    var LAY = { up: 1, place: 1 };
-    function countChain(g) {
-      var ev = g && g.ev;
-      H.loaded = -1;
-      H.laid = false;
-      if (gameId() !== 'tartib' || !ev || ev.seq === H.chainSeq) return;
-      H.chainSeq = ev.seq;
-      if (ev.t === 'deal' || ev.seat !== H.chainSeat) { H.chainSeat = ev.seat; H.chain = 0; H.loads = {}; }
-      var act = ev.t === 'out' || ev.t === 'over' ? ev.act : ev.t;
-      var laid = LAY[act] || (act === 'flip' && ev.to != null);
-      if (laid) {
-        H.laid = true;
-        H.chain = (H.chain | 0) + 1;
-        if (typeof ev.to === 'number') {
-          H.loads = H.loads || {};
-          H.loads[ev.to] = (H.loads[ev.to] | 0) + 1;
-          if (H.loads[ev.to] === 3) H.loaded = ev.to;
-        }
-      }
-    }
     function bump() {
       H.ver++;
       syncOrder();
-      if (H.game) countChain(H.game);
-      if (H.game && (H.game.game === 'tartib' || H.game.game === 'karma') && H.game.phase === 'play') ttTurn(H.game);
+      if (H.game && H.game.game === 'karma' && H.game.phase === 'play') ttTurn(H.game);
       countWin();
       armClock();
       save();
@@ -937,24 +888,19 @@
      * ein Bot für ihn (isAuto). p.idle endet nur mit einer eigenen Spielaktion oder mit {t:'idle', on:false} (Tipp auf
      * das Band „Du warst weg“) – nicht mit ping/hello und nicht mit der Runde. Ein eigener Zug ohne Zeitablauf (jede
      * eigene Spielaktion) setzt den Zähler auf 0. p.auto (selbst gewählt bzw. bei Gegangenen) bleibt davon getrennt.
-     * Tartib (N6) dasselbe je Zug – ein Zug sind dort viele Aktionen mit eigener Uhr (seq) – plus Kurz-Uhr: Nach dem
-     * ersten Zeitablauf eines Zugs läuft dessen Rest mit T.rush je Aktion (H.rush = {seat, turn}), bis der Spieler
-     * selbst eine Aktion schickt (noteOwn) oder das Band antippt (setIdle). Ein neuer Zug beginnt ohne Kurz-Uhr.
-     * KARMA: ein Zug wie bei Tartib (ttTurn – nach dem Aufdecken bleibt der Spieler am Zug, das zählt einmal), ohne
-     * Kurz-Uhr. In der Tauschphase macht der Bot einen Abwesenden gleich bereit (driveBots).
+     * KARMA: ein Zug zählt einmal, auch wenn der Spieler nach dem Aufdecken am Zug bleibt (ttTurn). In der Tauschphase macht der Bot einen Abwesenden gleich bereit (driveBots).
      * Durak: ein Zug = ein Durchgang (g.bouts) – mehrere Zeitabläufe im selben Durchgang (eröffnen, dann „fertig“)
      * zählen einmal; abwesend erst nach Zeitabläufen in zwei Durchgängen ohne eigene Aktion dazwischen. */
-    var IDLE_GAMES = { karma: true, durak: true, naurang: true, tartib: true };
-    /* Tartib und KARMA kennen kein turnSeq: Der Host zählt die Züge selbst mit (ein neuer Zug = ein anderer Sitz am
+    var IDLE_GAMES = { karma: true, durak: true, naurang: true };
+    /* KARMA kennt kein turnSeq: Der Host zählt die Züge selbst mit (ein neuer Zug = ein anderer Sitz am
      * Zug oder eine neue Runde). Wird bei jedem Stand (bump) und vor jedem Zeitablauf gefragt. */
     function ttTurn(g) {
       var r = H.round || 0;
       if (!H.ttT || H.ttR !== r || H.ttS !== g.turn) { H.ttT = (H.ttT | 0) + 1; H.ttR = r; H.ttS = g.turn; }
       return H.ttT;
     }
-    function rushOn(g) { return g.game === 'tartib' && !!H.rush && H.rush.seat === g.turn && H.rush.turn === ttTurn(g); }
     function turnKey(g) {
-      return (H.round || 0) + ':' + (g.game === 'tartib' || g.game === 'karma' ? 'z' + ttTurn(g) : g.game === 'durak' ? 'b' + (g.bouts | 0)
+      return (H.round || 0) + ':' + (g.game === 'karma' ? 'z' + ttTurn(g) : g.game === 'durak' ? 'b' + (g.bouts | 0)
         : typeof g.turnSeq === 'number' ? g.turnSeq : g.seq);
     }
     function noteTimeout(i, key) {
@@ -970,9 +916,8 @@
        * ist eines – auch das Abwählen: Ein Abwesender gilt schon als bereit (againOf), sein erster Tipp sendet on:false */
       if (!p || !a || a.auto) return;
       p.toN = 0;
-      p.toKey = null;   // Tartib: läuft der Rest dieses Zugs danach doch ab, zählt der Zug wieder als einer mit Zeitablauf
+      p.toKey = null;
       p.idle = false;
-      if (H.rush && H.rush.seat === i) H.rush = null;
     }
     function setIdle(i, on) {
       var p = H.players[i];
@@ -980,7 +925,6 @@
       p.toN = 0;
       p.toKey = null;
       p.idle = false;
-      if (H.rush && H.rush.seat === i) H.rush = null;
       return true;
     }
     function driveBots() {
@@ -1009,7 +953,7 @@
             var act = E.botAction(H.game, seats[k]);
             if (act && E.applyAction(H.game, seats[k], act).ok) return bump();
           }
-        }, botDelay(gameId(), g.ev, H.chain));
+        }, botDelay(gameId(), g.ev));
       }
     }
     /* Der Verlierer der letzten Runde (KARMA: wer übrig bleibt, Durak: der Durak) – für „Wer fängt an?“.
@@ -1042,7 +986,7 @@
         if (st.seat >= 0) opts.startBy = st.by;                 // sonst lost der Regelkern aus
       }
       if (st.seat >= 0) {
-        // Durak und Tartib rechnen bei 'after' selbst einen Sitz weiter: dort kommt der Sitz des Verlierers mit.
+        // Durak rechnet bei 'after' selbst einen Sitz weiter: dort kommt der Sitz des Verlierers mit.
         // Naurang reihum: der Starter steht schon fest (nextStarter) und geht als 'set' an den Regelkern.
         opts.startSeat = st.by === 'after' && G.after1 ? st.loser : st.seat;
         if (st.rot) opts.startBy = 'set';
@@ -1053,7 +997,7 @@
       if (mixed) opts.mixed = true;
       var g = E.createGame(ps.map(function (q) { return { name: q.name, bot: !!q.bot }; }), opts);
       if (g && typeof g.startSeat === 'number' && ps[g.startSeat]) H.starterPid = ps[g.startSeat].pid;   // für reihum
-      H.chain = 0; H.chainSeat = -1; H.chainSeq = 0; H.loads = {}; H.rush = null;
+      
       return g;
     }
     function removePlayer(i) { H.players.splice(i, 1); }
@@ -1096,7 +1040,7 @@
         return;
       }
       if (p.auto) { p.auto = false; changed = true; }
-      // Welche Spiele das Gerät kennt, steht in hello und (seit Naurang/Tartib) in jedem ping: so wird ein Gast, dessen
+      // Welche Spiele das Gerät kennt, steht in hello und (seit Naurang) in jedem ping: so wird ein Gast, dessen
       // gespeicherter Eintrag nach einem Fortsetzen des Hosts keine Liste hat, ohne neues hello wieder als aktuell erkannt.
       if ((m.t === 'hello' || m.t === 'ping') && Array.isArray(m.games)) {
         var kg = knownGames(m);
@@ -1190,16 +1134,16 @@
      *  {op:'toLobby'}                              Partie abbrechen / zurück in die Lobby
      *  {op:'auto', seat, on}                       Bot übernimmt für einen abwesenden Spieler
      *  {op:'design', table, cards}                 Tisch- und Karten-Design für alle (jederzeit; fehlt ein Wert, bleibt er).
-     *                                              Nur Designs des Spiels im Raum (DESIGNS[game]). Beim Spielwechsel gilt das
-     *                                              zuletzt für dieses Spiel gewählte Design, sonst seine Vorgabe.
+     *                                              Jedes bekannte Design ist in jedem Spiel wählbar (DESIGN_ALL); die Wahl bleibt
+     *                                              beim Spielwechsel, ohne Wahl gilt die Vorgabe des Spiels.
      *  {op:'opts', decks, mix, turn}               Spiel-Einstellungen (jederzeit; fehlt ein Wert, bleibt er): decks (Durak 'auto'|36|52,
      *                                              sonst 'auto'|1|1.5|2) und mix (Plätze mischen) gelten ab der nächsten Runde, turn
-     *                                              (GAMES[game].turns: 20|30|50 s je Zug, Tartib 10|20|30 s je Aktion) ab dem nächsten Zug
+     *                                              (GAMES[game].turns: 20|30|50 s je Zug) ab dem nächsten Zug
      *  {op:'opts', level}                          Naurang-Stufe 'normal'|'schwer'|'sehr' – nur in der Lobby; abgelehnt, wenn schon mehr
      *                                              Spieler im Raum sind, als die Stufe erlaubt (7/6/5). Die Grenze gilt dann für Beitritt,
      *                                              Bots, Aushang und Start.
-     *  {op:'opts', game}                           Spiel wechseln: 'karma'|'durak'|'naurang'|'tartib' – nur in der Lobby und nur, wenn die
-     *                                              Spielerzahl passt (Durak/Tartib höchstens 8, Naurang 7). Setzt die Strichliste zurück und
+     *  {op:'opts', game}                           Spiel wechseln: 'karma'|'durak'|'naurang' – nur in der Lobby und nur, wenn die
+     *                                              Spielerzahl passt (Durak höchstens 8, Naurang 7). Setzt die Strichliste zurück und
      *                                              die Deck-Wahl auf 'auto'; „Wer fängt an?“ war die Vorgabe des alten Spiels → Vorgabe des
      *                                              neuen; die Zugzeit bleibt nur zwischen Spielen mit derselben Uhr-Art.
      *  {op:'opts', start, startSeat}               „Wer fängt an?“ (ab der nächsten Runde): 'loser' (Vorgabe), 'after' (Sitz nach dem
@@ -1257,12 +1201,12 @@
           p.auto = !!op.on;
           break;
         case 'design':
-          var cd = roomInfo();
+          /* Gemerkt wird nur, was der Host selbst gewählt hat: Der andere Teil folgt weiter der Vorgabe des Spiels. */
+          var cd = roomInfo(), hd = H.design || {};
           var nt = op.table == null ? cd.table : op.table, nc = op.cards == null ? cd.cards : op.cards;
-          var DG = DESIGNS[cd.game];                                        // nur Designs des Spiels im Raum
-          if (DG.table.indexOf(nt) < 0 || DG.cards.indexOf(nc) < 0) return false;
+          if (DESIGN_ALL.table.indexOf(nt) < 0 || DESIGN_ALL.cards.indexOf(nc) < 0) return false;
           if (nt === cd.table && nc === cd.cards) return true;
-          H.design = { table: nt, cards: nc };
+          H.design = { table: op.table == null ? hd.table : nt, cards: op.cards == null ? hd.cards : nc };
           break;
         case 'opts':
           var o = H.opts || {}, cur = gameId(), np = H.players.length;
@@ -1278,8 +1222,7 @@
             no.game = op.game; no.decks = 'auto';
             /* Vorgabe des alten Spiels (oder unbekannt im neuen) → Vorgabe des neuen; eine andere Wahl wird mitgenommen */
             if (no.start === GO.start[0] || GN.start.indexOf(no.start) < 0) no.start = GN.start[0];
-            /* Zugzeit bleibt nur bei gleicher Uhr-Art (je Zug ↔ je Zug); von und zu Tartib gilt die Vorgabe */
-            if (!!GO.perAction !== !!GN.perAction || GN.turns.indexOf(no.turn) < 0) delete no.turn;
+            if (GN.turns.indexOf(no.turn) < 0) delete no.turn;
             /* Naurang: erlaubt die gespeicherte Stufe so viele Spieler nicht, gilt wieder Normal */
             if (GN.levels && maxOf(op.game, no.level) < np) no.level = 'normal';
           }
@@ -1318,18 +1261,14 @@
             /* neue Strichliste für das neue Spiel; „abwesend“ aus dem alten Spiel gilt im neuen nicht – jeder
              * beginnt die erste Partie selbst */
             H.players.forEach(function (q) { q.wins = 0; q.idle = false; q.toN = 0; q.toKey = null; });
-            H.rush = null;
             H.loserPid = null;                                  // ein Verlierer aus dem anderen Spiel zählt nicht
             H.durakPid = null;
             H.winPid = null;
             H.starterPid = null;                                // reihum beginnt neu (erste Runde ausgelost)
             H.history = [];
-            /* Jedes Spiel merkt sich sein Design: beim ersten Wechsel gilt die Vorgabe des neuen Spiels (Durak:
-             * Datscha + Lubok), beim Zurückwechseln wieder das zuletzt gewählte. */
-            var by = H.designBy && typeof H.designBy === 'object' ? H.designBy : {};
-            if (H.design) by[cur] = H.design;
-            H.design = by[no.game] || null;
-            H.designBy = by;
+            /* Das Design gehört zum Raum, nicht zum Spiel: Was der Host gewählt hat, bleibt beim Spielwechsel; ohne
+             * Wahl gilt die Vorgabe des neuen Spiels (Durak: Datscha + Lubok). */
+            delete H.designBy;
             useGame();
           }
           break;
@@ -1531,7 +1470,7 @@
     CODE_ALPHA: CODE_ALPHA, STORE_KEY: STORE_KEY, DESIGNS: DESIGNS, DESIGN_ALL: DESIGN_ALL,
     MAX_PLAYERS: MAX_PLAYERS, TURN_SECS: TURN_SECS, DECK_OPTS: DECK_OPTS, GAMES: GAMES, DECKS_NOW: DECKS_NOW,
     LEVELS: LEVELS, LEVEL_MAX: LEVEL_MAX, maxOf: maxOf, botDelay: botDelay,
-    ENGINES: ENGINES,   // Regelkerne je Spiel überschreiben (Tests); sonst gelten root.KarmaEngine, DurakEngine, NaurangEngine, TartibEngine
+    ENGINES: ENGINES,   // Regelkerne je Spiel überschreiben (Tests); sonst gelten root.KarmaEngine, DurakEngine, NaurangEngine
     cleanRoom: cleanRoom,
     EMOJI: EMOJI, EMO_BURST: EMO_BURST,
     mixOrder: mixOrder, random: Math.random,   // random: in Tests überschreibbar

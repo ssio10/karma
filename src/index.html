@@ -380,52 +380,6 @@
     </div>
   </section>
 
-  <!-- ===== Tartib-Tisch (tartib-ui.js, DESIGN.md 13) ===== -->
-  <section id="tartib" class="screen">
-    <header class="topbar g-top tt-top">
-      <button class="icon-btn" data-act="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
-      <div id="ttTurn" class="tbar"><span id="ttTurnText" aria-live="polite"></span><b id="ttSec" class="tsec" aria-hidden="true" hidden></b><i id="ttBar" class="tfill" hidden></i></div>
-      <button id="ttCode" class="tb-side" data-act="share" aria-label="Raumcode – Link teilen"></button>
-    </header>
-    <div id="ttTable" class="tt-table">
-      <div id="ttTop" class="dk-row tt-row"></div>
-      <div class="tt-midrow">
-        <div id="ttL" class="dk-side l tt-side"></div>
-        <div id="ttCenter" class="tt-center"><div id="ttMid" class="tt-mid" role="group" aria-label="Tischmitte"></div></div>
-        <div id="ttR" class="dk-side r tt-side"></div>
-      </div>
-    </div>
-    <div id="ttMine" class="tt-mine">
-      <div id="ttBand" class="dk-band tt-band"><span id="ttMe" class="dk-me tt-me" aria-hidden="true"><b id="ttMeL"></b><i class="tt-mykite"></i></span><span id="ttTag" class="dk-tag tt-tag"></span></div>
-      <button id="ttEmo" class="emo-btn" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
-      <div id="ttPiles" class="tt-piles">
-        <button id="ttDown" class="tt-f tt-down" type="button" aria-label="Verdeckter Stapel"><span id="ttDStack" class="tt-stk"></span><span class="tt-dempty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cycle"/></svg><b>0</b></span><b id="ttDownN" class="tt-dn"></b><i class="tt-ring"></i></button>
-        <button id="ttSlot" class="tt-f tt-slot" type="button" aria-label="Aufdeck-Feld"><span id="ttSlotC" class="tt-slotc"></span><i class="tt-ring"></i></button>
-        <button id="ttUp" class="tt-f tt-up" type="button" aria-label="Offener Stapel"><span id="ttUStack" class="tt-stk"></span><span id="ttUTop" class="tt-utop"></span><b id="ttUpN" class="tt-un"></b><i class="tt-ring"></i></button>
-        <div id="ttPlace" class="tt-place" aria-hidden="true"></div>
-      </div>
-    </div>
-    <div id="ttHover" class="tt-hover" aria-hidden="true"></div>
-
-    <div id="ttOver" class="over dk-over tt-over">
-      <div class="over-box dk-obox tt-obox" role="dialog" aria-label="Rundenende">
-        <div id="ttOverHero" class="dk-hero tt-hero"></div>
-        <div class="dk-oscroll scrolly">
-          <div id="ttOverList" class="dk-places"></div>
-          <div id="ttHist" class="dk-hist" hidden></div>
-          <p id="ttStreak" class="dk-streak" hidden></p>
-        </div>
-        <div id="ttReady" class="dk-ready" aria-label="Bereit für die Revanche"></div>
-        <div class="over-btns dk-obtns">
-          <button id="ttOverEmo" class="emo-btn dk-oemo" type="button" aria-label="Reaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-emo"/></svg></button>
-          <button id="ttRematch" class="btn dk-again"><i class="dk-cd" aria-hidden="true"></i><span id="ttAgainTxt">Revanche</span></button>
-          <button id="ttToLobby" class="btn sec host-only">Zur Lobby</button>
-        </div>
-        <button id="ttNow" class="dk-now host-only" type="button" hidden>Ohne Warten starten</button>
-      </div>
-    </div>
-  </section>
-
   <div id="net" class="net-banner" role="status"></div>
 
   <!-- ===== Regeln ===== -->
@@ -433,8 +387,8 @@
     <div class="sheet scrolly" role="dialog" aria-label="Regeln">
       <div class="sheet-grip" aria-hidden="true"></div>
       <div class="sheet-head"><h2>Regeln</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
-      <div id="segRules" class="seg n4 rules-tabs" role="tablist" aria-label="Spiel">
-        <button data-rules="karma" role="tab">KARMA</button><button data-rules="durak" role="tab">Durak</button><button data-rules="naurang" role="tab">Naurang</button><button data-rules="tartib" role="tab">Tartib</button>
+      <div id="segRules" class="seg n3 rules-tabs" role="tablist" aria-label="Spiel">
+        <button data-rules="karma" role="tab">KARMA</button><button data-rules="durak" role="tab">Durak</button><button data-rules="naurang" role="tab">Naurang</button>
       </div>
       <div class="rules-text" data-rules-of="naurang" hidden>
         <p class="rules-lead"><b>Sammle Reihen in einer Farbe.</b> Wer zuerst alle geforderten Reihen auf der Hand hat, tippt „Fertig“ und gewinnt. Für 2 bis 7 Spieler.</p>
@@ -460,31 +414,6 @@
         <p>Ohne Joker, 1, 1½ oder 2 Decks je nach Spielerzahl (1½ = ein Deck plus Herz und Pik ein zweites Mal). Wer beginnt, wechselt <b>reihum</b> – jeder kommt einmal dran, auch wenn die Plätze gemischt werden. Der Host kann es ändern.</p>
 
         <p class="rules-tip"><b>Tipp:</b> Merk dir, was dein Nachbar von der Ablage nimmt – und leg ihm nichts Passendes hin.</p>
-      </div>
-      <div class="rules-text" data-rules-of="tartib" hidden>
-        <p class="rules-lead"><b>Bau die Farben von 2 bis Ass auf und werde deine Karten los.</b> Wer zuletzt noch Karten hat, verliert. Für 2 bis 8 Spieler.</p>
-
-        <h3>Karten</h3>
-        <p>Alle Karten werden verdeckt ausgeteilt – jeder hat seinen eigenen Stapel. 1 Deck ohne Joker; der Host kann 1½ Decks (plus Herz und Karo) oder 2 Decks wählen.</p>
-
-        <h3>Dein Zug</h3>
-        <p>Deck deine oberste Karte auf. Passt sie, <b>musst</b> du sie legen und deckst weiter auf. Passt sie nirgends, kommt sie offen auf deinen Ablagestapel – dein Zug ist vorbei.</p>
-
-        <h3>Wohin passt eine Karte?</h3>
-        <p><b>In die Mitte:</b> gleiche Farbe, genau eins höher (auf ♠4 die ♠5). Jede 2 eröffnet eine neue Farbe.</p>
-        <p><b>Zu einem Gegner:</b> auf seine oberste offene Karte, genau eins höher, Farbe egal (8 auf 7). Passt sie an mehreren Stellen, wählst du.</p>
-
-        <h3>Deine offene Karte</h3>
-        <p>Vor dem Aufdecken darfst du sie spielen – so oft sie passt.</p>
-
-        <h3>Stapel leer</h3>
-        <p>Dein Ablagestapel wird umgedreht, ohne Mischen.</p>
-
-        <h3>Ende</h3>
-        <p>Wer keine Karten mehr hat, ist raus. Der <b>Letzte</b> verliert und beginnt die nächste Runde – er bekommt beim Austeilen die letzte Karte. Die Strichliste zählt, wie oft jemand Letzter war.</p>
-
-        <h3>Zeit</h3>
-        <p>Die Uhr läuft je Karte: 10, 20 oder 30 Sekunden (stellt der Host ein). Läuft sie ab, spielt die App die Karte für dich.</p>
       </div>
       <div class="rules-text" data-rules-of="durak" hidden>
         <p class="rules-lead">Wer zuletzt noch Karten hat, ist der <b>Durak</b> – der Dummkopf. Alle anderen versuchen, rechtzeitig ihre Karten loszuwerden. Für 2 bis 8 Spieler.</p>
@@ -775,13 +704,11 @@
 <script src="engine.js"></script>
 <script src="durak.js"></script>
 <script src="naurang.js"></script>
-<script src="tartib.js"></script>
 <script src="net.js"></script>
 <script src="mqtt.js"></script>
 <script src="juice.js"></script>
 <script src="durak-ui.js"></script>
 <script src="naurang-ui.js"></script>
-<script src="tartib-ui.js"></script>
 <script src="emo.js"></script>
 <script src="app.js"></script>
 </body>

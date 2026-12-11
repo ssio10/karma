@@ -1,6 +1,6 @@
 /* Emoji-Reaktionen (DESIGN.md 7) – für KARMA und Durak gleich. app.js ruft KarmaEmo(K) einmal auf und reicht herein:
  *   K.J, K.Snd, K.Hap, K.el, K.drop, K.rectOf, K.lsGet/lsSet, K.session() (session.emo(k, to))
- *   K.button()        sichtbarer Emoji-Knopf des laufenden Spiels (KARMA #emoBtn, Durak #dkEmo, Naurang #nrEmo, Tartib #ttEmo)
+ *   K.button()        sichtbarer Emoji-Knopf des laufenden Spiels (KARMA #emoBtn, Durak #dkEmo, Naurang #nrEmo)
  *                     oder null
  *   K.me()            eigener Sitz (oder -1)
  *   K.spot(seat)      Mitte eines Platzes {x, y, r} – Gegner: Avatar/Panel, ich: eigene Auslage bzw. Rollenband
@@ -446,9 +446,9 @@ var KarmaEmo = function (K) {
     if (t && t.closest && t.closest('.emo-it, .emo-btn')) return;
     close(false);
   }, true);
-  /* Naurang (#nrEmo am Band, #nrOverEmo auf der Endkarte) und Tartib (#ttEmo, #ttOverEmo) – eigene Zeile, die Liste
+  /* Naurang (#nrEmo am Band, #nrOverEmo auf der Endkarte) – eigene Zeile, die Liste
    * oben bleibt für KARMA/Durak */
-  ['nrEmo', 'nrOverEmo', 'ttEmo', 'ttOverEmo'].forEach(function (id) {
+  ['nrEmo', 'nrOverEmo'].forEach(function (id) {
     var b = doc.getElementById(id);
     if (b) b.addEventListener('click', btnTap);
   });
