@@ -611,19 +611,19 @@
       <div class="sheet-head"><h2>Menü</h2><button class="icon-btn" data-act="close" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
       <div class="menu-code"><span>Raum</span><b id="menuCode"></b><button class="btn sec small" data-act="share">Link teilen</button></div>
       <div id="menuList" class="plist compact"></div>
-      <div id="menuOpts" class="menu-set room-opts" hidden></div>
-      <div class="menu-set design-set">
-        <div id="menuDesign" class="host-only"></div>
-        <p id="designNote" class="set-note"></p>
-      </div>
       <div class="menu-btns">
         <p id="menuNote" class="muted menu-note" hidden></p>
         <button id="btnMenuRematch" class="btn" hidden>Neue Runde</button>
-        <button class="btn sec" data-act="settings">Einstellungen: Ton, Vibration …</button>
+        <button class="btn sec" data-act="settings">Einstellungen</button>
         <button class="btn sec" data-act="rules">Regeln</button>
         <button id="btnMenuGiveUp" class="btn sec" hidden>Aufgeben</button>
         <button id="btnMenuLobby" class="btn sec">Zurück zur Lobby</button>
         <button id="btnLeave" class="btn danger">Spiel verlassen</button>
+      </div>
+      <div id="menuOpts" class="menu-set room-opts" hidden></div>
+      <div class="menu-set design-set">
+        <div id="menuDesign" class="host-only"></div>
+        <p id="designNote" class="set-note"></p>
       </div>
     </div>
   </div>
@@ -635,7 +635,7 @@
       <p class="muted">Gilt nur für dein Gerät. Jeder stellt das für sich ein.</p>
       <div class="menu-set">
         <h3 class="set-head">Töne</h3>
-        <div class="set-row wide"><span>Alle Töne</span><button id="btnMute" class="btn sec small" aria-pressed="true">Ton: an</button></div>
+        <div class="set-row wide"><span>Ton</span><button id="btnMute" class="btn sec small" aria-pressed="true">Ton: an</button></div>
         <div class="set-row wide"><span>Gesamt</span><input id="rngVol" class="vol" type="range" min="0" max="100" step="5" value="70" aria-label="Gesamtlautstärke"></div>
         <div class="set-row wide"><span>Du bist dran</span><input id="rngVolTurn" class="vol" type="range" min="0" max="100" step="5" value="80" aria-label="Lautstärke für „Du bist dran“"></div>
         <div id="segChime" class="seg n5" role="group" aria-label="Klang für „Du bist dran“">
@@ -643,8 +643,8 @@
         </div>
         <div class="set-row wide"><span>Karten</span><input id="rngVolCards" class="vol" type="range" min="0" max="100" step="5" value="70" aria-label="Lautstärke der Kartentöne"></div>
         <div class="set-row wide"><span>Große Momente</span><input id="rngVolFx" class="vol" type="range" min="0" max="100" step="5" value="80" aria-label="Lautstärke für große Momente"></div>
-        <div class="set-row wide"><span>Letzte 5 Sekunden</span><button id="btnTick" class="btn sec small" aria-pressed="true">Ticken: an</button></div>
-        <div class="set-row wide"><span>Brummen, wenn es knapp wird</span><button id="btnHum" class="btn sec small" aria-pressed="false">Spannungston: aus</button></div>
+        <div class="set-row wide"><span>Ticken in den letzten 5 Sekunden</span><button id="btnTick" class="btn sec small" aria-pressed="true">Ticken: an</button></div>
+        <div class="set-row wide"><span>Spannungston, wenn es knapp wird</span><button id="btnHum" class="btn sec small" aria-pressed="false">Spannungston: aus</button></div>
         <p class="set-note">Ist dein Handy stumm geschaltet oder der Bildschirm aus, hörst du nichts.</p>
       </div>
       <div class="menu-set">
@@ -661,8 +661,8 @@
         <div class="set-row wide"><span>Effekte</span><div id="segFx" class="seg n3" role="group" aria-label="Effekte"><button data-fx="aus">Aus</button><button data-fx="normal">Normal</button><button data-fx="voll">Voll</button></div></div>
         <p id="fxNote" class="set-note"></p>
         <div class="set-row wide"><span>Rand leuchtet, wenn du dran bist</span><button id="btnGlow" class="btn sec small" aria-pressed="true">Randleuchten: an</button></div>
-        <div class="set-row wide"><span>Zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
-        <div class="set-row wide"><span>Emojis der anderen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
+        <div class="set-row wide"><span>Spielhilfe: zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
+        <div class="set-row wide"><span>Reaktionen der anderen zeigen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
       </div>
     </div>
   </div>
