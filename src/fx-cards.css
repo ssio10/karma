@@ -1,1 +1,148 @@
-/* fx-cards: Platzhalter */
+/* fx-cards: die Karten selbst – Neigung zum Zeiger, Glanz, Folien-Schimmer (Foil, Holo, Polychrome), Leben in der Hand.
+ * fx-cards.js hängt in jede offene Karte eine Schicht <i class="fxc-o"><b></b><s></s><u></u></i>:
+ *   ::before = Folie (Regenbogen), ::after = zweite Folien-Lage (nur Polychrome), b = Glanzstreifen (Schwenk),
+ *   s = Glanzlicht unter dem Zeiger, u = laufendes Randlicht spielbarer Karten.
+ * Die Karte schneidet alles ab (overflow: hidden). Bewegt werden nur translate, rotate, scale und opacity –
+ * transform und opacity der Karten gehören Juice. Alles hängt an html.fx-1 / html.fx-2. */
+
+/* ---------- Farben je Kartensatz: helle Karten mischen dunkelnd (multiply), dunkle aufhellend (screen) ---------- */
+html.fx-1, html.fx-2 {
+  --fxc-bl: multiply;
+  --fxc-r1: #ff9fbd; --fxc-r2: #ffcf8f; --fxc-r3: #f6ee8e; --fxc-r4: #a4efb6; --fxc-r5: #96dcff; --fxc-r6: #c4adff;
+  --fxc-f1: rgba(96, 150, 240, .78); --fxc-f2: rgba(180, 130, 240, .55); --fxc-f3: rgba(90, 200, 225, .66);
+  --fxc-shade: rgba(20, 14, 40, .2);
+  --fxc-a-foil: .55; --fxc-a-holo: .5; --fxc-a-poly: .55;
+}
+html.fx-1[data-cards="onyx"], html.fx-2[data-cards="onyx"], html.fx-1[data-cards="schwarz"], html.fx-2[data-cards="schwarz"] {
+  --fxc-bl: screen;
+  --fxc-r1: #a81f55; --fxc-r2: #a8601a; --fxc-r3: #8f8a16; --fxc-r4: #1c8a4c; --fxc-r5: #1a6fae; --fxc-r6: #5a36b8;
+  --fxc-f1: rgba(80, 130, 220, .6); --fxc-f2: rgba(140, 90, 210, .42); --fxc-f3: rgba(60, 160, 190, .5);
+  --fxc-shade: rgba(0, 0, 0, .34);
+  --fxc-a-foil: .5; --fxc-a-holo: .36; --fxc-a-poly: .46;
+}
+
+/* ---------- Die Schicht ---------- */
+.fxc-o { display: none; }
+html.fx-1 .card > .fxc-o, html.fx-2 .card > .fxc-o { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; pointer-events: none; --fxc-px: 0; --fxc-py: 0; --fxc-k: 0; }
+.fxc-o > b, .fxc-o > s, .fxc-o > u, .fxc-o::before, .fxc-o::after { display: none; position: absolute; pointer-events: none; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* ---------- Folie: drei Editionen ----------
+ * Foil (Bildkarten): kühle Silber-Blau-Bahnen. Holo (Wirkungskarten, Trumpf, fertige Reihen): Regenbogen-Bahnen.
+ * Polychrome (Joker, die 10): zwei gekreuzte, kräftige Regenbogen-Lagen. Die Lage ist viel größer als die Karte
+ * und wird nur verschoben (translate) – so wandert der Schimmer, ohne dass die Karte neu gemalt wird. */
+html:not(.fx-0) .fxc-foil::before, html:not(.fx-0) .fxc-holo::before, html:not(.fx-0) .fxc-poly::before,
+html:not(.fx-0) .hc.tr .fxc-o::before, html:not(.fx-0) .hc.rk-ok .fxc-o::before, html:not(.fx-0) .fxc-poly::after {
+  content: ""; display: block; left: -100%; top: -100%; width: 300%; height: 300%; mix-blend-mode: var(--fxc-bl);
+  translate: calc(var(--fxc-px) * -11%) calc(var(--fxc-py) * -11%);
+}
+html:not(.fx-0) .fxc-foil::before {
+  opacity: calc(var(--fxc-a-foil) + var(--fxc-k) * .4);
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, 0) 0%, var(--fxc-f1) 5%, rgba(255, 255, 255, 0) 9%, var(--fxc-f3) 13.5%, rgba(255, 255, 255, 0) 17%, var(--fxc-f2) 20%, rgba(255, 255, 255, 0) 24%);
+}
+html:not(.fx-0) .fxc-holo::before, html:not(.fx-0) .hc.tr .fxc-o::before, html:not(.fx-0) .hc.rk-ok .fxc-o::before {
+  opacity: calc(var(--fxc-a-holo) + var(--fxc-k) * .4);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, .1) 3px 4px),
+    repeating-linear-gradient(112deg, var(--fxc-r1) 0%, var(--fxc-r2) 4.5%, var(--fxc-r3) 9%, var(--fxc-r4) 13.5%, var(--fxc-r5) 18%, var(--fxc-r6) 22.5%, var(--fxc-r1) 27%);
+}
+html:not(.fx-0) .fxc-poly::before {
+  opacity: calc(var(--fxc-a-poly) + var(--fxc-k) * .35);
+  background: repeating-linear-gradient(128deg, var(--fxc-r1) 0%, var(--fxc-r3) 5%, var(--fxc-r5) 10%, var(--fxc-r6) 15%, var(--fxc-r2) 20%, var(--fxc-r4) 25%, var(--fxc-r1) 30%);
+}
+html:not(.fx-0) .fxc-poly::after {
+  opacity: calc(.3 + var(--fxc-k) * .3);
+  translate: calc(var(--fxc-px) * 9%) calc(var(--fxc-py) * 13%);
+  background: repeating-radial-gradient(circle at 50% 50%, var(--fxc-r5) 0%, var(--fxc-r6) 3%, var(--fxc-r1) 6%, var(--fxc-r3) 9%, var(--fxc-r4) 12%, var(--fxc-r5) 15%);
+}
+/* gesperrte / abgedunkelte Karten und winzige Gegner-Karten: Folie zurücknehmen */
+html:not(.fx-0) .hc.no .fxc-o::before, html:not(.fx-0) .hc.no .fxc-o::after, html:not(.fx-0) .card.dim > .fxc-o::before, html:not(.fx-0) .card.dim > .fxc-o::after,
+html:not(.fx-0) .hc.dim .fxc-o::before, html:not(.fx-0) .hc.lock .fxc-o::before { opacity: .22; }
+html:not(.fx-0) .card.mini > .fxc-o::before { opacity: .38; }
+/* fertige Reihe (Naurang): nur ein Hauch, die ganze Reihe trägt ihn */
+html:not(.fx-0) .hc.rk-ok .fxc-o:not(.fxc-holo):not(.fxc-poly)::before { opacity: calc(var(--fxc-a-holo) * .72 + var(--fxc-k) * .4); }
+html:not(.fx-0) .card.mini > .fxc-o::after { display: none; }
+
+/* Von selbst wandern: nur Stufe 2, nur Holo und Polychrome auf großen Karten; unter dem Zeiger führt der Zeiger */
+@keyframes fxc-drift { from { translate: -13% -7%; } to { translate: 13% 7%; } }
+@keyframes fxc-drift2 { from { translate: 9% -11%; } to { translate: -9% 11%; } }
+html.fx-2 .card:not(.mini) > .fxc-holo:not(.fxc-on)::before, html.fx-2 .card:not(.mini) > .fxc-poly:not(.fxc-on)::before,
+html.fx-2 .hc.tr .fxc-o:not(.fxc-on)::before, html.fx-2 .hc.rk-ok .fxc-o:not(.fxc-on)::before {
+  animation: fxc-drift 7.5s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -1.37s);
+}
+html.fx-2 .card:not(.mini) > .fxc-poly:not(.fxc-on)::after { animation: fxc-drift2 9.5s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -1.1s); }
+/* Umdreh-Klone (3D) und unsichtbare Karten: nichts animieren (keine eigene Ebene je Karte, DESIGN.md 2.10) */
+html.fx-2 .fx .jb-in .fxc-o::before, html.fx-2 .fx .jb-in .fxc-o::after, html.fx-2 .card.lifted > .fxc-o::before, html.fx-2 .card.lifted > .fxc-o::after,
+html.fx-2 .card.jhide > .fxc-o::before, html.fx-2 .card.jhide > .fxc-o::after, html.fx-2 .hc.incoming .fxc-o::before, html.fx-2 .hc.incoming .fxc-o::after { animation: none; }
+
+/* ---------- Glanzlicht unter dem Zeiger: heller Fleck, zur abgewandten Seite hin leicht schattiert ---------- */
+html:not(.fx-0) .fxc-on > s {
+  display: block; left: -50%; top: -50%; width: 200%; height: 200%; opacity: var(--fxc-k);
+  translate: calc(var(--fxc-px) * 25%) calc(var(--fxc-py) * 25%);
+  background: radial-gradient(circle closest-side at 50% 50%, rgba(255, 255, 255, .44) 0%, rgba(255, 255, 255, .14) 20%, rgba(255, 255, 255, 0) 36%, rgba(0, 0, 0, 0) 52%, var(--fxc-shade) 100%);
+}
+/* Neigung: der Elternknoten gibt nur so lange Tiefe, wie die Karte geneigt ist */
+html:not(.fx-0) .fxc-pp { -webkit-perspective: 560px; perspective: 560px; }
+html:not(.fx-0) .card.fxc-tilt { will-change: rotate, scale; }
+
+/* ---------- Glanzstreifen: ein Schwenk quer über die Karte ---------- */
+html:not(.fx-0) .fxc-o > b {
+  left: 0; top: -15%; width: 62%; height: 130%; translate: -175% 0;
+  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 12%, rgba(130, 205, 255, .3) 30%, rgba(255, 255, 255, .86) 46%, rgba(255, 255, 255, .5) 53%, rgba(255, 200, 130, .3) 68%, rgba(255, 255, 255, 0) 86%);
+}
+@keyframes fxc-sweep { from { translate: -175% 0; } to { translate: 275% 0; } }
+/* Kartenrücken: gelegentlich (fx-cards.js wählt eine Rückseite aus) */
+html:not(.fx-0) .fxc-glint > b { display: block; animation: fxc-sweep 1.15s cubic-bezier(.4, .1, .3, 1) both; }
+html:not(.fx-0) .card.back > .fxc-o > b { background: linear-gradient(104deg, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, .16) 34%, rgba(255, 255, 255, .5) 47%, rgba(255, 255, 255, .2) 56%, rgba(255, 255, 255, 0) 80%); }
+/* fliegende Karten: Schwenk während des Flugs (nicht im 3D-Umdreh-Klon: dort erst nach dem Wenden, fxc-fl2) */
+html:not(.fx-0) .fx .fxc-fly > .card > .fxc-o > b { display: block; animation: fxc-sweep .52s ease-out .06s both; }
+html:not(.fx-0) .fx .fxc-fl2 .jb-face > .fxc-o > b { display: block; animation: fxc-sweep .5s ease-out .2s both; }
+/* neu in der Hand: ein Schein läuft einmal über die Karte (Durak und Naurang haben dafür schon dk-sh) */
+html:not(.fx-0) #hand .hc.fresh .fxc-o > b, html:not(.fx-0) .fxc-new > b { display: block; animation: fxc-sweep .7s ease-out .08s both; }
+
+/* ---------- Randlicht spielbarer Karten: ein Licht läuft um den Rand (Stufe 1: es pulst nur) ---------- */
+html:not(.fx-0) .hc.br .fxc-o > u, html:not(.fx-0) .my-table .card.ok > .fxc-o > u {
+  display: block; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; overflow: hidden; padding: calc(var(--w) * .042);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: .75; animation: fxc-rimp 2.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.33s);
+}
+html:not(.fx-0) .hc.br .fxc-o > u::before, html:not(.fx-0) .my-table .card.ok > .fxc-o > u::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--w) * 3.6); height: calc(var(--w) * 3.6); margin: calc(var(--w) * -1.8) 0 0 calc(var(--w) * -1.8);
+  background: conic-gradient(from 0deg, rgba(var(--hi-c), 0) 0%, rgba(var(--hi-c), .85) 9%, #fff 13%, rgba(var(--acc), .85) 17%, rgba(var(--acc), 0) 27%, rgba(var(--hi-c), 0) 50%, rgba(var(--hi-c), .85) 59%, #fff 63%, rgba(var(--acc), .85) 67%, rgba(var(--acc), 0) 77%, rgba(var(--hi-c), 0) 100%);
+}
+html.fx-2 .hc.br .fxc-o > u, html.fx-2 .my-table .card.ok > .fxc-o > u { animation: none; }
+html.fx-2 .hc.br .fxc-o > u::before, html.fx-2 .my-table .card.ok > .fxc-o > u::before { animation: fxc-spin 3.4s linear infinite; animation-delay: calc(var(--i, 0) * -.42s); }
+html:not(.fx-0) .hc.sel .fxc-o > u, html:not(.fx-0) .my-table .card.sel > .fxc-o > u, html:not(.fx-0) .card.lifted > .fxc-o > u { display: none; }
+@keyframes fxc-rimp { 0%, 100% { opacity: .25; } 50% { opacity: .85; } }
+@keyframes fxc-spin { to { rotate: 360deg; } }
+
+/* ---------- Leben in der Hand ---------- */
+/* Schweben: sehr leicht, je Karte versetzt. Spielbare Karten atmen schon (style.css .hc.br .bob) – die bleiben, wie sie
+ * sind. Nur Stufe 2 und nur bis 12 Karten (sonst eine Ebene je Karte). :where() hält die Regel schwächer als die
+ * Welle (.hand.wave .hc .bob), die beim Aufnehmen läuft. */
+@keyframes fxc-float { 0%, 100% { translate: 0 .9px; rotate: -.32deg; } 50% { translate: 0 -1.1px; rotate: .32deg; } }
+:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc:not(.br) .bob { animation: fxc-float 5.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s); }
+/* Nachbarn weichen der Karte unter dem Mauszeiger aus */
+html:not(.fx-0) .hand > .hc { transition: translate .26s cubic-bezier(.2, .9, .3, 1.2); }
+html:not(.fx-0) .hand > .hc.fxc-nl { translate: calc(var(--cw) * -.07) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr { translate: calc(var(--cw) * .07) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nl2 { translate: calc(var(--cw) * -.025) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr2 { translate: calc(var(--cw) * .025) 0; }
+
+/* ---------- Schein: gewählte Karten in der Hand, Karte am Finger ---------- */
+@keyframes fxc-halo { from { opacity: .5; scale: .96; } to { opacity: 1; scale: 1.04; } }
+html:not(.fx-0) .hc.sel .bob::before {
+  content: ""; position: absolute; left: -26%; top: -20%; width: 152%; height: 140%; pointer-events: none; translate: 0 -19%;
+  background: radial-gradient(closest-side, rgba(var(--hi-c), .72) 0%, rgba(var(--hi-c), .4) 45%, rgba(var(--acc), .16) 70%, rgba(var(--acc), 0) 100%);
+  animation: fxc-halo 1.5s ease-in-out infinite alternate;
+}
+html:not(.fx-0) .hc.sel:has(.card.lifted) .bob::before { display: none; }
+html:not(.fx-0) .fx .jb.fxc-held::before {
+  content: ""; position: absolute; left: -30%; top: -24%; width: 160%; height: 148%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--hi-c), .55) 0%, rgba(var(--acc), .3) 48%, rgba(var(--acc), 0) 100%);
+  animation: fxc-halo 1.2s ease-in-out infinite alternate;
+}
+/* helle Tische: der Schein braucht mehr Farbe, sonst verschwindet er */
+html:not(.fx-0)[data-table="ruhig"] .hc.sel .bob::before, html:not(.fx-0)[data-table="ruhig"] .fx .jb.fxc-held::before {
+  background: radial-gradient(closest-side, rgba(var(--acc), .5) 0%, rgba(var(--acc), .25) 50%, rgba(var(--acc), 0) 100%);
+}

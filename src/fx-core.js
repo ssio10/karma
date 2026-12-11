@@ -35,7 +35,37 @@ var FX = (function () {
   var LEVELS = { aus: 0, normal: 1, voll: 2 };
   var pref = 'voll', shown = -1;
   try { var sv = win.localStorage.getItem('karma.fx'); if (sv in LEVELS) pref = sv; } catch (e) {}
-  function power() { return J && J.reduced() ? 0 : LEVELS[pref]; }
+  /* Bremse: Ruckelt das Gerät mit Effekten dauerhaft (unter ca. 25 Bildern/s), sinkt die Stufe für diese Sitzung
+   * von selbst – erst voll -> normal, dann „lite“ (Klasse fx-lite: die teuren Vollbild-Schichten am Tisch ruhen). */
+  var cap = 2, lite = false;
+  function power() { return J && J.reduced() ? 0 : Math.min(LEVELS[pref], cap); }
+  function isLite() { return lite; }
+  function guard() {
+    if (!win.requestAnimationFrame || !win.performance) return;
+    var strikes = 0;
+    function sample() {
+      if (lite) return;
+      if (!power() || doc.visibilityState === 'hidden') { setTimeout(sample, 8000); return; }
+      var fr = [], l = 0;
+      win.requestAnimationFrame(function f(now) {
+        if (l) fr.push(now - l);
+        l = now;
+        if (fr.length < 90 && doc.visibilityState !== 'hidden') { win.requestAnimationFrame(f); return; }
+        if (fr.length >= 90) {
+          fr.sort(function (a, b) { return a - b; });
+          strikes = fr[45] > 40 ? strikes + 1 : 0;
+          if (strikes >= 2) {
+            strikes = 0;
+            if (power() > 1) cap = 1;
+            else { lite = true; root.classList.add('fx-lite'); shown = -1; }
+            syncLevel();
+          }
+        }
+        setTimeout(sample, strikes ? 2500 : 8000);
+      });
+    }
+    setTimeout(sample, 5000);
+  }
   function syncLevel() {
     var p = power();
     if (p === shown) return;
@@ -48,6 +78,8 @@ var FX = (function () {
     if (!(l in LEVELS)) return;
     pref = l;
     try { win.localStorage.setItem('karma.fx', l); } catch (e) {}
+    cap = 2; lite = false; root.classList.remove('fx-lite');   /* ausdrücklich gewählt: Bremse lösen, neu messen */
+    shown = -1;
     syncLevel();
     syncSeg();
   }
@@ -295,9 +327,10 @@ var FX = (function () {
   hookDom();
   hookSettings();
   syncLevel();
+  guard();
 
   return {
-    on: on, emit: emit, power: power, level: function () { return pref; }, setLevel: setLevel,
+    on: on, emit: emit, power: power, lite: isLite, level: function () { return pref; }, setLevel: setLevel,
     tick: tick, spawn: spawn, burst: burst, ring: ring, canvas: canvas,
     rand: rand, pick: pick, clamp: clamp, rectOf: rectOf, centerOf: centerOf, mid: mid,
     snap: snap, game: game, screen: screen, accent: accent
