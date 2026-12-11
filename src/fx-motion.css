@@ -1,0 +1,105 @@
+/* fx-motion: was rund um eine Kartenbewegung mitfedert (fx-motion.js setzt nur Klassen und Variablen).
+ * Bewegt wird ausschließlich über die einzelnen Eigenschaften translate, rotate und scale – transform und opacity
+ * der Karten gehören Juice, .bob gehört dem Atmen. Auf .hc nur translate (rotate/scale würden dort um den Ursprung
+ * des Blatts drehen, weil Juice die Karte per transform verschiebt); Drehen und Stauchen sitzen auf der .card.
+ * Jede Regel hängt an html.fx-1 / html.fx-2 und verschwindet damit bei „Effekte aus“ und im Ruhig-Modus.
+ * Retriggerbare Animationen gibt es doppelt (…-b): fx-motion.js wechselt per Klasse fxm-alt zwischen beiden. */
+
+/* ---------- Landung in der Hand: einschnappen ----------
+ * Die echte Karte übernimmt vom Flug-Klon: flach gestaucht, schnellt hoch und schmal, dreht dabei aus dem
+ * geschlossenen Fächer (--fxm-r) in ihre Lage und wippt zweimal nach. */
+@keyframes fxm-pop {
+  0% { scale: 1.17 .85; rotate: var(--fxm-r, 0deg); translate: 0 5%; }
+  26% { scale: .92 1.11; rotate: calc(var(--fxm-r, 0deg) * -.42); translate: 0 -8%; }
+  50% { scale: 1.055 .955; rotate: calc(var(--fxm-r, 0deg) * .2); translate: 0 1.5%; }
+  74% { scale: .985 1.02; rotate: calc(var(--fxm-r, 0deg) * -.08); translate: 0 -1%; }
+  100% { scale: 1 1; rotate: 0deg; translate: 0 0; }
+}
+@keyframes fxm-pop-b {
+  0% { scale: 1.17 .85; rotate: var(--fxm-r, 0deg); translate: 0 5%; }
+  26% { scale: .92 1.11; rotate: calc(var(--fxm-r, 0deg) * -.42); translate: 0 -8%; }
+  50% { scale: 1.055 .955; rotate: calc(var(--fxm-r, 0deg) * .2); translate: 0 1.5%; }
+  74% { scale: .985 1.02; rotate: calc(var(--fxm-r, 0deg) * -.08); translate: 0 -1%; }
+  100% { scale: 1 1; rotate: 0deg; translate: 0 0; }
+}
+html.fx-1 .card.fxm-pop, html.fx-2 .card.fxm-pop { animation: fxm-pop .54s cubic-bezier(.3, .7, .4, 1) both; }
+html.fx-1 .card.fxm-pop.fxm-alt, html.fx-2 .card.fxm-pop.fxm-alt { animation-name: fxm-pop-b; }
+
+/* Nachbarn in der Hand: Welle nach außen – wegducken (--fxm-a: Richtung und Stärke), zurückschwingen. --fxm-d: Versatz */
+@keyframes fxm-rip {
+  0% { translate: 0 0; rotate: 0deg; }
+  28% { translate: calc(var(--fxm-a, 1) * 9%) 6%; rotate: calc(var(--fxm-a, 1) * 5.5deg); }
+  58% { translate: calc(var(--fxm-a, 1) * -3%) -3%; rotate: calc(var(--fxm-a, 1) * -2.4deg); }
+  80% { translate: calc(var(--fxm-a, 1) * 1%) .8%; rotate: calc(var(--fxm-a, 1) * .8deg); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes fxm-rip-b {
+  0% { translate: 0 0; rotate: 0deg; }
+  28% { translate: calc(var(--fxm-a, 1) * 9%) 6%; rotate: calc(var(--fxm-a, 1) * 5.5deg); }
+  58% { translate: calc(var(--fxm-a, 1) * -3%) -3%; rotate: calc(var(--fxm-a, 1) * -2.4deg); }
+  80% { translate: calc(var(--fxm-a, 1) * 1%) .8%; rotate: calc(var(--fxm-a, 1) * .8deg); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-rip, html.fx-2 .card.fxm-rip { animation: fxm-rip .5s cubic-bezier(.3, .6, .4, 1) var(--fxm-d, 0ms) both; }
+html.fx-1 .card.fxm-rip.fxm-alt, html.fx-2 .card.fxm-rip.fxm-alt { animation-name: fxm-rip-b; }
+
+/* ---------- Landung auf dem Tisch: was schon liegt, zittert kurz ---------- */
+@keyframes fxm-jolt {
+  0% { scale: 1; rotate: 0deg; }
+  22% { scale: .945; rotate: calc(var(--fxm-a, 1) * 3.2deg); }
+  52% { scale: 1.03; rotate: calc(var(--fxm-a, 1) * -1.8deg); }
+  78% { scale: .993; rotate: calc(var(--fxm-a, 1) * .6deg); }
+  100% { scale: 1; rotate: 0deg; }
+}
+@keyframes fxm-jolt-b {
+  0% { scale: 1; rotate: 0deg; }
+  22% { scale: .945; rotate: calc(var(--fxm-a, 1) * 3.2deg); }
+  52% { scale: 1.03; rotate: calc(var(--fxm-a, 1) * -1.8deg); }
+  78% { scale: .993; rotate: calc(var(--fxm-a, 1) * .6deg); }
+  100% { scale: 1; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-jolt, html.fx-2 .card.fxm-jolt { animation: fxm-jolt .4s ease-out both; }
+html.fx-1 .card.fxm-jolt.fxm-alt, html.fx-2 .card.fxm-jolt.fxm-alt { animation-name: fxm-jolt-b; }
+
+/* ---------- Nachziehstapel: Rückstoß gegen die Flugrichtung (--fxm-x / --fxm-y), dann federt er nach ---------- */
+@keyframes fxm-kick {
+  0% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  20% { translate: var(--fxm-x, 0px) var(--fxm-y, 5px); scale: 1.07 .92; rotate: -2.5deg; }
+  48% { translate: calc(var(--fxm-x, 0px) * -.5) calc(var(--fxm-y, 5px) * -.5); scale: .97 1.05; rotate: 1.6deg; }
+  74% { translate: calc(var(--fxm-x, 0px) * .2) calc(var(--fxm-y, 5px) * .2); scale: 1.012 .99; rotate: -.6deg; }
+  100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+}
+@keyframes fxm-kick-b {
+  0% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  20% { translate: var(--fxm-x, 0px) var(--fxm-y, 5px); scale: 1.07 .92; rotate: -2.5deg; }
+  48% { translate: calc(var(--fxm-x, 0px) * -.5) calc(var(--fxm-y, 5px) * -.5); scale: .97 1.05; rotate: 1.6deg; }
+  74% { translate: calc(var(--fxm-x, 0px) * .2) calc(var(--fxm-y, 5px) * .2); scale: 1.012 .99; rotate: -.6deg; }
+  100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+}
+html.fx-1 .fxm-kick, html.fx-2 .fxm-kick { animation: fxm-kick .44s ease-out both; }
+html.fx-1 .fxm-kick.fxm-alt, html.fx-2 .fxm-kick.fxm-alt { animation-name: fxm-kick-b; }
+
+/* ---------- Auswählen: die Karte wackelt beim Abheben, beim Ablegen setzt sie sich ---------- */
+@keyframes fxm-sel {
+  0% { rotate: 0deg; scale: 1 1; }
+  18% { rotate: -6deg; scale: .95 1.1; }
+  42% { rotate: 4.2deg; scale: 1.05 .98; }
+  64% { rotate: -2.2deg; scale: .99 1.015; }
+  84% { rotate: .9deg; scale: 1 1; }
+  100% { rotate: 0deg; scale: 1 1; }
+}
+@keyframes fxm-unsel {
+  0% { scale: 1 1; rotate: 0deg; }
+  35% { scale: 1.08 .9; rotate: 1.5deg; }
+  70% { scale: .98 1.03; rotate: -.6deg; }
+  100% { scale: 1 1; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-sel, html.fx-2 .card.fxm-sel { animation: fxm-sel .5s ease-out both; }
+html.fx-1 .card.fxm-unsel, html.fx-2 .card.fxm-unsel { animation: fxm-unsel .3s ease-out both; }
+/* Nachbarn einer gewählten Karte rücken zur Seite, solange sie gewählt ist (Übergang: fx-cards.css, .hand > .hc) */
+html.fx-1 .hand > .hc, html.fx-2 .hand > .hc { transition: translate var(--ds-t-mid, .3s) var(--ds-ease-spring, cubic-bezier(.34, 1.56, .64, 1)); }
+html.fx-1 .hand > .hc.fxm-pl, html.fx-2 .hand > .hc.fxm-pl { translate: calc(var(--cw) * -.1) 0; }
+html.fx-1 .hand > .hc.fxm-pr, html.fx-2 .hand > .hc.fxm-pr { translate: calc(var(--cw) * .1) 0; }
+
+/* Schwaches Gerät: die Wellen ruhen (fx-motion.js löst sie dann gar nicht erst aus), Einschnappen bleibt */
+html.fx-lite .card.fxm-rip, html.fx-lite .card.fxm-jolt { animation: none; }
