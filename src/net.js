@@ -39,21 +39,17 @@
    *  after1:  der Regelkern rechnet bei startBy 'after' selbst einen Sitz weiter (dann kommt der Verlierer mit)
    *  rotate:  'after' heißt „reihum“ und folgt Spielern, nicht Sitzen (Naurang, siehe nextStarter)
    *  swap:    Tauschphase vor der Runde (nur KARMA: holdStart); early: Revanche schon, wenn der Sieger feststeht
-   *  levels:  Stufen (Naurang); die Höchstzahl Spieler hängt dann an der Stufe (LEVEL_MAX) */
+   *  elf:     Schalter „elfte Karte“ (Naurang): der Startspieler bekommt eine Karte mehr und legt zuerst ab */
   var GAMES = {
     karma: { max: 12, decks: DECK_OPTS, start: ['loser', 'after', 'random', 'set'], turns: TURN_SECS, turn: 50, swap: true, early: true },
     durak: { max: 8, decks: ['auto', 36, 52], start: ['loser', 'after', 'random', 'set', 'trump'], turns: TURN_SECS, turn: 50, loser: true, noLoser: 'trump', after1: true },
-    naurang: { max: 7, decks: DECK_OPTS, start: ['after', 'random', 'set'], turns: TURN_SECS, turn: 50, winMark: true, rotate: true, levels: true }
+    naurang: { max: 3, decks: ['auto'], start: ['after', 'random', 'set'], turns: TURN_SECS, turn: 50, winMark: true, rotate: true, elf: true }
   };
-  var DECKS_NOW = { karma: [1, 1.5, 2], durak: [36, 52], naurang: [1, 1.5, 2] };
-  /* Naurang-Stufen und ihre Höchstzahl Spieler (wie NaurangEngine.LEVELS; hier fest, damit Gäste ohne Regelkern prüfen
-   * können). Fertig-Uhr: Steht ein Naurang-Spieler im Schritt 'finish', drückt die Automatik nach T.finish. */
-  var LEVELS = ['normal', 'schwer', 'sehr'];
-  var LEVEL_MAX = { normal: 7, schwer: 6, sehr: 5 };
+  var DECKS_NOW = { karma: [1, 1.5, 2], durak: [36, 52], naurang: [1] };
+  /* Fertig-Uhr: Steht ein Naurang-Spieler im Schritt 'finish', drückt die Automatik nach T.finish. */
   var TALLY = ['wins', 'durak', 'loss'];
-  function levelOf(x) { return LEVELS.indexOf(x) >= 0 ? x : 'normal'; }
-  /* Höchstzahl Spieler je Spiel (Naurang: je Stufe) */
-  function maxOf(game, level) { return GAMES[game].levels ? LEVEL_MAX[levelOf(level)] : GAMES[game].max; }
+  /* Höchstzahl Spieler je Spiel */
+  function maxOf(game) { return GAMES[game].max; }
   /* Emoji-Reaktionen (DESIGN.md 7): sechs feste, kein Freitext. Index = k in {t:'emo', k, to}. */
   var EMOJI = ['\uD83D\uDE02', '\uD83D\uDC4F', '\uD83D\uDD25', '\uD83D\uDE31', '\uD83D\uDC22', '\uD83C\uDF75'];
   var AGAIN_SOLO = 450;   // Revanche allein unter Bots: kurzer Takt statt Countdown
@@ -208,7 +204,7 @@
       start: G.start.indexOf(r.start) >= 0 ? r.start : G.start[0],
       startSeat: typeof ss === 'number' && ss % 1 === 0 && ss >= 0 && ss < G.max ? ss : -1,
       startNow: START_NOW.indexOf(r.startNow) >= 0 ? r.startNow : '',
-      level: levelOf(r.level),
+      elf: r.elf !== false,
       max: typeof mx === 'number' && mx % 1 === 0 && mx >= 2 && mx <= G.max ? mx : G.max,
       mix: r.mix !== false,
       joinIn: r.joinIn === true,
@@ -266,13 +262,12 @@
     var G = GAMES[game], max = typeof m.max === 'number' && m.max % 1 === 0 && m.max >= 2 && m.max <= G.max ? m.max : G.max;
     if (n < 1 || n > max) return null;
     var e = { code: code, host: cleanName(m.host), n: n, max: max, state: m.st === 'game' ? 'game' : 'lobby', game: game };
-    if (G.levels) e.level = levelOf(m.level);   // Naurang: „Naurang · Schwer“
     return e;
   }
   /* opts: { transport: 'mqtt'|'bc'|'mem', onChange({searching, rooms: [{code, host, n, max, state, game}]}),
    *         seed: rooms einer früheren Liste (optional) }
-   * game: 'karma' | 'durak' | 'naurang' (alte Hosts melden kein Spiel: 'karma'); max meldet der Host (Naurang: je
-   *       Stufe, dann auch level), sonst die Höchstzahl des Spiels.
+   * game: 'karma' | 'durak' | 'naurang' (alte Hosts melden kein Spiel: 'karma'); max meldet der Host, sonst
+   *       die Höchstzahl des Spiels.
    * seed: Kommt die Seite aus dem Hintergrund zurück, startet die App den Aushang neu und gibt die zuletzt gezeigte
    *       Liste mit. Diese Räume stehen sofort wieder da (keine Leer-Zeichnung, kein Aus- und Einblenden); wer sich
    *       nicht binnen T.dirWait nach dem Verbinden erneut meldet, fällt heraus – spätestens nach T.dirGone.
@@ -283,7 +278,7 @@
     if (!make) throw new Error('Unbekannter Transport: ' + opts.transport);
     var tr = make(DIR_CODE, DIR_OPTS), rooms = {}, closed = false, since = 0, last = '', timer = null;
     (opts.seed || []).forEach(function (r) {
-      var e = r && cleanEntry({ code: r.code, host: r.host, n: r.n, st: r.state, game: r.game, max: r.max, level: r.level });
+      var e = r && cleanEntry({ code: r.code, host: r.host, n: r.n, st: r.state, game: r.game, max: r.max });
       if (e && !e.gone) rooms[e.code] = { e: e, seen: Date.now(), seed: true };
     });
     function report() {
@@ -353,16 +348,16 @@
    *           table, cards, wins: [Striche je Sitz],  Design (stellt der Host ein, gilt für alle) und Strichliste
    *           tallyKind: 'wins' (KARMA, Naurang: Siege) | 'durak' (Durak: wie oft jemand Durak war) | 'loss' (frei: wie
    *                      oft jemand Letzter war),
-   *           decks: Wahl des Hosts – KARMA/Naurang 'auto'|1|1.5|2, Durak 'auto'|36|52,
+   *           decks: Wahl des Hosts – KARMA 'auto'|1|1.5|2, Durak 'auto'|36|52, Naurang immer 'auto' (1 Deck),
    *           decksNow: was gerade gilt bzw. bei dieser Spielerzahl gelten würde – Durak 36|52, sonst 1|1.5|2,
-   *           level: Naurang-Stufe 'normal'|'schwer'|'sehr' (andere Spiele: 'normal'),
+   *           elf: Naurang: der Startspieler bekommt eine Karte mehr (andere Spiele: true, ohne Bedeutung),
    *           start: 'loser'|'after'|'random'|'set' (+ 'trump' bei Durak; Naurang ohne 'loser', 'after' = reihum) –
    *                  „Wer fängt an?“,
    *           startSeat: bei start 'set' der gewählte Sitz, sonst -1,
    *           startNow: wie die nächste Runde tatsächlich beginnt – wie start, außer es gibt (noch) keinen Verlierer bzw. der
    *                     gewählte Spieler ist weg: dann 'random' (KARMA) oder 'trump' (Durak); '' während einer Partie.
    *                     lobby.starter -1 mit startNow 'after' heißt: steht erst nach dem Mischen der Plätze fest,
-   *           max: Höchstzahl Spieler (KARMA 12, Durak 8, Naurang je Stufe 7/6/5),
+   *           max: Höchstzahl Spieler (KARMA 12, Durak 8, Naurang 3),
    *           mix: bool (Plätze nach jeder Runde mischen), turn: Sekunden pro Zug (0 = kein Limit),
    *           lastDurak: Spiele mit Verlierer (Durak): Sitz dessen, der zuletzt verloren hat (Mütze/Teeglas bzw.
    *                      Drachen bleiben bis zum nächsten Verlierer), sonst -1,
@@ -414,7 +409,7 @@
         s.code = C.code; s.seat = C.seat;
         s.conn = online ? 'online' : 'connecting';
         s.error = C.error;
-        if (C.errInfo) s.errInfo = C.errInfo;   // 'full': {max, level} – „Raum voll (Schwer: bis 6)“
+        if (C.errInfo) s.errInfo = C.errInfo;   // 'full': {max}
         s.pending = C.pending.length;
         if (C.error && C.error !== 'not-found') s.stage = 'error';
         else if (!C.got) s.stage = 'connecting';
@@ -475,7 +470,6 @@
     /* ---------- Host: Raum im Aushang melden ---------- */
     function dirEntry() {
       var e = { code: H.code, host: H.players[0] ? H.players[0].name : '', n: H.players.filter(function (p) { return !p.left; }).length, st: H.game ? 'game' : 'lobby', game: gameId(), max: maxNow() };
-      if (GAMES[gameId()].levels) e.level = levelNow();
       return e;
     }
     function dirSend() {
@@ -557,7 +551,7 @@
         start: how,
         startSeat: how === 'set' ? seatOfPid(H.players, o.startPid) : -1,
         startNow: H.game ? '' : resolveStart(H.players).by,
-        level: levelNow(),
+        elf: elfOn(),
         max: maxNow(),
         mix: mixOn(),
         joinIn: game === 'durak' && !!o.joinIn,   // Durak „Mitangreifen“: alle dürfen sofort nachlegen
@@ -573,7 +567,6 @@
     function willMix() { return H.round > 0 && mixOn() && H.players.filter(function (p) { return !p.left; }).length >= 3; }
     /* Welches Spiel der Raum spielt ('karma' | 'durak' | 'naurang'); ohne Wahl KARMA. */
     function gameId() { return gameOf(H && H.opts && H.opts.game); }
-    /* Naurang-Stufe (andere Spiele: 'normal') */
     /* Ein Mitspieler, dessen Gerät nicht alle Spiele kennt (ältere App, ohne hello.games: nur KARMA) */
     function oldDevice(p, game) {
       if (p.bot || p.local || p.left) return false;
@@ -581,8 +574,9 @@
       if (game) return kn.indexOf(game) < 0;
       return Object.keys(GAMES).some(function (g) { return kn.indexOf(g) < 0; });
     }
-    function levelNow() { return GAMES[gameId()].levels ? levelOf(H && H.opts && H.opts.level) : 'normal'; }
-    function maxNow() { return maxOf(gameId(), levelNow()); }
+    function maxNow() { return maxOf(gameId()); }
+    /* Naurang: bekommt der Startspieler eine Karte mehr? (Vorgabe ja; andere Spiele kennen den Schalter nicht) */
+    function elfOn() { return !(H && H.opts && H.opts.elf === false); }
     /* Regelkern passend zum Spiel des Raums einsetzen. Fehlt er (Durak & Co. nicht geladen), zurück zu KARMA. */
     function useGame() {
       var e = engineFor(gameId());
@@ -601,8 +595,8 @@
       var want = H.opts && H.opts.decks, game = gameId();
       if (game !== 'karma') {
         want = GAMES[game].decks.indexOf(want) > 0 ? want : 'auto';
-        /* Naurang rechnet mit der Stufe (weniger Decks als die Automatik, wenn die Karten reichen) */
-        if (typeof E.deckFor === 'function') return E.deckFor(Math.max(2, n), want, levelNow());
+        /* Naurang spielt immer mit einem Deck */
+        if (typeof E.deckFor === 'function') return E.deckFor(Math.max(2, n), want);
         if (game !== 'durak') return typeof want === 'number' ? want : 1;
         return typeof want === 'number' && n * 6 <= want ? want : n <= 6 ? 36 : 52;
       }
@@ -990,7 +984,7 @@
         opts = { deck: decksNow(ps.length), startBy: st.by, joinIn: !!(H.opts && H.opts.joinIn) };   // ohne startSeat entscheidet der Regelkern (Trumpf bzw. Los)
       } else {
         opts = { decks: decksNow(ps.length) };
-        if (G.levels) opts.level = levelNow();
+        if (G.elf) opts.elf = elfOn();
         if (st.seat >= 0) opts.startBy = st.by;                 // sonst lost der Regelkern aus
       }
       if (st.seat >= 0) {
@@ -1027,7 +1021,7 @@
         if (H.game) return deny(m.pid, 'running');
         var kn = knownGames(m);
         if (kn.indexOf(gameId()) < 0) return deny(m.pid, 'update');
-        if (H.players.length >= maxNow()) return deny(m.pid, 'full', { max: maxNow(), level: levelNow() });
+        if (H.players.length >= maxNow()) return deny(m.pid, 'full', { max: maxNow() });
         H.players.push({ pid: m.pid, name: cleanName(m.name), online: true, seen: now, ack: 0, games: kn });
         fixBotNames();
         return bump();
@@ -1148,11 +1142,10 @@
      *                                              sonst 'auto'|1|1.5|2) und mix (Plätze mischen) gelten ab der nächsten Runde, turn
      *                                              joinIn (nur Durak, „Mitangreifen“: alle dürfen sofort nachlegen) ebenso; turn
      *                                              (GAMES[game].turns: 20|30|50 s je Zug) ab dem nächsten Zug
-     *  {op:'opts', level}                          Naurang-Stufe 'normal'|'schwer'|'sehr' – nur in der Lobby; abgelehnt, wenn schon mehr
-     *                                              Spieler im Raum sind, als die Stufe erlaubt (7/6/5). Die Grenze gilt dann für Beitritt,
-     *                                              Bots, Aushang und Start.
+     *  {op:'opts', elf}                            Naurang „elfte Karte“ (ab der nächsten Runde): true = der Startspieler bekommt eine
+     *                                              Karte mehr und legt zuerst ab, false = alle gleich viele, der Startspieler zieht zuerst
      *  {op:'opts', game}                           Spiel wechseln: 'karma'|'durak'|'naurang' – nur in der Lobby und nur, wenn die
-     *                                              Spielerzahl passt (Durak höchstens 8, Naurang 7). Setzt die Strichliste zurück und
+     *                                              Spielerzahl passt (Durak höchstens 8, Naurang 3). Setzt die Strichliste zurück und
      *                                              die Deck-Wahl auf 'auto'; „Wer fängt an?“ war die Vorgabe des alten Spiels → Vorgabe des
      *                                              neuen; die Zugzeit bleibt nur zwischen Spielen mit derselben Uhr-Art.
      *  {op:'opts', start, startSeat}               „Wer fängt an?“ (ab der nächsten Runde): 'loser' (Vorgabe), 'after' (Sitz nach dem
@@ -1183,7 +1176,7 @@
         case 'rematch':
           if (op.op === 'start' && H.game) return false;
           if (op.op === 'rematch' && !(H.game && rematchOk(H.game))) return false;
-          if (H.players.filter(function (q) { return !q.left; }).length > maxNow()) return false;   // Naurang: Grenze der Stufe
+          if (H.players.filter(function (q) { return !q.left; }).length > maxNow()) return false;   // mehr, als das Spiel erlaubt
           if (H.players.filter(function (q) { return !q.left; }).length < 2) {
             if (op.op === 'start' || !H.game) return false;
             rememberLoser();
@@ -1220,7 +1213,7 @@
         case 'opts':
           var o = H.opts || {}, cur = gameId(), np = H.players.length;
           var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, joinIn: !!o.joinIn, turn: o.turn,
-            start: startOpt(), startPid: o.startPid || null, level: levelOf(o.level) };
+            start: startOpt(), startPid: o.startPid || null, elf: o.elf !== false };
           var switched = op.game != null && op.game !== cur;
           if (switched) {
             if (!Object.prototype.hasOwnProperty.call(GAMES, op.game)) return false;
@@ -1232,19 +1225,13 @@
             /* Vorgabe des alten Spiels (oder unbekannt im neuen) → Vorgabe des neuen; eine andere Wahl wird mitgenommen */
             if (no.start === GO.start[0] || GN.start.indexOf(no.start) < 0) no.start = GN.start[0];
             if (GN.turns.indexOf(no.turn) < 0) delete no.turn;
-            /* Naurang: erlaubt die gespeicherte Stufe so viele Spieler nicht, gilt wieder Normal */
-            if (GN.levels && maxOf(op.game, no.level) < np) no.level = 'normal';
           }
           var G = GAMES[no.game];
           if (op.decks != null) { if (G.decks.indexOf(op.decks) < 0) return false; no.decks = op.decks; }
           if (op.mix != null) no.mix = !!op.mix;
           if (op.joinIn != null) no.joinIn = !!op.joinIn;
           if (op.turn != null) { if (G.turns.indexOf(op.turn) < 0) return false; no.turn = op.turn; }
-          if (op.level != null) {
-            /* Stufe (nur Naurang, nur in der Lobby): nicht, wenn schon mehr Spieler da sind, als sie erlaubt */
-            if (!G.levels || H.game || LEVELS.indexOf(op.level) < 0 || maxOf(no.game, op.level) < np) return false;
-            no.level = op.level;
-          }
+          if (op.elf != null) { if (!G.elf) return false; no.elf = !!op.elf; }
           /* Ein gewählter Spieler (startSeat bzw. startPid) ohne start heißt „der fängt an“, also 'set'. Mit einer anderen
            * Wahl als 'set' widerspricht er sich: abgelehnt, statt still nichts zu tun. startPid ist nur die Host-interne
            * Spieler-ID (ein Ersatz für startSeat); über das Netz geht nur der Sitz, denn die ID weist Gäste beim Host aus. */
@@ -1306,7 +1293,7 @@
       C.hostOnline = true;
       if (m.t === 'deny') {
         if (m.why === 'unknown' && !C.got) return;   // Antwort auf einen alten Ping – hello läuft noch
-        var info = m.why === 'full' && typeof m.max === 'number' ? { max: m.max | 0, level: levelOf(m.level) } : null;
+        var info = m.why === 'full' && typeof m.max === 'number' ? { max: m.max | 0 } : null;
         return clientFail(typeof m.why === 'string' && m.why ? m.why : 'unknown', info);
       }
       if (m.t === 'state') {
@@ -1479,7 +1466,7 @@
     normalizeCode: normalizeCode, cleanName: cleanName, randId: randId,
     CODE_ALPHA: CODE_ALPHA, STORE_KEY: STORE_KEY, DESIGNS: DESIGNS, DESIGN_ALL: DESIGN_ALL,
     MAX_PLAYERS: MAX_PLAYERS, TURN_SECS: TURN_SECS, DECK_OPTS: DECK_OPTS, GAMES: GAMES, DECKS_NOW: DECKS_NOW,
-    LEVELS: LEVELS, LEVEL_MAX: LEVEL_MAX, maxOf: maxOf, botDelay: botDelay,
+    maxOf: maxOf, botDelay: botDelay,
     ENGINES: ENGINES,   // Regelkerne je Spiel überschreiben (Tests); sonst gelten root.KarmaEngine, DurakEngine, NaurangEngine
     cleanRoom: cleanRoom,
     EMOJI: EMOJI, EMO_BURST: EMO_BURST,

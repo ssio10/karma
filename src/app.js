@@ -445,7 +445,6 @@
   };
   /* Hat das Spiel einen Verlierer, der gezählt wird? (Strichliste = Niederlagen, Strafe am Avatar) */
   function loserGame(g) { return !!(N.GAMES[g] && N.GAMES[g].loser); }
-  var LEVEL_NAME = { normal: 'Normal', schwer: 'Schwer', sehr: 'Sehr schwer' };
   /* Das Spiel im Raum (ohne Raum: KARMA) */
   function gameNow() { var g = cur && cur.room && cur.room.game; return GAMES[g] ? g : 'karma'; }
 
@@ -1011,7 +1010,7 @@
   }
   function fillRoomRow(row, r) {
     var open = roomIsOpen(r), G = GAMES[r.game] || GAMES.karma;
-    var key = [r.host, r.game, r.n, r.max, r.state, r.level || ''].join('|');
+    var key = [r.host, r.game, r.n, r.max, r.state].join('|');
     if (row.getAttribute('data-key') === key) return;
     var was = +(row.getAttribute('data-n') || 0);
     row.setAttribute('data-key', key);
@@ -1023,10 +1022,7 @@
     var mid = el('span', 'rmain');
     mid.appendChild(el('b', null, roomName(r.host)));
     var sub = el('span', 'rsub');
-    /* Naurang: Stufe dazu, wenn nicht Normal („Naurang · Schwer“) */
-    var lv = r.level && r.level !== 'normal';
-    if (lv) sub.classList.add('tight');
-    sub.appendChild(el('span', 'rgame', G.name + (lv ? ' · ' + LEVEL_NAME[r.level] : '')));
+    sub.appendChild(el('span', 'rgame', G.name));
     var occ = occNode(r);
     sub.appendChild(occ);
     mid.appendChild(sub);
@@ -1339,12 +1335,6 @@
       var e = ERR_TEXT[s.error] || ERR_TEXT.unknown, fi = s.error === 'full' && s.errInfo;
       t.textContent = e[0];
       m.textContent = e[1];
-      /* Naurang: voll heißt „die Stufe erlaubt nicht mehr“ – darunter „Schwer: bis 6 Spieler.“ und die Plätze als
-       * Punkte, alle besetzt (wie in den Offenen Lobbys) */
-      if (fi && fi.level && fi.level !== 'normal') {
-        m.textContent = LEVEL_NAME[fi.level] + ': bis ' + fi.max + ' Spieler.';
-        m.appendChild(occNode({ n: fi.max, max: fi.max }));
-      }
       sp.classList.add('off');
       back.className = 'btn';
       back.textContent = 'Zur Startseite';
@@ -1630,15 +1620,15 @@
     syncDesignPick();
     if (openSheetId === 'sheetGame') syncGameTiles();
     /* Hauptknopf: gesperrt bleibt er satt (gedämpft, ohne Durchscheinen), „folgt bald“ mit Schloss */
-    var r = s.room, over = !!(r && n > r.max);   // Naurang: mehr Spieler, als die Stufe erlaubt (net.js lehnt den Start ab)
-    var bs = $('btnStart'), ready = GAMES[g].table, bkey = [g, ready ? 1 : 0, n, over ? r.level : ''].join('|');
+    var r = s.room, over = !!(r && n > r.max);   // mehr Spieler, als das Spiel erlaubt (net.js lehnt den Start ab)
+    var bs = $('btnStart'), ready = GAMES[g].table, bkey = [g, ready ? 1 : 0, n, over ? 1 : 0].join('|');
     bs.disabled = n < 2 || !ready || over;
     bs.classList.toggle('soon', !ready || over);
     if (bs.getAttribute('data-key') !== bkey) {
       bs.setAttribute('data-key', bkey);
       clear(bs);
       if (!ready || over) { var lk = el('span', 'btn-lock'); lk.innerHTML = svgUse('i-lock'); bs.appendChild(lk); }
-      bs.appendChild(el('span', null, !ready ? GAMES[g].name + '-Tisch folgt bald' : over ? LEVEL_NAME[r.level] + ': bis ' + r.max + ' Spieler' : n < 2 ? 'Mindestens 2 Spieler' : 'Spiel starten'));
+      bs.appendChild(el('span', null, !ready ? GAMES[g].name + '-Tisch folgt bald' : over ? 'Höchstens ' + r.max + ' Spieler' : n < 2 ? 'Mindestens 2 Spieler' : 'Spiel starten'));
       if (ready && n >= 2) bs.appendChild(el('b', 'btn-count', String(n)));
     }
   }
@@ -1653,21 +1643,11 @@
   function deckWordN(d) { return d === 1 ? '1 Deck' : DECK_LABEL_N[d] + ' Decks'; }
   /* Durak spielt mit 36 oder 52 Karten statt mit Decks */
   var DURAK_DECK = { 36: '6 bis Ass', 52: '2 bis Ass' };
-  /* Naurang: Karten je Deckzahl (1½ = Herz und Pik ein zweites Mal) */
-  var NR_CARDS = { 1: '52 Karten', 1.5: '78 Karten (♥ ♠ doppelt)', 2: '104 Karten' };
-  /* Naurang: Dauer einer Runde bei der Automatik (NAURANG.md 2) – [bis Spieler, Minuten] je Stufe */
-  var NR_TIME = { normal: [[3, '1,5–2,5'], [5, '3–4'], [7, '5–7']], schwer: [[2, '≈ 2'], [4, '3–4,5'], [6, '5,5–7']], sehr: [[2, '≈ 2'], [3, '≈ 3,5'], [5, '5–6,5']] };
-  function nrLevel(l) { var L = window.NaurangEngine && NaurangEngine.LEVELS; return L && L[l] ? L[l] : { hand: { normal: 12, schwer: 13, sehr: 14 }[l] || 12, lens: { schwer: [4, 3, 3, 3], sehr: [4, 4, 3, 3] }[l] || [4, 3, 3], max: N.LEVEL_MAX[l] || 7 }; }
-  function nrAuto(n, l) { var E = window.NaurangEngine; return E ? E.decksFor(Math.max(2, n), l) : 1.5; }
-  function nrDeckOk(n, d, l) { var E = window.NaurangEngine; return !E || E.deckOk(Math.max(2, n), d, l); }
-  function nrTime(n, l, d) {
-    if (d < nrAuto(n, l)) return 'dauert länger';
-    var t = NR_TIME[l] || NR_TIME.normal;
-    for (var i = 0; i < t.length; i++) if (n <= t[i][0]) return (t[i][1].charAt(0) === '≈' ? '' : '≈ ') + t[i][1] + ' Min';
-    return '';
+  /* Naurang „elfte Karte“: was der Schalter bedeutet */
+  function elfNote(r) {
+    var h = window.NaurangEngine ? NaurangEngine.HAND : 10;
+    return r.elf ? 'Wer beginnt, bekommt ' + (h + 1) + ' Karten und legt zuerst eine ab.' : 'Alle bekommen ' + h + ' Karten. Wer beginnt, zieht zuerst.';
   }
-  /* „12 Karten · Reihen 4 + 3 + 3“ */
-  function levelLine(l) { var L = nrLevel(l); return L.hand + ' Karten · Reihen ' + L.lens.join(' + '); }
   /* „Wer fängt an?“ – Reihenfolge der Knöpfe; welche es gibt, sagt KarmaNet.GAMES[game].start */
   var START_ORDER = ['loser', 'after', 'trump', 'random', 'set'];
   var START_LABEL = { loser: 'Verlierer', after: 'Nach dem Verlierer', trump: 'Kleinster Trumpf', random: 'Zufall', set: 'Bestimmter Spieler' };
@@ -1702,25 +1682,11 @@
     var hi = bs.length ? bs[0].parentNode.querySelector('.seg-hi') : null;
     if (hi) { hi.style.setProperty('--i', Math.max(0, k)); hi.classList.toggle('off', k < 0); }
   }
-  /* Gesperrte Knöpfe (Naurang: Stufe oder Decks passen nicht zur Spielerzahl): halb durchsichtig, kleines Schloss
-   * vor dem Wort, kein Goldring; ein Tipp wackelt und sagt in der Zeile darunter kurz, warum (pickRoomOpt) */
-  function lockIn(box, attr, isLocked) {
-    var bs = box.querySelectorAll('[' + attr + ']');
-    for (var i = 0; i < bs.length; i++) {
-      var b = bs[i], lk = !!isLocked(b.getAttribute(attr));
-      if (b.classList.contains('locked') === lk) continue;
-      b.classList.toggle('locked', lk);
-      b.setAttribute('aria-disabled', lk ? 'true' : 'false');
-      var ic = b.querySelector('.seg-lock');
-      if (lk && !ic) { ic = el('span', 'seg-lock'); ic.innerHTML = svgUse('i-lock'); b.insertBefore(ic, b.firstChild); }
-      else if (!lk && ic) b.removeChild(ic);
-    }
-  }
   function setText(node, t) { if (node && node.textContent !== t) node.textContent = t; }
   function anyTally(r) { return !!(r.wins && r.wins.some(function (w) { return w > 0; })); }
   /* Eine Zeile unter einer Reihe sagt 1,8 s lang etwas anderes (gesperrter Knopf, Automatik übernimmt) – in beiden
    * Kopien der Einstellungen (Lobby und Menü) gleich; danach werden beide wieder auf den Stand gebracht. */
-  var noteFlash = {}, noteTimer = {}, autoAt = null;
+  var noteFlash = {}, noteTimer = {};
   function flashNote(cls, text) {
     noteFlash[cls] = { text: text, until: Date.now() + 1800 };
     var ns = doc.querySelectorAll('.room-opts .' + cls);
@@ -1777,15 +1743,11 @@
   /* Was die Kartenwahl gerade bedeutet – eine kurze Zeile */
   function deckNote(s, r, n) {
     var g = r.game, now = r.decksNow, running = s.stage === 'game', what;
-    if (g === 'naurang') {
-      what = deckWordN(now) + ' · ' + NR_CARDS[now];
-      var tm = running ? '' : nrTime(n, r.level, now);
-      if (tm) what += ' · ' + tm;
-    } else if (g === 'durak') what = now + ' Karten · ' + (DURAK_DECK[now] || '');
+    if (g === 'durak') what = now + ' Karten · ' + (DURAK_DECK[now] || '');
     else what = deckWord(now) + ' · ' + DECK_CARDS[now];
     if (running) return 'Diese Runde: ' + what + (r.decks !== 'auto' && r.decks !== now ? ' · deine Wahl gilt danach' : '');
     if (typeof r.decks === 'number' && r.decks < now) return 'Zu wenig für ' + n + ' Spieler → ' + (g === 'durak' ? now + ' Karten' : deckWord(now));
-    if (r.decks === 'auto' || g === 'naurang') return (r.decks === 'auto' ? '→ ' : '') + what;
+    if (r.decks === 'auto') return '→ ' + what;
     return g === 'durak' ? DURAK_DECK[now] || '' : DECK_CARDS[now];
   }
   /* „Wer fängt an?“ klappt auf (Host): zu sieht man nur die Wahl, auf alle Möglichkeiten */
@@ -1803,16 +1765,16 @@
   }
   function buildHostOpts(box, G, game) {
     var durak = game === 'durak', afg = game === 'naurang';
-    /* Naurang: zuerst die Stufe, darunter was sie bedeutet (Handkarten, Reihen) */
-    if (G.levels) {
-      /* volle Breite, die Beschriftung darüber: „Sehr schwer“ (mit Schloss) passt so auch auf 375 pt in ein Drittel */
-      box.appendChild(segRow('Stufe', 'data-level', N.LEVELS.map(function (l) { return [l, LEVEL_NAME[l]]; }), 'stack'));
-      box.appendChild(el('p', 'set-note level-note'));
+    if (G.elf) {
+      /* Naurang spielt immer mit einem Deck: statt der Kartenwahl der Schalter für die elfte Karte */
+      box.appendChild(segRow('Beginn', 'data-elf', [[1, 'Eine Karte mehr'], [0, 'Alle gleich']]));
+      box.appendChild(el('p', 'set-note elf-note'));
+    } else {
+      box.appendChild(segRow(durak || afg ? 'Karten' : 'Decks', 'data-decks', G.decks.map(function (d) {
+        return [d, durak ? (d === 'auto' ? 'Auto' : String(d)) : afg ? DECK_LABEL_N[d] : DECK_LABEL[d]];
+      })));
+      box.appendChild(el('p', 'set-note deck-note'));
     }
-    box.appendChild(segRow(durak || afg ? 'Karten' : 'Decks', 'data-decks', G.decks.map(function (d) {
-      return [d, durak ? (d === 'auto' ? 'Auto' : String(d)) : afg ? DECK_LABEL_N[d] : DECK_LABEL[d]];
-    })));
-    box.appendChild(el('p', 'set-note deck-note'));
     var blk = el('div', 'opt-block start-block' + (startOpen ? ' open' : '')), head = el('button', 'opt-head');
     head.setAttribute('data-start-open', '1');
     head.setAttribute('aria-expanded', startOpen ? 'true' : 'false');
@@ -1853,7 +1815,7 @@
   function renderRoomOpts(box) {
     var s = cur, r = s && s.room;
     box.hidden = !r;
-    if (!r) { clear(box); box.removeAttribute('data-struct'); autoAt = null; return; }
+    if (!r) { clear(box); box.removeAttribute('data-struct'); return; }
     var G = N.GAMES[r.game] || N.GAMES.karma, durak = r.game === 'durak', nr = r.game === 'naurang', afg = nr;
     var running = s.stage === 'game', host = !!s.isHost;
     var players = s.lobby ? s.lobby.players : [];
@@ -1875,30 +1837,21 @@
     }
     if (!host) {
       var fs = box.querySelectorAll('.fact');
-      setText(fs[0], nr ? LEVEL_NAME[r.level] || 'Normal' : '');
-      setText(fs[1], durak ? r.decksNow + ' Karten' : afg ? deckWordN(r.decksNow) : deckWord(r.decksNow));
+      setText(fs[0], nr ? '10 Karten · Reihen 4 + 3 + 3' : '');
+      setText(fs[1], nr ? (r.elf ? 'Starter: eine Karte mehr' : 'Alle gleich viele Karten') : durak ? r.decksNow + ' Karten' : afg ? deckWordN(r.decksNow) : deckWord(r.decksNow));
       setText(fs[2], startFact(s, r));
       setText(fs[3], afg ? '' : r.mix ? 'Plätze mischen' : 'Feste Plätze');
       setText(fs[4], r.turn > 0 ? r.turn + ' s pro Zug' : 'Ohne Zeitlimit');
       setText(fs[5], durak ? (r.joinIn ? 'Sofort mitangreifen' : 'Mitangreifen nach Antwort') : '');
       return;
     }
-    if (G.levels) {
-      pressIn(box, 'data-level', r.level);
-      /* Stufen, die weniger Spieler erlauben, als da sind, sind gesperrt (net.js lehnt sie ohnehin ab) */
-      lockIn(box, 'data-level', function (l) { return running || (N.LEVEL_MAX[l] || 7) < n; });
-      setNote(box, 'level-note', levelLine(r.level));
+    if (G.elf) {
+      pressIn(box, 'data-elf', r.elf ? 1 : 0);
+      setNote(box, 'elf-note', elfNote(r) + (running ? ' Gilt ab der nächsten Runde.' : ''));
+    } else {
+      pressIn(box, 'data-decks', r.decks);
+      setNote(box, 'deck-note', deckNote(s, r, n));
     }
-    /* Naurang: Decks, die für diese Spielerzahl nicht reichen, sind gesperrt; ist die gewählte zu klein geworden, gilt
-     * sichtbar die Automatik (Markierung auf „Auto“), die Wahl des Hosts bleibt gespeichert */
-    var autoNow = nr && typeof r.decks === 'number' && r.decks !== r.decksNow && !running;
-    pressIn(box, 'data-decks', autoNow ? 'auto' : r.decks);
-    lockIn(box, 'data-decks', function (d) { return nr && d !== 'auto' && !nrDeckOk(n, parseFloat(d), r.level); });
-    if (autoNow && autoAt !== n && !noteFlash['deck-note']) {
-      autoAt = n;
-      flashNote('deck-note', 'Zu wenig Karten für ' + n + ' – jetzt Auto');
-    } else if (!autoNow) autoAt = null;
-    setNote(box, 'deck-note', deckNote(s, autoNow ? Object.assign({}, r, { decks: 'auto' }) : r, n));
     pressIn(box, 'data-start', r.start);
     var sp = r.start === 'set' ? players[r.startSeat] : null;
     setText(box.querySelector('.opt-val'), sp ? (r.startSeat === s.seat ? 'Ich' : shownName(sp.name)) : startLabel(r.game, r.start) || START_LABEL.loser);
@@ -1940,19 +1893,8 @@
       Hap.fire('tick');
       return;
     }
-    var box = b.closest('.room-opts'), r = cur.room, n = cur.lobby ? cur.lobby.players.filter(function (p) { return !p.left; }).length : 0;
-    /* Gesperrt: wackeln und sagen, warum („Schwer: bis 6 Spieler“, „Zu wenig Karten für 5 Spieler“) */
-    if (b.classList.contains('locked')) {
-      J.wobble(b);
-      Hap.fire('bad');
-      if (b.hasAttribute('data-level')) {
-        var l = b.getAttribute('data-level');
-        flashNote('level-note', cur.stage === 'game' ? 'Die Stufe gilt ab der Lobby.' : LEVEL_NAME[l] + ': bis ' + N.LEVEL_MAX[l] + ' Spieler');
-      } else if (b.hasAttribute('data-decks')) flashNote('deck-note', 'Zu wenig Karten für ' + n + ' Spieler');
-      return;
-    }
-    var op = { op: 'opts' }, lob = cur.lobby, shut = false;
-    if (b.hasAttribute('data-level')) op.level = b.getAttribute('data-level');
+        var op = { op: 'opts' }, lob = cur.lobby, shut = false;
+    if (b.hasAttribute('data-elf')) op.elf = b.getAttribute('data-elf') === '1';
     else if (b.hasAttribute('data-decks')) { var d = b.getAttribute('data-decks'); op.decks = d === 'auto' ? 'auto' : parseFloat(d); }
     else if (b.hasAttribute('data-turn')) op.turn = parseInt(b.getAttribute('data-turn'), 10);
     else if (b.hasAttribute('data-mix')) op.mix = b.getAttribute('data-mix') === '1';
@@ -1967,9 +1909,7 @@
         op.startSeat = lob && lob.players[lob.starter] && !lob.players[lob.starter].left ? lob.starter : Math.max(0, cur.seat);
       }
     } else return;
-    /* Naurang: „Auto“ ist markiert, weil die gewählten Decks nicht mehr reichen – ein Tipp darauf macht Auto zur Wahl */
-    var shownAuto = op.decks === 'auto' && r && r.game === 'naurang' && typeof r.decks === 'number' && r.decks !== r.decksNow;
-    if (b.getAttribute('aria-pressed') === 'true' && !shownAuto) { if (shut) shutStartSoon(); return; }
+    if (b.getAttribute('aria-pressed') === 'true') { if (shut) shutStartSoon(); return; }
     if (!session.lobby(op)) { J.wobble(b); Hap.fire('bad'); return; }
     Hap.fire('tick');
     if (shut) shutStartSoon();

@@ -2,19 +2,17 @@
  * Reine Logik ohne DOM/Netzwerk, läuft im Browser und in Node (gleiche Hülle wie engine.js → globalThis.NaurangEngine).
  *
  * Karten-IDs wie bei KARMA: Farbe + Rang, z. B. "H7", "S14" (Ass). Farben: S ♠, H ♥, D ♦, C ♣. Ränge 2..14
- * (11 B, 12 D, 13 K, 14 Ass). Keine Joker. Bei mehr als einem Deck trägt das zweite Exemplar dieselbe ID in
- * Kleinbuchstaben ("h7"); für die Regeln sind beide Exemplare gleich („Bild“ = face(), z. B. "H7").
+ * (11 B, 12 D, 13 K, 14 Ass). Keine Joker. Gespielt wird immer mit genau EINEM Deck (52 Karten): jede Karte gibt
+ * es einmal.
  *
  * Regeln, wie sie hier umgesetzt sind:
- *  - Stufen (opts.level): 'normal' 12 Karten, Reihen 4+3+3 · 'schwer' 13 Karten, 4+3+3+3 · 'sehr' 14 Karten, 4+4+3+3.
- *    Höchstens 7 / 6 / 5 Spieler.
+ *  - 2 oder 3 Spieler, jeder 10 Karten. Ziel: Reihen 4 + 3 + 3 – die Hand passt genau, es bleibt keine Karte übrig.
  *  - Reihe = Karten derselben Farbe lückenlos hintereinander; Ass unten (A-2-3) oder oben (Q-K-A), nicht über die
- *    Ecke (K-A-2). Mehrere Reihen gleicher Farbe erlaubt; dasselbe Bild nie zweimal in einer Reihe, Duplikate dürfen
- *    in verschiedene Reihen. Längere Folgen teilen sich (Herz 2–8 → 4er + 3er). Übrige Karten sind egal.
- *  - Decks (opts.decks): 'auto' | 1 | 1.5 | 2. 1,5 Decks = volles Deck + Herz und Pik ein zweites Mal
- *    (wie in der Simulation, NAURANG.md) = 78 Karten; 2 Decks = 104. Automatik nach Tabelle
- *    (decksFor). Handwahl gilt nur, wenn Spieler × Handkarten ≤ Kartenzahl − 4 (deckOk), sonst Automatik.
- *  - Austeilen: jeder die Handkarten der Stufe, Rest verdeckt als Stapel (gezogen wird vom Ende), Ablage leer.
+ *    Ecke (K-A-2). Mehrere Reihen gleicher Farbe erlaubt. Längere Folgen teilen sich (Herz 2–8 → 4er + 3er).
+ *  - Austeilen: jeder 10 Karten, Rest verdeckt als Stapel (gezogen wird vom Ende), Ablage leer.
+ *  - Elfte Karte (opts.elf, Vorgabe an): Der Startspieler bekommt EINE Karte mehr und beginnt gleich mit dem Ablegen
+ *    (Schritt 'discard', jede Karte erlaubt). Aus (opts.elf === false): alle bekommen gleich viele, der Startspieler
+ *    beginnt mit dem Ziehen (Schritt 'draw'; offen liegt noch nichts).
  *  - Zug in Schritten (s.step):
  *      'draw'    → {t:'draw'} verdeckt ziehen oder {t:'take'} oberste offene Karte nehmen (nur wenn vorhanden)
  *      'discard' → {t:'discard', card}: nach 'take' ist die genommene Karte gesperrt (s.taken), nach 'draw' darf
@@ -29,13 +27,8 @@
  *    die App reicht den letzten Startplatz herein → Start wandert reihum). Ungültiger/fehlender startSeat → Zufall.
  *
  * Auslegungen (wo die Regeln schweigen):
- *  - Gesperrt ist nach 'take' das BILD der genommenen Karte: Liegt bei 2 Decks dasselbe Bild schon auf der Hand, darf
- *    auch dieses Exemplar in diesem Zug nicht abgelegt werden (es wäre dieselbe Karte zurück auf den Stapel).
  *  - Gibt es weder Stapel noch umdrehbare Karten (höchstens eine offene Karte), ist nur 'take' erlaubt. Hängen bleibt
  *    das Spiel dabei nie: Nach jedem Ablegen liegt mindestens eine offene Karte, die der Nächste nehmen kann.
- *  - Spielhilfe, Automatik und Bots verplanen jedes Bild nur so oft, wie es im Spiel vorkommt (Abschnitt 4): 1 Deck
- *    einmal, 2 Decks zweimal, 1,5 Decks laut tatsächlicher Zusammensetzung (s.extra = doppelt vorhandene Bilder, steht
- *    nicht in viewFor). Die Hilfsfunktionen missing/worstCard/planOf ohne extra rechnen bei 1,5 Decks mit zweimal.
  *  - Unwichtigste Karte bei Gleichstand: wenigste Nachbarn gleicher Farbe im Abstand 1–2 (jedes Exemplar zählt, Ass
  *    neben 2 und K), dann der niedrigere Rang (Ass zählt hoch), dann Farbe in der Reihenfolge S, H, D, C. Kein Zufall.
  *  - Bot (botAction) = Automatik + Gedächtnis: Unter gleich guten Ablagekarten meidet er Karten, die zu dem passen
@@ -56,7 +49,7 @@
  *  {t:'draw'} · {t:'take'} · {t:'discard', card} · {t:'finish'} · {t:'auto'} (Rest des Zugs wie die Automatik)
  *
  * Ereignisse (s.ev, immer mit seq):
- *  {t:'deal', start, startBy, level, decks, hand, lens}                              Rundenbeginn (seq 1)
+ *  {t:'deal', start, startBy, decks, hand, lens, elf}                                Rundenbeginn (seq 1)
  *  {t:'draw', seat, card, stock, flip?}      card sieht in viewFor nur der Zieher
  *  {t:'take', seat, card}
  *  {t:'discard', seat, card, next, complete?}   next = wer jetzt dran ist (bei complete derselbe Platz)
@@ -73,16 +66,11 @@
 
   var SUITS = ['S', 'H', 'D', 'C'];
   var SIDX = { S: 0, H: 1, D: 2, C: 3 };
-  var DECKS = [1, 1.5, 2];
-  var DECK_OPTS = ['auto', 1, 1.5, 2];
-  var LEVEL_IDS = ['normal', 'schwer', 'sehr'];
-  /* auto: [Spieler-bis, Decks] – erste passende Zeile gilt (Tabelle aus Abschnitt 2). */
-  var LEVELS = {
-    normal: { id: 'normal', name: 'Normal', hand: 12, lens: [4, 3, 3], max: 7, auto: [[3, 1], [5, 1.5], [7, 2]] },
-    schwer: { id: 'schwer', name: 'Schwer', hand: 13, lens: [4, 3, 3, 3], max: 6, auto: [[2, 1], [4, 1.5], [6, 2]] },
-    sehr: { id: 'sehr', name: 'Sehr schwer', hand: 14, lens: [4, 4, 3, 3], max: 5, auto: [[2, 1], [3, 1.5], [5, 2]] }
-  };
-  var MAX_PLAYERS = 7;
+  var DECKS = [1];
+  var DECK_OPTS = ['auto'];
+  /* Die Hand passt genau auf die Reihen (HAND = Summe von LENS). Immer ein Deck, höchstens 3 Spieler. */
+  var HAND = 10, LENS = [4, 3, 3];
+  var MAX_PLAYERS = 3;
 
   function rank(id) { return +id.slice(1); }
   function suit(id) { return id.charAt(0).toUpperCase(); }
@@ -91,45 +79,19 @@
   function isRedJoker() { return false; }
   function isBlackJoker() { return false; }
 
-  function levelOf(level) { return LEVELS[level] || LEVELS.normal; }
-  function levelId(level) { return LEVELS[level] ? level : 'normal'; }
-  function cardsOf(decks) { return decks === 2 ? 104 : decks === 1.5 ? 78 : 52; }
-  function maxPlayers(level) { return levelOf(level).max; }
-  function decksFor(n, level) {
-    var t = levelOf(level).auto;
-    for (var i = 0; i < t.length; i++) if (n <= t[i][0]) return t[i][1];
-    return 2;
-  }
-  function normDecks(d) {
-    if (typeof d === 'string' && d !== 'auto' && d !== '') d = +d;
-    return DECKS.indexOf(d) >= 0 ? d : null;
-  }
-  /* Reicht diese Deckzahl für n Spieler? (Spieler × Handkarten ≤ Kartenzahl − 4) */
-  function deckOk(n, decks, level) {
-    var d = normDecks(decks);
-    return d !== null && n * levelOf(level).hand <= cardsOf(d) - 4;
-  }
-  /* Tatsächliche Deckzahl für n Spieler bei Wunsch `want` ('auto' | 1 | 1.5 | 2). */
-  function deckFor(n, want, level) {
-    var d = normDecks(want);
-    return d !== null && deckOk(n, d, level) ? d : decksFor(n, level);
-  }
+  function cardsOf() { return 52; }
+  function maxPlayers() { return MAX_PLAYERS; }
+  /* Immer ein Deck – die Funktionen bleiben, weil net.js und die App sie wie bei den anderen Spielen fragen. */
+  function decksFor() { return 1; }
+  function deckOk(n, decks) { return decks === 1 || decks === '1'; }
+  function deckFor() { return 1; }
 
   function fullDeck() {
     var d = [];
     for (var s = 0; s < 4; s++) for (var r = 2; r <= 14; r++) d.push(SUITS[s] + r);
     return d;
   }
-  function buildDeck(decks, rng) {
-    var d = fullDeck(), r;
-    if (decks === 1.5) {
-      // Herz und Pik ein zweites Mal (wie simuliert; die KARMA-Mischung macht Schwer/Sehr schwer zu lang)
-      for (r = 2; r <= 14; r++) { d.push('h' + r); d.push('s' + r); }
-    } else if (decks === 2) {
-      for (var s = 0; s < 4; s++) for (r = 2; r <= 14; r++) d.push(SUITS[s].toLowerCase() + r);
-    }
-    return d;
-  }
+  function buildDeck() { return fullDeck(); }
 
   function defaultRng() {
     var c = typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto : null;
@@ -165,9 +127,9 @@
   }
 
   /* Wenigste Lücken, wenn die Reihen `lens` (absteigend) in EINE Farbe gelegt werden. cnt: Zählung je Rang
-   * (Index 2..14, ab Offset off), caps: wie oft ein Bild verplant werden darf (gleicher Index wie cnt).
+   * (Index 2..14, ab Offset off). Jedes Bild gibt es einmal, also darf es nur in einer Reihe stehen.
    * want → {cost, starts}. 99 = geht nicht. */
-  function suitMiss(cnt, off, caps, lens, want) {
+  function suitMiss(cnt, off, lens, want) {
     var use = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], best = 99, bestStarts = null, starts = [];
     var k = lens.length;
     function rec(i, minStart, cost) {
@@ -176,7 +138,7 @@
       var L = lens[i], ms = i > 0 && lens[i - 1] === L ? minStart : 1, q, r;
       for (var st = ms; st <= 15 - L; st++) {
         var ok = true, add = 0;
-        for (q = 0; q < L; q++) { r = posRank(st + q); if (use[r] >= caps[off + r]) { ok = false; break; } }
+        for (q = 0; q < L; q++) { r = posRank(st + q); if (use[r] >= 1) { ok = false; break; } }
         if (!ok) continue;
         for (q = 0; q < L; q++) { r = posRank(st + q); if (use[r] >= cnt[off + r]) add++; use[r]++; }
         starts.push(st);
@@ -210,44 +172,17 @@
     PREP[key] = { lens: sl, key: key, subs: subs, asg: asg, cache: {} };
     return PREP[key];
   }
-  /* Wie oft darf jedes Bild verplant werden? Int8Array(60) wie countsOf. 1 Deck: einmal, 2 Decks: zweimal.
-   * 1,5 Decks: mit `extra` (Bilder, die es im Spiel doppelt gibt – die Engine kennt sie aus dem Austeilen) genau so
-   * oft, wie es die Karte gibt; ohne `extra` (Zusammensetzung unbekannt) zweimal. */
-  var CAPS = {}, capsN = 0, lastEx = null, lastCaps = null;
-  function capsOf(decks, extra) {
-    var one = decks === 1 || decks === '1' || decks == null;
-    var use = !one && (decks === 1.5 || decks === '1.5') && extra && extra.length;
-    if (use && extra === lastEx) return lastCaps;   // gleiche Liste wie beim letzten Aufruf (s.extra): schnell
-    var c = capsFor(one, use ? extra.map(face).sort() : null);
-    if (use) { lastEx = extra; lastCaps = c; }
-    return c;
-  }
-  function capsFor(one, ex) {
-    var key = one ? '1' : ex ? ex.join(',') : '2';
-    if (CAPS[key]) return CAPS[key];
-    if (capsN > 200) { CAPS = {}; capsN = 0; }
-    var c = new Int8Array(60);
-    for (var si = 0; si < 4; si++) for (var r = 2; r <= 14; r++) c[si * 15 + r] = one || ex ? 1 : 2;
-    if (ex) ex.forEach(function (f) { var i = SIDX[f.charAt(0)] * 15 + rank(f); if (i >= 0 && c[i] < 2) c[i]++; });
-    capsN++;
-    return (CAPS[key] = c);
-  }
-
   var cacheSize = 0;
   /* Vektor „fehlende Karten je Teilliste“ für Farbe si (zwischengespeichert nach Bildmuster und Häufigkeiten der Farbe). */
-  function suitVec(P, caps, counts, si) {
-    var off = si * 15, pat = 0, mask = 0;
-    for (var r = 14; r >= 2; r--) {
-      var c = counts[off + r];
-      pat = pat * 3 + (c > 2 ? 2 : c < 0 ? 0 : c);
-      mask = mask * 2 + (caps[off + r] > 1 ? 1 : 0);
-    }
-    var cache = P.cache[mask] || (P.cache[mask] = {});
+  function suitVec(P, counts, si) {
+    var off = si * 15, pat = 0;
+    for (var r = 14; r >= 2; r--) pat = pat * 2 + (counts[off + r] > 0 ? 1 : 0);
+    var cache = P.cache;
     var v = cache[pat];
     if (!v) {
-      if (cacheSize > 300000) { Object.keys(PREP).forEach(function (kk) { PREP[kk].cache = {}; }); cacheSize = 0; cache = P.cache[mask] = {}; }
+      if (cacheSize > 300000) { Object.keys(PREP).forEach(function (kk) { PREP[kk].cache = {}; }); cacheSize = 0; cache = P.cache; }
       v = new Int8Array(P.subs.length);
-      for (var i = 0; i < P.subs.length; i++) v[i] = suitMiss(counts, off, caps, P.subs[i], false);
+      for (var i = 0; i < P.subs.length; i++) v[i] = suitMiss(counts, off, P.subs[i], false);
       cache[pat] = v;
       cacheSize++;
     }
@@ -261,14 +196,13 @@
     }
     return best;
   }
-  function vecsOf(P, caps, counts) {
-    return [suitVec(P, caps, counts, 0), suitVec(P, caps, counts, 1), suitVec(P, caps, counts, 2), suitVec(P, caps, counts, 3)];
+  function vecsOf(P, counts) {
+    return [suitVec(P, counts, 0), suitVec(P, counts, 1), suitVec(P, counts, 2), suitVec(P, counts, 3)];
   }
 
-  /* Wie viele Karten fehlen der Hand noch zu den Reihen `lens`? 0 = gewonnen. decks: 1 → jedes Bild einmal verplanbar,
-   * 2 → zweimal, 1.5 → so oft, wie es die Karte gibt (extra = doppelt vorhandene Bilder, s.extra; ohne extra zweimal). */
-  function missing(hand, lens, decks, extra) {
-    var P = prep(lens), caps = capsOf(decks, extra), counts = countsOf(hand), v = vecsOf(P, caps, counts);
+  /* Wie viele Karten fehlen der Hand noch zu den Reihen `lens`? 0 = alle Reihen stehen. */
+  function missing(hand, lens) {
+    var P = prep(lens), counts = countsOf(hand), v = vecsOf(P, counts);
     return combine(P, v[0], v[1], v[2], v[3]);
   }
 
@@ -289,8 +223,8 @@
   }
 
   /* Alle ablegbaren Bilder mit Bewertung: [{id, face, m (fehlende Karten danach), nb, r, si}] in Handreihenfolge. */
-  function discardScores(hand, lens, decks, forbid, extra) {
-    var P = prep(lens), caps = capsOf(decks, extra), counts = countsOf(hand), v = vecsOf(P, caps, counts);
+  function discardScores(hand, lens, forbid) {
+    var P = prep(lens), counts = countsOf(hand), v = vecsOf(P, counts);
     var ff = forbid ? face(forbid) : null, seen = {}, res = [];
     for (var i = 0; i < hand.length; i++) {
       var f = face(hand[i]);
@@ -299,7 +233,7 @@
       var si = SIDX[f.charAt(0)], r = rank(f), idx = si * 15 + r;
       counts[idx]--;
       var w = v.slice();
-      w[si] = suitVec(P, caps, counts, si);
+      w[si] = suitVec(P, counts, si);
       var m = combine(P, w[0], w[1], w[2], w[3]);
       var nb = neighbors(counts, si, r);
       counts[idx]++;
@@ -313,9 +247,9 @@
     if (a.r !== b.r) return a.r < b.r;
     return a.si < b.si;
   }
-  /* Unwichtigste Karte (ID aus der Hand) – ohne das Bild `forbid`. null, wenn nichts ablegbar ist. extra wie missing. */
-  function worstCard(hand, lens, decks, forbid, extra) {
-    var sc = discardScores(hand, lens, decks, forbid, extra), best = null;
+  /* Unwichtigste Karte (ID aus der Hand) – ohne die Karte `forbid`. null, wenn nichts ablegbar ist. */
+  function worstCard(hand, lens, forbid) {
+    var sc = discardScores(hand, lens, forbid), best = null;
     for (var i = 0; i < sc.length; i++) if (!best || better(sc[i], best)) best = sc[i];
     return best ? best.id : null;
   }
@@ -359,8 +293,8 @@
   }
 
   /* Beste Verteilung für die Spielhilfe: {missing, rows:[[ID | null (Lücke)], …], rest:[IDs]}. */
-  function planOf(hand, lens, decks, extra) {
-    var P = prep(lens), caps = capsOf(decks, extra), counts = countsOf(hand), v = vecsOf(P, caps, counts);
+  function planOf(hand, lens) {
+    var P = prep(lens), counts = countsOf(hand), v = vecsOf(P, counts);
     var best = 99, bt = null, i;
     for (i = 0; i < P.asg.length; i++) {
       var a = P.asg[i], d = v[0][a[0]] + v[1][a[1]] + v[2][a[2]] + v[3][a[3]];
@@ -373,7 +307,7 @@
     for (var si = 0; si < 4; si++) {
       var sub = P.subs[bt[si]];
       if (!sub.length) continue;
-      var tr = suitMiss(counts, si * 15, caps, sub, true);
+      var tr = suitMiss(counts, si * 15, sub, true);
       for (var j = 0; j < sub.length; j++) rows.push({ L: sub[j], si: si, st: tr.starts[j] });
     }
     rows.sort(function (x, y) { return y.L - x.L || x.si - y.si || x.st - y.st; });
@@ -391,21 +325,19 @@
 
   /* ================= Spiel ================= */
 
-  /* players: [{name, bot}] (2 bis maxPlayers(level)). opts: {rng, level, decks ('auto' | 1 | 1.5 | 2),
+  /* players: [{name, bot}] (2 oder 3). opts: {rng, elf (false: keine Karte mehr für den Startspieler),
    * startSeat, startBy ('random' | 'set' | 'loser' | 'after'), mixed} */
   function createGame(players, opts) {
     opts = opts || {};
-    var n = players.length, lid = levelId(opts.level), L = LEVELS[lid];
-    if (!(n >= 2 && n <= L.max)) throw new Error('Naurang (' + L.name + ') braucht 2 bis ' + L.max + ' Spieler');
+    var n = players.length;
+    if (!(n >= 2 && n <= MAX_PLAYERS)) throw new Error('Naurang braucht 2 oder 3 Spieler');
     var rng = opts.rng || defaultRng;
-    var decks = deckFor(n, opts.decks, lid);
-    var deck = shuffle(buildDeck(decks, rng), rng);
-    // 1,5 Decks: welche Bilder es doppelt gibt (für Spielhilfe/Automatik, Abschnitt 4: nur so oft verplanen, wie es sie gibt)
-    var extra = decks === 1.5 ? deck.filter(function (c) { return c !== face(c); }).map(face).sort() : null;
+    var decks = 1, elf = opts.elf !== false;
+    var deck = shuffle(fullDeck(), rng);
     var ps = players.map(function (p) {
       return { name: String(p.name), bot: !!p.bot, hand: [], ready: false, last: null, took: [] };
     });
-    for (var k = 0; k < L.hand; k++) for (var i = 0; i < n; i++) ps[i].hand.push(deck.pop());
+    for (var k = 0; k < HAND; k++) for (var i = 0; i < n; i++) ps[i].hand.push(deck.pop());
 
     var by = opts.startBy, ss = opts.startSeat, start;
     var valid = typeof ss === 'number' && ss % 1 === 0 && ss >= 0 && ss < n;
@@ -416,19 +348,19 @@
       start = pickIdx(rng, n);
       by = 'random';
     }
+    if (elf) ps[start].hand.push(deck.pop());   // die elfte Karte: der Startspieler legt zuerst ab
     return {
       game: 'naurang',
-      level: lid,
-      hand: L.hand,          // Handkarten der Stufe
-      lens: L.lens.slice(),  // geforderte Reihen
+      hand: HAND,            // Handkarten (der Startspieler mit elfter Karte hat anfangs eine mehr)
+      lens: LENS.slice(),    // geforderte Reihen
       players: ps,           // hand, last ({how:'take', card} | {how:'draw'} | null), took (zuletzt offen genommene Bilder)
-      decks: decks,          // 1, 1.5 oder 2
-      cards: cardsOf(decks),
-      extra: extra,          // nur 1,5 Decks: doppelt vorhandene Bilder (sonst null)
+      decks: decks,          // immer 1
+      cards: 52,
+      elf: elf,              // der Startspieler hat eine Karte mehr bekommen und legt zuerst ab
       mixed: !!opts.mixed,
       holdStart: false,      // keine Tauschphase
       phase: 'play',         // 'play' → 'over'
-      step: 'draw',          // 'draw' → 'discard' → ('finish')
+      step: elf ? 'discard' : 'draw',   // 'draw' → 'discard' → ('finish'); mit elfter Karte beginnt die Runde beim Ablegen
       turn: start,
       startSeat: start,      // wer tatsächlich beginnt
       startBy: by,
@@ -447,7 +379,7 @@
       winRows: null,         // Reihen des Siegers
       reveal: null,          // {seat, rows, rest} nach dem Sieg
       seq: 1,
-      ev: { seq: 1, t: 'deal', start: start, startBy: by, level: lid, decks: decks, hand: L.hand, lens: L.lens.slice() }
+      ev: { seq: 1, t: 'deal', start: start, startBy: by, decks: decks, hand: HAND, lens: LENS.slice(), elf: elf }
     };
   }
 
@@ -609,7 +541,7 @@
       locked: null, drawn: null, canFinish: false, missing: null, rows: [], rest: []
     };
     if (!validSeat(s, seat)) return o;
-    var hand = s.players[seat].hand, pl = planOf(hand, s.lens, s.decks, s.extra);
+    var hand = s.players[seat].hand, pl = planOf(hand, s.lens);
     o.missing = pl.missing;
     o.rows = pl.rows;
     o.rest = pl.rest;
@@ -656,11 +588,11 @@
     return {
       game: 'naurang',
       phase: s.phase,
-      level: s.level,
       hand: s.hand,
       lens: s.lens.slice(),
       decks: s.decks,
       cards: s.cards,
+      elf: !!s.elf,
       mixed: !!s.mixed,
       you: seat,
       turn: s.turn,
@@ -698,9 +630,9 @@
   /* ---------- Automatik (Zeitablauf) und Bots ---------- */
   /* Senkt die offene Karte die Zahl der fehlenden Karten (beste Ablage danach, ohne die genommene)? */
   function takeHelps(s, hand, t) {
-    var now = missing(hand, s.lens, s.decks, s.extra);
+    var now = missing(hand, s.lens);
     if (now === 0) return false;
-    var h2 = hand.concat([t]), sc = discardScores(h2, s.lens, s.decks, t, s.extra), best = 99;
+    var h2 = hand.concat([t]), sc = discardScores(h2, s.lens, t), best = 99;
     for (var i = 0; i < sc.length; i++) if (sc[i].m < best) best = sc[i].m;
     return best < now;
   }
@@ -727,7 +659,7 @@
     return h >>> 0;
   }
   function chooseDiscard(s, seat, bot) {
-    var sc = discardScores(s.players[seat].hand, s.lens, s.decks, s.taken, s.extra);
+    var sc = discardScores(s.players[seat].hand, s.lens, s.taken);
     if (!sc.length) return null;
     var i, best = null, bm = 99;
     for (i = 0; i < sc.length; i++) if (sc[i].m < bm) bm = sc[i].m;
@@ -795,7 +727,7 @@
 
   return {
     id: 'naurang',
-    SUITS: SUITS, DECKS: DECKS, DECK_OPTS: DECK_OPTS, LEVELS: LEVELS, LEVEL_IDS: LEVEL_IDS, MAX_PLAYERS: MAX_PLAYERS,
+    SUITS: SUITS, DECKS: DECKS, DECK_OPTS: DECK_OPTS, HAND: HAND, LENS: LENS, MAX_PLAYERS: MAX_PLAYERS,
     rank: rank, suit: suit, face: face, isJoker: isJoker, isRedJoker: isRedJoker, isBlackJoker: isBlackJoker,
     fullDeck: fullDeck, buildDeck: buildDeck, cardsOf: cardsOf,
     decksFor: decksFor, deckFor: deckFor, deckOk: deckOk, maxPlayers: maxPlayers,

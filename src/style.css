@@ -1612,10 +1612,6 @@ html[data-table="ruhig"] .code-err { color: #9B1C1C; }
 .rmain b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rsub { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--mute); }
 .rgame { font-weight: 600; white-space: nowrap; }
-/* Naurang mit Stufe („Naurang · Schwer“): Punkte enger, damit alles in eine Zeile passt */
-.rsub.tight { gap: 7px; }
-.rsub.tight .occ { gap: 2px; }
-.rsub.tight .occ i { width: 6px; height: 6px; }
 html.prison .rgame { font-family: var(--f-head); }
 .occ { display: inline-flex; gap: 3px; align-items: center; }
 .occ i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mute); opacity: .75; }
@@ -1778,16 +1774,6 @@ html[data-table="ruhig"] .btn-count { background: rgba(255, 255, 255, .16); }
 .seg.n3 .seg-hi { width: calc((100% - 8px) / 3); }
 .seg.n5 .seg-hi { width: calc((100% - 16px) / 5); }
 .seg-hi.off { opacity: 0; }
-/* Gesperrte Wahl (Naurang: Stufe oder Decks passen nicht zur Spielerzahl): halb durchsichtig, kleines Schloss, kein Goldring */
-.seg button.locked { opacity: .45; }
-.seg button.locked[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--line); background: rgba(255, 255, 255, .09); }
-.seg button.locked { position: relative; }
-/* Reihe über die volle Breite, Beschriftung darüber (Naurang „Stufe“): jedes Drittel ≈ 105 pt, „Sehr schwer“ samt Schloss passt in 13 px */
-.set-row.stack { flex-direction: column; align-items: stretch; gap: 6px; }
-.set-row.stack > span { width: auto; }
-/* Schloss vor dem Wort, in der Zeile (nicht über dem Text) */
-.seg-lock { display: inline-flex; vertical-align: -1px; margin-right: 4px; }
-.seg-lock svg { width: 12px; height: 12px; }
 /* zweizeilige Beschriftung */
 .set-row > span small { display: block; font-size: 11px; font-weight: 600; line-height: 1.15; opacity: .85; }
 .set-note.warn { color: var(--bad); font-weight: 600; }
