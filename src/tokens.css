@@ -1,0 +1,46 @@
+/* ====================================================================
+   Design-Tokens der Marke (Präfix --ds-). Eine Quelle für Farben, Schrift, Ecken, Schatten, Abstände und Tempo.
+   Die Bedienoberfläche (Start, Verbinden, Lobby, Sheets, Dialoge, Ergebnis) sieht überall gleich aus;
+   die Tisch-Designs färben nur noch den Spieltisch. Wer neue Flächen baut, nimmt diese Variablen.
+   ==================================================================== */
+:root {
+  /* Flächen: fast schwarz, in drei Stufen heller. Keine durchscheinenden Flächen – alles steht fest. */
+  --ds-bg: #09090c;
+  --ds-s0: #0e0e13;          /* vertieft: Eingaben, Schalterbahnen */
+  --ds-s1: #15151b;          /* Karten, Sheets */
+  --ds-s2: #1e1e27;          /* Knöpfe zweiter Ordnung, Zeilen */
+  --ds-s3: #2b2b37;          /* erhaben, Hover */
+  --ds-line: rgba(255, 255, 255, .08);
+  --ds-line-2: rgba(255, 255, 255, .16);
+  /* Schrift */
+  --ds-ink: #f7f5f0;
+  --ds-ink-2: #aaa8b4;
+  --ds-ink-3: #72707e;
+  --ds-on-light: #111116;    /* Schrift auf hellen (gewählten) Flächen */
+  /* Akzent: „Glut“. Jedes Spiel hat seine eigene Glut; die Lobby nimmt die Farbe des gewählten Spiels an. */
+  --ds-karma: 255, 98, 41;   /* Orange */
+  --ds-durak: 255, 61, 110;  /* Karmin */
+  --ds-naurang: 32, 211, 194;/* Türkis */
+  --ds-acc-rgb: var(--ds-karma);
+  --ds-acc: rgb(var(--ds-acc-rgb));
+  --ds-on-acc: #140802;
+  /* Bedeutung */
+  --ds-ok: #35d49a;
+  --ds-bad: #ff4d5e;
+  --ds-warn: #ffb347;
+  /* Ecken */
+  --ds-r-s: 10px; --ds-r-m: 16px; --ds-r-l: 22px; --ds-r-xl: 30px; --ds-r-pill: 999px;
+  /* Schatten: 1 = liegt auf, 2 = schwebt, 3 = Fenster */
+  --ds-sh-1: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 2px 8px rgba(0, 0, 0, .35);
+  --ds-sh-2: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 12px 32px rgba(0, 0, 0, .5);
+  --ds-sh-3: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 30px 80px rgba(0, 0, 0, .7);
+  /* Schrift-Familien: Display für Wörter, Zahlen und Knöpfe; Fließtext in der System-Schrift */
+  --ds-f-display: "Karma Display", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ds-f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Abstände (4er-Raster) */
+  --ds-sp-1: 4px; --ds-sp-2: 8px; --ds-sp-3: 12px; --ds-sp-4: 16px; --ds-sp-5: 24px; --ds-sp-6: 32px; --ds-sp-7: 48px;
+  /* Tempo und Kurven für Übergänge */
+  --ds-t-fast: .12s; --ds-t-mid: .24s; --ds-t-slow: .44s;
+  --ds-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ds-ease-spring: cubic-bezier(.3, 1.4, .5, 1);
+}
