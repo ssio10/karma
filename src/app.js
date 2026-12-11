@@ -1841,6 +1841,11 @@
     blk.appendChild(el('p', 'set-note start-note'));
     box.appendChild(blk);
     box.appendChild(segRow('Plätze', 'data-mix', [[1, 'Mischen'], [0, 'Fest']]));
+    /* Durak „Mitangreifen“: Sofort = alle dürfen gleich dazulegen; Warten = erst wenn der Verteidiger geantwortet hat */
+    if (durak) {
+      box.appendChild(segRow('Mitlegen', 'data-join', [[1, 'Sofort'], [0, 'Warten']]));
+      box.appendChild(el('p', 'set-note join-note'));
+    }
     box.appendChild(segRow('Zugzeit', 'data-turn', G.turns.map(function (t) { return [t, t + ' s']; })));
   }
   /* Einstellungen des Spiels (Lobby und Menü). Gebaut wird nur, wenn sich das Gerüst ändert (Spiel, Host/Gast,
@@ -1864,7 +1869,7 @@
       if (host) buildHostOpts(box, G, r.game);
       else {
         var f = el('div', 'facts');
-        for (var j = 0; j < 5; j++) f.appendChild(el('span', 'fact'));
+        for (var j = 0; j < 6; j++) f.appendChild(el('span', 'fact'));
         box.appendChild(f);
       }
     }
@@ -1875,6 +1880,7 @@
       setText(fs[2], startFact(s, r));
       setText(fs[3], afg ? '' : r.mix ? 'Plätze mischen' : 'Feste Plätze');
       setText(fs[4], r.turn > 0 ? r.turn + ' s pro Zug' : 'Ohne Zeitlimit');
+      setText(fs[5], durak ? (r.joinIn ? 'Sofort mitangreifen' : 'Mitangreifen nach Antwort') : '');
       return;
     }
     if (G.levels) {
@@ -1915,6 +1921,11 @@
     setText(ne, note);
     ne.hidden = !note;
     pressIn(box, 'data-mix', r.mix ? 1 : 0);
+    if (durak) {
+      pressIn(box, 'data-join', r.joinIn ? 1 : 0);
+      setNote(box, 'join-note', (r.joinIn ? 'Alle dürfen sofort dazulegen, ohne auf den Verteidiger zu warten.'
+        : 'Die anderen legen erst dazu, wenn der Verteidiger geantwortet hat.') + (running ? ' Gilt ab der nächsten Runde.' : ''));
+    }
     var tr = box.querySelector('[data-turn]');
     if (tr) tr.parentNode.parentNode.hidden = !(r.turn > 0);
     pressIn(box, 'data-turn', r.turn);
@@ -1945,6 +1956,7 @@
     else if (b.hasAttribute('data-decks')) { var d = b.getAttribute('data-decks'); op.decks = d === 'auto' ? 'auto' : parseFloat(d); }
     else if (b.hasAttribute('data-turn')) op.turn = parseInt(b.getAttribute('data-turn'), 10);
     else if (b.hasAttribute('data-mix')) op.mix = b.getAttribute('data-mix') === '1';
+    else if (b.hasAttribute('data-join')) op.joinIn = b.getAttribute('data-join') === '1';
     else if (b.hasAttribute('data-start-seat')) { op.start = 'set'; op.startSeat = parseInt(b.getAttribute('data-start-seat'), 10); shut = true; }
     else if (b.hasAttribute('data-start')) {
       op.start = b.getAttribute('data-start');

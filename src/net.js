@@ -211,6 +211,7 @@
       level: levelOf(r.level),
       max: typeof mx === 'number' && mx % 1 === 0 && mx >= 2 && mx <= G.max ? mx : G.max,
       mix: r.mix !== false,
+      joinIn: r.joinIn === true,
       turn: typeof r.turn === 'number' && r.turn >= 0 && r.turn <= 600 ? r.turn : G.turn,
       lastDurak: seatOr(r.lastDurak, G.max),
       lastWin: seatOr(r.lastWin, G.max),
@@ -559,6 +560,7 @@
         level: levelNow(),
         max: maxNow(),
         mix: mixOn(),
+        joinIn: game === 'durak' && !!o.joinIn,   // Durak „Mitangreifen“: alle dürfen sofort nachlegen
         turn: Math.round(turnMs() / 1000),
         lastDurak: G.loser ? seatOfPid(H.players, H.durakPid) : -1,   // wer zuletzt verloren hat (Mütze, Drachen bis zum nächsten)
         lastWin: G.winMark ? seatOfPid(H.players, H.winPid) : -1,     // Naurang: Rosette des letzten Siegers
@@ -723,6 +725,12 @@
       if (!g || g.phase !== 'play') return [];
       var s = typeof E.clockSeats === 'function' ? E.clockSeats(g) : [g.turn];
       return Array.isArray(s) ? s.filter(function (x) { return typeof x === 'number' && x >= 0 && x < g.players.length; }) : [];
+    }
+    /* Sitze, deren Bot jetzt ziehen könnte: die auf der Uhr; Durak mit „Mitangreifen“ auch alle, die sofort nachlegen dürfen. */
+    function botSeats(g) {
+      if (!g || g.phase !== 'play' || typeof E.botSeats !== 'function') return waitSeats(g);
+      var s = E.botSeats(g);
+      return Array.isArray(s) ? s.filter(function (x) { return typeof x === 'number' && x >= 0 && x < g.players.length; }) : waitSeats(g);
     }
     function sendState(i) {
       var p = H.players[i];
@@ -943,11 +951,11 @@
       }
       // Ein Bot-Zug nach dem anderen: der erste Bot unter den Sitzen, auf die gewartet wird; nach seinem Zug
       // (bump) geht es von vorn los – so kommen bei Durak nacheinander alle Bots dran, die noch etwas tun müssen.
-      if (g.phase === 'play' && !botTimer && waitSeats(g).some(isAuto)) {
+      if (g.phase === 'play' && !botTimer && botSeats(g).some(isAuto)) {
         botTimer = setTimeout(function () {
           botTimer = null;
           if (!H || !H.game || H.game.phase !== 'play') return;
-          var seats = waitSeats(H.game);
+          var seats = botSeats(H.game);
           for (var k = 0; k < seats.length; k++) {
             if (!isAuto(seats[k])) continue;
             var act = E.botAction(H.game, seats[k]);
@@ -979,7 +987,7 @@
       var mixed = mixSeats();
       var game = gameId(), G = GAMES[game], ps = H.players, st = resolveStart(ps), opts;
       if (game === 'durak') {
-        opts = { deck: decksNow(ps.length), startBy: st.by };   // ohne startSeat entscheidet der Regelkern (Trumpf bzw. Los)
+        opts = { deck: decksNow(ps.length), startBy: st.by, joinIn: !!(H.opts && H.opts.joinIn) };   // ohne startSeat entscheidet der Regelkern (Trumpf bzw. Los)
       } else {
         opts = { decks: decksNow(ps.length) };
         if (G.levels) opts.level = levelNow();
@@ -1138,6 +1146,7 @@
      *                                              beim Spielwechsel, ohne Wahl gilt die Vorgabe des Spiels.
      *  {op:'opts', decks, mix, turn}               Spiel-Einstellungen (jederzeit; fehlt ein Wert, bleibt er): decks (Durak 'auto'|36|52,
      *                                              sonst 'auto'|1|1.5|2) und mix (Plätze mischen) gelten ab der nächsten Runde, turn
+     *                                              joinIn (nur Durak, „Mitangreifen“: alle dürfen sofort nachlegen) ebenso; turn
      *                                              (GAMES[game].turns: 20|30|50 s je Zug) ab dem nächsten Zug
      *  {op:'opts', level}                          Naurang-Stufe 'normal'|'schwer'|'sehr' – nur in der Lobby; abgelehnt, wenn schon mehr
      *                                              Spieler im Raum sind, als die Stufe erlaubt (7/6/5). Die Grenze gilt dann für Beitritt,
@@ -1210,7 +1219,7 @@
           break;
         case 'opts':
           var o = H.opts || {}, cur = gameId(), np = H.players.length;
-          var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, turn: o.turn,
+          var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, joinIn: !!o.joinIn, turn: o.turn,
             start: startOpt(), startPid: o.startPid || null, level: levelOf(o.level) };
           var switched = op.game != null && op.game !== cur;
           if (switched) {
@@ -1229,6 +1238,7 @@
           var G = GAMES[no.game];
           if (op.decks != null) { if (G.decks.indexOf(op.decks) < 0) return false; no.decks = op.decks; }
           if (op.mix != null) no.mix = !!op.mix;
+          if (op.joinIn != null) no.joinIn = !!op.joinIn;
           if (op.turn != null) { if (G.turns.indexOf(op.turn) < 0) return false; no.turn = op.turn; }
           if (op.level != null) {
             /* Stufe (nur Naurang, nur in der Lobby): nicht, wenn schon mehr Spieler da sind, als sie erlaubt */

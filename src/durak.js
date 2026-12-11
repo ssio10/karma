@@ -13,6 +13,9 @@
  *  - Angriff: Der Hauptangreifer eröffnet mit einer Karte oder mehreren Karten gleichen Werts.
  *  - Nachlegen: ALLE aktiven Spieler außer dem Verteidiger dürfen jederzeit im Durchgang Karten legen, deren
  *    Wert schon auf dem Tisch liegt (Angriffs- oder Verteidigungskarte). Wer zuerst kommt, legt zuerst.
+ *    Host-Option joinIn („Mitangreifen“): AUS (Vorgabe) – solange der Verteidiger noch offene Karten vor sich hat
+ *    und nicht aufnimmt, darf nur der Hauptangreifer nachlegen; die anderen warten, bis er geantwortet hat.
+ *    AN – alle dürfen sofort mit angreifen, auch bevor der Verteidiger geantwortet hat (auch die Bots tun das).
  *  - Grenzen: höchstens 6 Angriffskarten pro Durchgang, im allerersten Durchgang höchstens 5. Unbeantwortete
  *    Angriffskarten dürfen nie mehr sein als der Verteidiger gerade auf der Hand hat.
  *  - Schlagen: höhere Karte derselben Farbe oder (gegen Nicht-Trumpf) irgendein Trumpf; Trumpf nur mit
@@ -141,7 +144,7 @@
     return a;
   }
 
-  /* players: [{name, bot}] (2–8). opts: {rng, deck ('auto' | 36 | 52), startSeat, startBy, mixed} */
+  /* players: [{name, bot}] (2–8). opts: {rng, deck ('auto' | 36 | 52), startSeat, startBy, mixed, joinIn} */
   function createGame(players, opts) {
     opts = opts || {};
     var n = players.length;
@@ -175,6 +178,7 @@
       deck: size,           // 36 oder 52
       decks: size,          // dasselbe, Name wie bei KARMA (net.js)
       mixed: !!opts.mixed,
+      joinIn: !!opts.joinIn, // „Mitangreifen“: alle dürfen sofort nachlegen, ohne auf den Verteidiger zu warten
       holdStart: false,     // keine Tauschphase
       phase: 'play',        // 'play' → 'over'
       turn: att,            // Sitz, auf den die Uhr vor allem wartet (Hervorhebung); -1 wenn vorbei
@@ -247,6 +251,12 @@
     if (need > cap(s) || s.players[to].hand.length < need) return null;
     return { rank: r, to: to };
   }
+  /* Darf `seat` jetzt nachlegen (vom Zeitpunkt her)? Ohne joinIn warten alle außer dem Hauptangreifer, bis der
+   * Verteidiger geantwortet hat (alles geschlagen oder er nimmt). */
+  function throwOpen(s, seat) {
+    if (seat === s.defender || !s.table.length) return false;
+    return !!s.joinIn || seat === s.attacker || !!s.taking || !unbeaten(s);
+  }
   /* Angreifer, auf deren „fertig“ gewartet wird (ab dem Hauptangreifer in Sitzreihenfolge). */
   function waitingAttackers(s) {
     var n = s.players.length, res = [];
@@ -315,6 +325,7 @@
     if (a.t === 'throw') {
       if (!s.table.length) return fail('Noch kein Angriff');
       if (isDef) return fail('Der Verteidiger legt nicht nach');
+      if (!throwOpen(s, seat)) return fail('Erst antwortet der Verteidiger');
       if ((err = checkCards(p.hand, a.cards))) return fail(err);
       var tr = tableRanks(s);
       for (var j = 0; j < a.cards.length; j++) if (!tr[rank(a.cards[j])]) return fail('Wert liegt nicht auf dem Tisch');
@@ -504,7 +515,7 @@
       o.canAttack = o.maxAttack > 0 && p.hand.length > 0;
       if (o.canAttack) p.hand.forEach(function (c) { play[c] = true; });
     }
-    if (seat !== s.defender && s.table.length && room(s) > 0) {
+    if (throwOpen(s, seat) && room(s) > 0) {
       var tr = tableRanks(s);
       o.throwable = p.hand.filter(function (c) { return tr[rank(c)]; });
       o.canThrow = o.throwable.length > 0;
@@ -557,6 +568,7 @@
       deck: s.deck,
       decks: s.decks,
       mixed: !!s.mixed,
+      joinIn: !!s.joinIn,
       you: seat,
       turn: s.turn,
       clock: cl,
@@ -688,7 +700,9 @@
       return { t: 'beat', card: plan[0].card, on: plan[0].on };
     }
 
-    if (!inClock) return null;
+    /* Mitangreifen: auch wer nicht auf der Uhr steht, legt sofort dazu, solange der Verteidiger noch antwortet */
+    var early = !inClock && !!s.joinIn && s.table.length > 0 && unbeaten(s) > 0 && !s.taking;
+    if (!inClock && !early) return null;
     if (o.canThrow) {
       var cand = o.throwable.filter(function (x) {
         if (suit(x) !== s.trump) return rank(x) <= 11 || stockEmpty;
@@ -697,6 +711,19 @@
       if (cand.length) return { t: 'throw', cards: [lowest(s, cand)] };
     }
     return o.canDone ? { t: 'done' } : null;
+  }
+  /* Sitze, deren Bot jetzt etwas tun könnte (für net.js): die Sitze auf der Uhr und – mit joinIn – alle, die sofort
+   * mit angreifen dürfen. Nach einem Angriff, Schlagen oder Schieben kommen die Mitangreifer zuerst, nach einem
+   * Nachlegen der Verteidiger: so wechseln sich Bots ab, statt dass einer alles auf einmal erledigt. */
+  function botSeats(s) {
+    var cl = clockSeats(s);
+    if (!s.joinIn || s.phase !== 'play' || !s.table.length || !unbeaten(s) || s.taking || stalled(s)) return cl;
+    var extra = [], n = s.players.length;
+    for (var i = 0; i < n; i++) {
+      var c = (s.attacker + i) % n;
+      if (c !== s.defender && !isOut(s, c) && cl.indexOf(c) < 0) extra.push(c);
+    }
+    return s.ev && s.ev.t === 'throw' ? cl.concat(extra) : extra.concat(cl);
   }
 
   /* Zug bei Zeitablauf: Verteidiger nimmt, Angreifer sind fertig, der Eröffner legt seine niedrigste Karte
@@ -722,7 +749,7 @@
     rank: rank, suit: suit, isJoker: isJoker, isRedJoker: isRedJoker, isBlackJoker: isBlackJoker,
     fullDeck: fullDeck, deckFor: deckFor, decksFor: decksFor, maxPlayers: maxPlayers,
     createGame: createGame, applyAction: applyAction, viewFor: viewFor, options: options,
-    legalActions: legalActions, clockSeats: clockSeats, botAction: botAction, autoAction: autoAction,
+    legalActions: legalActions, clockSeats: clockSeats, botSeats: botSeats, botAction: botAction, autoAction: autoAction,
     startPlay: startPlay, beats: beats, cap: cap, room: room, unbeaten: unbeaten, nextActive: nextActive,
     transferInfo: transferInfo, isOut: isOut
   };
