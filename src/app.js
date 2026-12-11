@@ -2273,8 +2273,12 @@
   /* Querformat am Telefon: breit und flach. Dort sitzen die Gegner in einer Reihe oben; erst ab 7 Gegnern rücken welche an die Seiten. */
   var WIDE_Q = '(orientation: landscape) and (max-height: 520px) and (min-width: 520px)';
   function isWide() { return !!(window.matchMedia && window.matchMedia(WIDE_Q).matches); }
+  /* Mac/Desktop: großes Fenster. Dort ist der Tisch eine Bühne in der Mitte und alles ist größer (layout.css). */
+  var DESK_Q = '(min-width: 900px) and (min-height: 600px)';
+  function isDesk() { return !!(window.matchMedia && window.matchMedia(DESK_Q).matches); }
   function sideCount(k) {
     if (isWide()) return k <= 6 ? 0 : k <= 9 ? 1 : 2;
+    if (isDesk()) return k < 3 ? 0 : k <= 8 ? 1 : 2;   // breite Bühne: möglichst viele oben, an den Seiten höchstens zwei
     return k < 3 ? 0 : k <= 5 ? 1 : k <= 7 ? 2 : 3;
   }
   function renderOpps(d) {
@@ -4593,7 +4597,7 @@
     cardFace: cardFace, cardBack: cardBack, J: J, Snd: Snd, Hap: Hap, toast: toast, avatarHue: avatarHue,
     tallyNode: tallyNode, winsOf: winsOf, startPress: startPress, liftCard: liftCard, pressLift: pressLift,
     session: function () { return session; }, snapCount: function () { return snapCount; },
-    help: function () { return help; }, glow: function () { return glow; }, isWide: isWide,
+    help: function () { return help; }, glow: function () { return glow; }, isWide: isWide, isDesk: isDesk,
     askRematch: askRematch, askAuto: askAuto,
     lsGet: function (k) { return sGet(LS, k); }, lsSet: function (k, v) { sSet(LS, k, v); },
     emoSuggest: function (ks, seat, delay) { emoSuggest(ks, seat, delay); },
