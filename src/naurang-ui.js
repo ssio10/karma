@@ -19,7 +19,6 @@ var NaurangTisch = function (K) {
   var SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var SUIT_ORDER = { S: 0, H: 1, C: 2, D: 3 };          // abwechselnd schwarz/rot wie Durak
   var RANK_TXT = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
-  var LEVEL_NAME = { normal: 'Normal', schwer: 'Schwer', sehr: 'Sehr schwer' };
   /* Anheben in der Hand: gewählt (−21 %, ×1,06), frisch gezogen (−8 %) */
   var LIFT = { sel: [-.21, 1.06], drawn: [-.08, 1], ok: [0, 1] };
   var LIFT_SCROLL = { sel: [-.15, 1.04], drawn: [-.06, 1], ok: [0, 1] };
@@ -62,15 +61,12 @@ var NaurangTisch = function (K) {
   function sortRS(ids) {
     return ids.slice().sort(function (x, y) { return SUIT_ORDER[suit(x)] - SUIT_ORDER[suit(y)] || rank(x) - rank(y) || (x < y ? -1 : 1); });
   }
-  /* 1½ Decks: Herz und Pik gibt es doppelt (fest, wie createGame sie bildet) – für die eigene Planung (DESIGN.md 12.2) */
-  var EXTRA15 = (function () { var a = []; ['H', 'S'].forEach(function (s) { for (var r = 2; r <= 14; r++) a.push(s + r); }); return a.sort(); })();
-  function extraOf(v) { return v.decks === 1.5 ? EXTRA15 : null; }
   var planKey = '', planVal = null;
   function planFor(v, hand) {
-    var k = hand.slice().sort().join(',') + '|' + v.lens.join('') + '|' + v.decks;
+    var k = hand.slice().sort().join(',') + '|' + v.lens.join('');
     if (k === planKey) return planVal;
     planKey = k;
-    try { planVal = NE.planOf(hand, v.lens, v.decks, extraOf(v)); } catch (e) { planVal = { missing: 99, rows: [], rest: hand.slice() }; }
+    try { planVal = NE.planOf(hand, v.lens); } catch (e) { planVal = { missing: 99, rows: [], rest: hand.slice() }; }
     return planVal;
   }
   function myHand(v) { var p = v.players[v.you]; return p && p.hand ? p.hand : []; }
@@ -114,7 +110,7 @@ var NaurangTisch = function (K) {
     ms.style.top = mid ? Math.round(G.stock.y + G.stock.h + 12 - G.mine.y) + 'px' : '';
   }
 
-  /* Kartenbreite der Hand: fest für die ganze Runde (N = Handkarten der Stufe + 1, DESIGN.md 12.3) */
+  /* Kartenbreite der Hand: fest für die ganze Runde (N = Handkarten + 1, DESIGN.md 12.3) */
   var cwKey = '', cwNow = 64;
   function sizeHand(v) {
     var N = (v && v.hand ? v.hand : 12) + 1, W = window.innerWidth, H = window.innerHeight, wide = K.isWide();
@@ -868,6 +864,9 @@ var NaurangTisch = function (K) {
       return '';
     }
     if (need === 'discard') {
+      /* elfte Karte: mein erster Zug der Runde ist gleich das Ablegen – das Ziel steht trotzdem zuerst da */
+      if (!learned('goal') && !d.last[d.me]) { goalSoon(); return 'Sammle Reihen: ' + d.v.lens.join(' · '); }
+      if (!d.last[d.me] && d.v.elf && myTurns <= 1) return 'Eine Karte zu viel: leg eine ab';
       if (!learned('flick') && !learned('disc') && myTurns <= 4) return 'Karte nach oben schnippen';
       /* wer immer wirft, erfährt einmal, dass ein Tipp auch reicht (12.9) */
       if (!learned('disc') && seen('flk') >= 2 && seen('ortap') < 1) { count('ortap'); return 'Oder einfach antippen'; }
@@ -1639,24 +1638,27 @@ var NaurangTisch = function (K) {
     var mineAll = myHand(v).slice();
     ov = { S: S, held: true, deal: true, down: true };
     render();
-    var from = stockRect(), k = 0, flights = [], mine = ov, step = Math.min(55, 1000 / (packs * n));
+    /* Päckchen reihum; mit elfter Karte bekommt der Startspieler zum Schluss eine einzelne Karte dazu */
+    var jobs = [];
     for (var r = 0; r < packs; r++) {
-      for (var j = 0; j < n; j++) {
-        (function (seat, k, r) {
-          var cnt = Math.min(3, H - r * 3);
-          if (cnt <= 0) return;
+      for (var j = 0; j < n; j++) if (H - r * 3 > 0) jobs.push({ seat: j, off: r * 3, cnt: Math.min(3, H - r * 3) });
+    }
+    if (v.elf && v.players[v.startSeat] && v.players[v.startSeat].n > H) jobs.push({ seat: v.startSeat, off: H, cnt: 1 });
+    var from = stockRect(), flights = [], mine = ov, step = Math.min(55, 1000 / jobs.length);
+    jobs.forEach(function (job, k) {
+        (function (seat, k, off, cnt) {
           flights.push(new Promise(function (res) {
             J.later(k * step, function () {
               if (ov !== mine) return res();
               S.stock -= cnt;
               $('nrStockN').textContent = String(Math.max(0, S.stock));
               if (k % 2 === 0) Snd.play('deal', 0, { gain: 0.5 });
-              var ids = seat === me ? mineAll.slice(r * 3, r * 3 + cnt) : null;
+              var ids = seat === me ? mineAll.slice(off, off + cnt) : null;
               if (ids) { S.hand = S.hand.concat(ids); ids.forEach(function (c) { incoming[c] = 1; }); renderHand(disp()); }
               var to = ids ? (handSlotRect(ids[0]) || handCenter()) : seatBox(seat, from.w * 0.35);
               var w = J.card(back('stk'), from.w, null, $('fx'));
               J.fly(w, from, to, {
-                dur: 240, arc: ids ? 26 : 16, land: ids ? 0.5 : 0, still: k < packs * n - 1, spin: 0, o: ids ? null : 0,
+                dur: 240, arc: ids ? 26 : 16, land: ids ? 0.5 : 0, still: k < jobs.length - 1, spin: 0, o: ids ? null : 0,
                 onLand: function () {
                   if (ids) ids.forEach(reveal);
                   else { S.n[seat] += cnt; var c = chips[seat]; if (c) { c._n.textContent = String(S.n[seat]); rollChip(seat); } }
@@ -1664,9 +1666,8 @@ var NaurangTisch = function (K) {
               }).then(res, res);
             });
           }));
-        })(j, k++, r);
-      }
-    }
+        })(job.seat, k, job.off, job.cnt);
+    });
     return Promise.all(flights).then(function () {
       if (ov !== mine) return null;
       S.n = v.players.map(function (p) { return p.n; });
@@ -2672,7 +2673,7 @@ var NaurangTisch = function (K) {
     Hap.fire('tick');
     var g = $('nrGoal'), r = rectOf(g);
     J.kick(J.body(g), { s: 2 }, 'lift');
-    bubble(r.x + r.w / 2, r.y + r.h + 22, (LEVEL_NAME[v.level] || 'Normal') + ' · ' + v.hand + ' Karten · Reihen ' + v.lens.join(' + '), 1400);
+    bubble(r.x + r.w / 2, r.y + r.h + 22, v.hand + ' Karten · Reihen ' + v.lens.join(' + '), 1400);
   }
 
   /* ---------- Ereignisse der Bedienung ---------- */

@@ -1,0 +1,71 @@
+/* fx-atmo – Atmosphäre: Farbwirbel, Lichtkegel, Staub, Vignette (hinten, direkt über dem Tischbild) und
+   Korn, Zeilen, Blitz, Farbsaum (vorn, hauchdünn). Ohne html.fx-1 / html.fx-2 ist nichts davon zu sehen. */
+.fxa-back, .fxa-top { display: none; }
+html.fx-1 .fxa-back, html.fx-2 .fxa-back, html.fx-1 .fxa-top, html.fx-2 .fxa-top { display: block; position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
+html.fx-1 .fxa-top, html.fx-2 .fxa-top { z-index: 56; }
+html:not(.fx-0) .fxa-back > *, html:not(.fx-0) .fxa-top > * { position: absolute; pointer-events: none; }
+
+/* ---------- Farbwirbel ---------- */
+/* Start, Verbinden, Lobby: kräftig. Das abgedunkelte Tischbild scheint noch etwas durch. */
+html:not(.fx-0) .fxa-gl { top: 0; left: 0; width: 100%; height: 100%; display: none; opacity: .8; transition: opacity .9s ease; }
+html:not(.fx-0) .fxa-hasgl .fxa-gl { display: block; }
+/* Am Spieltisch: nur ein lebendiger Lichtschein auf dem Tischbild – der Tisch bleibt der Tisch */
+html:not(.fx-0) .fxa-play .fxa-gl { opacity: .5; mix-blend-mode: soft-light; }
+html:not(.fx-0) .fxa-play.fxa-light .fxa-gl { opacity: .34; mix-blend-mode: multiply; }
+
+/* Rückfall ohne WebGL: drei weiche Farbflecken, die langsam kreisen */
+html:not(.fx-0) .fxa-nogl { top: -30%; left: -30%; width: 160%; height: 160%; opacity: .7; transition: opacity .9s ease;
+  background: radial-gradient(42% 38% at 30% 34%, rgba(var(--acc), .5), rgba(var(--acc), 0) 70%), radial-gradient(46% 42% at 72% 62%, rgba(var(--acc), .28), rgba(var(--acc), 0) 72%), radial-gradient(60% 60% at 50% 50%, rgba(var(--dk), .5), rgba(var(--dk), 0) 75%);
+  animation: fxa-swirl 52s linear infinite; }
+html:not(.fx-0) .fxa-hasgl .fxa-nogl { display: none; }
+html:not(.fx-0) .fxa-play .fxa-nogl { opacity: .22; }
+@keyframes fxa-swirl { 0% { rotate: 0deg; scale: 1; } 50% { rotate: 180deg; scale: 1.12; } 100% { rotate: 360deg; scale: 1; } }
+
+/* ---------- Lichtkegel für den Spieler am Zug ---------- */
+html:not(.fx-0) .fxa-spot { top: 0; left: 0; width: 76vmin; height: 76vmin; margin: -38vmin 0 0 -38vmin; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 246, 222, .5) 0%, rgba(var(--acc), .2) 34%, rgba(var(--acc), 0) 68%);
+  mix-blend-mode: soft-light; transition: translate .95s cubic-bezier(.3, .8, .25, 1), opacity .7s ease, scale .95s ease; }
+html:not(.fx-0) .fxa-spot.fxa-on { opacity: 1; animation: fxa-breathe 5.5s ease-in-out infinite; }
+html:not(.fx-0) .fxa-spot.fxa-me { scale: 1.5 .8; }
+html:not(.fx-0) .fxa-light .fxa-spot { background: radial-gradient(circle, rgba(255, 255, 255, .85) 0%, rgba(255, 250, 235, .3) 36%, rgba(255, 250, 235, 0) 68%); }
+@keyframes fxa-breathe { 50% { opacity: .72; } }
+
+/* ---------- Staub im Licht ---------- */
+html:not(.fx-0) .fxa-dust { top: -30px; left: -30px; right: -30px; bottom: -30px; transition: translate .8s cubic-bezier(.2, .7, .3, 1); }
+html:not(.fx-0) .fxa-dust i { position: absolute; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 250, 235, .95) 0%, rgba(var(--acc), .6) 42%, rgba(var(--acc), 0) 72%);
+  animation: fxa-drift 22s linear infinite; }
+html:not(.fx-0) .fxa-d2 i { filter: blur(1.2px); }
+html:not(.fx-0) .fxa-light .fxa-dust i { mix-blend-mode: normal; background: radial-gradient(circle, rgba(140, 104, 58, .55) 0%, rgba(140, 104, 58, .25) 45%, rgba(140, 104, 58, 0) 72%); }
+@keyframes fxa-drift {
+  0% { translate: 0 0; opacity: 0; scale: .7; }
+  18% { opacity: var(--fxa-o, .5); scale: 1; }
+  50% { opacity: calc(var(--fxa-o, .5) * .55); }
+  82% { opacity: var(--fxa-o, .5); scale: 1; }
+  100% { translate: var(--fxa-dx, 30px) var(--fxa-dy, -80px); opacity: 0; scale: .7; }
+}
+
+/* ---------- Vignette (liegt auf dem Tisch, nicht auf den Karten) ---------- */
+html:not(.fx-0) .fxa-vig { top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse 82% 78% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, .2) 78%, rgba(0, 0, 0, .46) 100%); }
+html:not(.fx-0) .fxa-light .fxa-vig { background: radial-gradient(ellipse 82% 78% at 50% 46%, rgba(96, 72, 40, 0) 55%, rgba(96, 72, 40, .08) 80%, rgba(96, 72, 40, .22) 100%); }
+
+/* ---------- Nachbearbeitung vorn ---------- */
+/* Filmkorn und Bildzeilen: nur Stufe 2, kaum sichtbar */
+.fxa-grain, .fxa-lines { display: none; }
+html.fx-2 .fxa-grain { display: block; top: -96px; left: -96px; right: -96px; bottom: -96px; opacity: .05; background-size: 96px 96px; animation: fxa-grain 1.1s steps(1) infinite; }
+html.fx-2 .fxa-lines { display: block; top: 0; left: 0; right: 0; bottom: 0; opacity: .5; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, .055) 2px, rgba(0, 0, 0, .055) 3px); }
+html.fx-2 .fxa-light .fxa-lines { opacity: .3; }
+@keyframes fxa-grain { 0% { translate: 0 0; } 20% { translate: -37px 22px; } 40% { translate: 18px -41px; } 60% { translate: -52px -13px; } 80% { translate: 29px 47px; } }
+
+/* Blitz und Farbsaum: unsichtbar, bis das Skript sie für einen Augenblick aufblendet */
+html:not(.fx-0) .fxa-flash { top: 0; left: 0; right: 0; bottom: 0; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 50% 46%, rgba(var(--fxa-fc, 255, 220, 150), .95) 0%, rgba(var(--fxa-fc, 255, 220, 150), .45) 55%, rgba(var(--fxa-fc, 255, 220, 150), .15) 100%); }
+html:not(.fx-0) .fxa-light .fxa-flash { mix-blend-mode: normal; }
+html:not(.fx-0) .fxa-fringe { top: 0; left: 0; right: 0; bottom: 0; opacity: 0; mix-blend-mode: screen; }
+html:not(.fx-0) .fxa-fringe::before, html:not(.fx-0) .fxa-fringe::after { content: ""; position: absolute; top: 0; bottom: 0; width: 26%; }
+html:not(.fx-0) .fxa-fringe::before { left: 0; background: linear-gradient(90deg, rgba(255, 40, 70, .6), rgba(255, 40, 70, 0)); }
+html:not(.fx-0) .fxa-fringe::after { right: 0; background: linear-gradient(270deg, rgba(40, 220, 255, .6), rgba(40, 220, 255, 0)); }
+html:not(.fx-0) .fxa-light .fxa-fringe { mix-blend-mode: normal; }
+
+/* Bremse (fx-lite, siehe fx-core.js): Am Spieltisch ruhen Farbwirbel und die Vollbild-Mischschichten, Vignette und Blitz bleiben */
+html.fx-lite .fxa-play .fxa-gl, html.fx-lite .fxa-play .fxa-nogl, html.fx-lite .fxa-play .fxa-spot, html.fx-lite .fxa-play .fxa-dust, html.fx-lite .fxa-grain, html.fx-lite .fxa-lines { display: none !important; }

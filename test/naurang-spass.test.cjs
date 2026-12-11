@@ -51,7 +51,7 @@ function world(t) {
     for (let i = 0; i <= (maxMs || 3000); i++) { if (pred()) return i; t.mock.timers.tick(1); }
     assert.fail('Zeitüberschreitung: ' + (what || pred.toString()));
   };
-  /* Sio (Host, Sitz 0) + Anna (Gast, Sitz 1) + 2 Bots (Sitz 2, 3), Naurang gestartet */
+  /* Sio (Host, Sitz 0) + Anna (Gast, Sitz 1) + 1 Bot (Sitz 2) – Naurang ist für höchstens 3 –, gestartet */
   w.room = () => {
     const host = w.session('Host');
     host.host('Sio');
@@ -60,7 +60,7 @@ function world(t) {
     anna.join(host.snap.code, 'Anna');
     w.until(() => host.snap.lobby.players.length === 2, 1000, 'Anna ist da');
     assert.equal(host.lobby({ op: 'addBot' }), true);
-    assert.equal(host.lobby({ op: 'addBot' }), true);
+    assert.equal(host.lobby({ op: 'addBot' }), false, 'Naurang: höchstens 3');
     assert.equal(host.lobby({ op: 'start' }), true);
     w.until(() => anna.snap.stage === 'game' && anna.snap.view && anna.snap.view.game === 'naurang', 1000, 'Anna am Tisch');
     return { host, anna };
@@ -88,12 +88,16 @@ test('Naurang-Bots: Umgedreht – ein Bot (nicht der Zieher) seufzt mit der Schi
   const w = world(t);
   const { host, anna } = w.room();
   N.emoRandom = () => 0;
+  // der Bot selbst dreht um: er seufzt nicht über sich
   w.event(host, { t: 'draw', seat: 2, flip: true, stock: 20 });
   w.tick(2500);
-  assert.deepEqual(got(anna), [[3, 4, -1]], 'Bot 3 (nicht Bot 2, der zog) – Schildkröte ohne Ziel');
-  assert.deepEqual(got(host), [[3, 4, -1]]);
+  assert.deepEqual(got(anna), [], 'der Zieher seufzt nicht');
+  w.event(host, { t: 'draw', seat: 1, flip: true, stock: 20 });
+  w.tick(2500);
+  assert.deepEqual(got(anna), [[2, 4, -1]], 'Bot 2 (Anna zog) – Schildkröte ohne Ziel');
+  assert.deepEqual(got(host), [[2, 4, -1]]);
   // ohne Umdrehen: nichts
-  w.event(host, { t: 'draw', seat: 2, stock: 19 });
+  w.event(host, { t: 'draw', seat: 1, stock: 19 });
   w.tick(2500);
   assert.equal(anna.emos.length, 1);
   // Zufall sagt nein
@@ -113,16 +117,16 @@ test('Naurang-Bots: Hand komplett – Schreck auf den Menschen, der fertig ist; 
   assert.deepEqual(got(host), [[2, 3, 1]], 'ein Bot erschrickt über Anna');
   assert.deepEqual(got(anna), [[2, 3, 1]], 'auch Anna sieht es');
   // ein Bot ist fertig: keine Reaktion (er drückt gleich „Fertig“)
-  w.event(host, { t: 'discard', seat: 3, card: 'H6', next: 0, complete: true }, { step: 'finish', turn: 3 });
+  w.event(host, { t: 'discard', seat: 2, card: 'H6', next: 0, complete: true }, { step: 'finish', turn: 2 });
   w.tick(2500);
   assert.equal(host.emos.length, 1);
   // ablegen ohne komplett: nichts
-  w.event(host, { t: 'discard', seat: 1, card: 'H7', next: 2 }, { step: 'draw', turn: 2 });
+  w.event(host, { t: 'discard', seat: 2, card: 'H7', next: 0 }, { step: 'draw', turn: 0 });
   w.tick(2500);
   assert.equal(host.emos.length, 1);
-  // Genommen: vor Sio (Sitz 0) sitzt Bot 3 – Sio nimmt die Karte, die Bot 3 abgelegt hat
+  // Genommen: vor Sio (Sitz 0) sitzt Bot 2 – Sio nimmt die Karte, die Bot 2 abgelegt hat
   w.event(host, { t: 'take', seat: 0, card: 'H7' }, { step: 'discard', turn: 0 });
   w.tick(2500);
-  assert.deepEqual(got(anna).slice(1), [[3, 3, 0]], 'Bot 3 erschrickt, weil Sio seine Karte nahm');
+  assert.deepEqual(got(anna).slice(1), [[2, 3, 0]], 'Bot 2 erschrickt, weil Sio seine Karte nahm');
   anna.leave(); host.leave();
 });

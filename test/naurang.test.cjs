@@ -1,11 +1,10 @@
 'use strict';
-/* Naurang – unabhängige Prüfung des Regelkerns (src/naurang.js) gegen die Regeln in
- * NAURANG.md (Regelentwurf, nicht im Repo) (Abschnitte 1–4) plus die im Kopf von naurang.js festgehaltenen
- * Auslegungen:
- *  - Nach 'take' ist das BILD der genommenen Karte gesperrt (auch ein zweites Exemplar auf der Hand).
+/* Naurang – unabhängige Prüfung des Regelkerns (src/naurang.js) gegen die Regeln im Kopf von naurang.js:
+ *  - Immer ein Deck (52 Karten), 2 oder 3 Spieler, jeder 10 Karten, Ziel 4 + 3 + 3 (keine Karte bleibt übrig).
+ *  - Elfte Karte (opts.elf, Vorgabe an): der Startspieler bekommt 11 Karten und legt zuerst ab; aus: alle 10 Karten,
+ *    der Startspieler zieht zuerst.
+ *  - Nach 'take' ist die genommene Karte gesperrt.
  *  - Ohne Stapel und ohne umdrehbare Karten ist nur 'take' erlaubt.
- *  - Spielhilfe/Automatik/Bots: jedes Bild nur so oft verplanen, wie es im Spiel vorkommt (1 Deck einmal, 2 Decks
- *    zweimal, 1,5 Decks laut tatsächlicher Zusammensetzung s.extra; die Hilfsfunktion ohne extra: zweimal).
  *  - Zeitablauf: {t:'auto'} spielt den ganzen restlichen Zug (ein Zeitablauf = ein Zug), ev = letzter Schritt mit
  *    den früheren in ev.steps. Die Automatik legt streng worstCard ab; nur wenn sich die Partie nachweislich
  *    wiederholt (s.stall), greift das Sicherheitsnetz.
@@ -34,11 +33,7 @@ function mulberry32(a) {
 const people = (n) => Array.from({ length: n }, (_, i) => ({ name: 'P' + i, bot: i % 2 === 1 }));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const sorted = (a) => a.slice().sort();
-const LV = {
-  normal: { hand: 12, lens: [4, 3, 3], max: 7 },
-  schwer: { hand: 13, lens: [4, 3, 3, 3], max: 6 },
-  sehr: { hand: 14, lens: [4, 4, 3, 3], max: 5 }
-};
+const HAND = 10, LENS = [4, 3, 3];
 
 /* ---------- unabhängige Kartenlogik ---------- */
 const RK = (c) => parseInt(c.slice(1), 10);
@@ -79,9 +74,9 @@ function refWin(hand, lens) {
   }
   return go(0, 0);
 }
-/* Fehlende Karten: alle Reihen-Kombinationen der Längen (mit Lücken), jedes Bild höchstens `cap`-mal verplant. */
-function refMissing(hand, lens, cap) {
-  const capOf = (f) => (typeof cap === 'number' ? cap : cap.get(f));
+/* Fehlende Karten: alle Reihen-Kombinationen der Längen (mit Lücken), jedes Bild höchstens einmal verplant. */
+function refMissing(hand, lens) {
+  const capOf = () => 1;
   const cnt = countFaces(hand), use = new Map(), need = lens.slice().sort((a, b) => a - b);
   let best = Infinity;
   // cost = Summe über alle Bilder max(0, verplant − auf der Hand); wächst nur, daher Abbruch bei cost ≥ best
@@ -101,28 +96,20 @@ function refMissing(hand, lens, cap) {
   go(0, 0, 0);
   return best;
 }
-/* Wie oft gibt es jedes Bild? 1,5 Decks mit extra (doppelte Bilder) → Map, sonst Zahl. */
-function capFor(decks, extra) {
-  if (decks === 1) return 1;
-  if (decks !== 1.5 || !extra) return 2;
-  const m = new Map(allFaces().map((f) => [f, 1]));
-  extra.forEach((f) => m.set(FACE(f), 2));
-  return m;
-}
 function refDist(a, b) {
   const pa = a === 14 ? [1, 14] : [a], pb = b === 14 ? [1, 14] : [b];
   return Math.min(...pa.flatMap((x) => pb.map((y) => Math.abs(x - y))));
 }
 /* Unwichtigste Karte (Abschnitt 4 + Auslegung): Bild mit der kleinsten Fehlzahl danach, dann wenigste Nachbarn. */
-function refWorst(hand, lens, decks, forbid, extra) {
-  const cap = capFor(decks, extra), seen = new Set(), list = [];
+function refWorst(hand, lens, forbid) {
+  const seen = new Set(), list = [];
   for (const c of hand) {
     const f = FACE(c);
     if (seen.has(f) || (forbid && f === FACE(forbid))) continue;
     seen.add(f);
     const rest = hand.slice(); rest.splice(rest.indexOf(c), 1);
     const nb = rest.filter((x) => SU(x) === SU(c) && [1, 2].includes(refDist(RK(x), RK(c)))).length;
-    list.push({ c, m: refMissing(rest, lens, cap), nb, r: RK(c), s: SUITS.indexOf(SU(c)) });
+    list.push({ c, m: refMissing(rest, lens), nb, r: RK(c), s: SUITS.indexOf(SU(c)) });
   }
   list.sort((a, b) => a.m - b.m || a.nb - b.nb || a.r - b.r || a.s - b.s);
   return list.length ? list[0].c : null;
@@ -147,7 +134,7 @@ function checkRows(hand, rows, lens, msg) {
 /* ---------- Testzustände ---------- */
 function custom(o) {
   const n = o.hands.length;
-  const s = E.createGame(people(n), { rng: mulberry32(7), level: o.level || 'normal', decks: o.decks || 'auto', startBy: 'set', startSeat: 0 });
+  const s = E.createGame(people(n), { rng: mulberry32(7), elf: false, startBy: 'set', startSeat: 0 });
   s.players.forEach((p, i) => { p.hand = o.hands[i].slice(); });
   s.stock = (o.stock || []).slice();
   s.pile = (o.pile || []).slice();
@@ -155,7 +142,6 @@ function custom(o) {
   s.step = o.step || 'draw';
   s.taken = o.taken || null;
   s.drawn = o.drawn || null;
-  if (o.decks) s.decks = o.decks;
   return s;
 }
 function act(s, seat, a) {
@@ -171,8 +157,15 @@ function rejects(s, seat, a, why) {
   assert.equal(JSON.stringify(s), before, 'ungültige Aktion verändert den Zustand nicht');
   return r.err;
 }
-/* Eine Normal-Hand mit 4+3+3 komplett: Herz A-2-3-4, Pik 5-6-7, Karo 9-10-B + 2 lose Karten. */
-const WIN_NORMAL = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9'];
+/* Eine komplette Hand 4+3+3: Herz A-2-3-4, Pik 5-6-7, Karo 9-10-B. */
+const WIN_NORMAL = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11'];
+/* Fast fertig: D11 fehlt, S13 ist zu viel. */
+const ALMOST = WIN_NORMAL.filter((c) => c !== 'D11').concat(['S13']);
+/* Hände ohne Reihen (je 10 Karten, zusammen mit ALMOST/WIN_NORMAL ohne doppelte Karte) */
+const JUNK = [
+  ['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D5', 'C10', 'C3'],
+  ['H7', 'H8', 'H13', 'S3', 'S9', 'S10', 'D3', 'D8', 'C11', 'C5']
+];
 
 /* ---------- Referenzmodell ---------- */
 function refLegal(s, seat, a) {
@@ -319,14 +312,13 @@ function checkView(g, seat) {
 test('Export, Vertrag und Kartenhelfer', () => {
   assert.equal(E.id, 'naurang');
   assert.equal(globalThis.NaurangEngine, E);
-  assert.deepEqual(E.DECK_OPTS, ['auto', 1, 1.5, 2]);
-  assert.deepEqual(E.LEVEL_IDS, ['normal', 'schwer', 'sehr']);
-  for (const k of Object.keys(LV)) {
-    assert.equal(E.LEVELS[k].hand, LV[k].hand);
-    assert.deepEqual(E.LEVELS[k].lens, LV[k].lens);
-    assert.equal(E.maxPlayers(k), LV[k].max);
-  }
-  assert.equal(E.rank('S14'), 14); assert.equal(E.rank('h7'), 7); assert.equal(E.suit('h7'), 'H'); assert.equal(E.face('d12'), 'D12');
+  assert.deepEqual(E.DECK_OPTS, ['auto']);
+  assert.equal(E.HAND, HAND);
+  assert.deepEqual(E.LENS, LENS);
+  assert.equal(E.LENS.reduce((a, b) => a + b, 0), E.HAND, 'die Hand passt genau auf die Reihen');
+  assert.equal(E.MAX_PLAYERS, 3);
+  assert.equal(E.maxPlayers(), 3);
+  assert.equal(E.rank('S14'), 14); assert.equal(E.suit('H7'), 'H'); assert.equal(E.face('D12'), 'D12');
   assert.equal(E.isJoker('H7'), false);
   const s = E.createGame(people(2), { rng: mulberry32(1) });
   assert.deepEqual(E.startPlay(s), { ok: false, err: 'Keine Tauschphase' });
@@ -336,99 +328,114 @@ test('Export, Vertrag und Kartenhelfer', () => {
   }
 });
 
-test('Decks: Zusammensetzung 52 / 78 (Herz und Pik doppelt) / 104, keine Joker', () => {
-  const rng = mulberry32(3);
-  assert.deepEqual(sorted(E.buildDeck(1, rng)), sorted(allFaces()));
-  for (let k = 0; k < 20; k++) {
-    const d = E.buildDeck(1.5, rng);
-    assert.equal(d.length, 78);
-    assert.equal(new Set(d).size, 78, 'IDs eindeutig');
-    for (let r = 2; r <= 14; r++) {
-      const extra = d.filter((c) => RK(c) === r && c[0] === c[0].toLowerCase());
-      assert.equal(extra.length, 2, 'je Rang zwei Zusatzkarten');
-      assert.deepEqual(extra.map((c) => c[0]).sort(), ['h', 's'], 'Herz und Pik');
-    }
+test('Immer ein Deck: 52 Karten, jede einmal, keine Joker – egal was gewünscht wird', () => {
+  assert.deepEqual(sorted(E.buildDeck()), sorted(allFaces()));
+  assert.equal(E.cardsOf(), 52);
+  for (const n of [2, 3]) for (const want of ['auto', 1, 1.5, 2, undefined]) {
+    assert.equal(E.decksFor(n), 1);
+    assert.equal(E.deckFor(n, want), 1);
+    const g = E.createGame(people(n), { rng: mulberry32(n), decks: want });
+    assert.equal(g.decks, 1);
+    assert.equal(g.cards, 52);
+    const all = g.stock.concat(...g.players.map((p) => p.hand));
+    assert.deepEqual(sorted(all), sorted(allFaces()));
   }
-  const d2 = E.buildDeck(2, rng);
-  assert.equal(d2.length, 104);
-  assert.deepEqual(sorted(d2.map(FACE)), sorted(allFaces().concat(allFaces())));
-  assert.ok(d2.every((c) => /^[SHDCshdc](1[0-4]|[2-9])$/.test(c)));
 });
 
-test('Spielergrenzen je Stufe, Deck-Automatik nach Tabelle, deckOk-Grenze und Handwahl', () => {
-  const table = {
-    normal: { 2: 1, 3: 1, 4: 1.5, 5: 1.5, 6: 2, 7: 2 },
-    schwer: { 2: 1, 3: 1.5, 4: 1.5, 5: 2, 6: 2 },
-    sehr: { 2: 1, 3: 1.5, 4: 2, 5: 2 }
-  };
-  for (const lv of Object.keys(table)) {
-    for (const n of Object.keys(table[lv])) {
-      assert.equal(E.decksFor(+n, lv), table[lv][n], lv + ' ' + n);
-      assert.equal(E.deckFor(+n, 'auto', lv), table[lv][n]);
-      const g = E.createGame(people(+n), { rng: mulberry32(+n), level: lv });
-      assert.equal(g.decks, table[lv][n]);
-      assert.equal(g.level, lv);
-    }
-    assert.throws(() => E.createGame(people(LV[lv].max + 1), { level: lv }), /bis/);
-    assert.throws(() => E.createGame(people(1), { level: lv }));
-    assert.doesNotThrow(() => E.createGame(people(LV[lv].max), { level: lv }));
-  }
-  // deckOk: Spieler × Handkarten ≤ Kartenzahl − 4
-  for (const lv of Object.keys(LV)) for (let n = 2; n <= 8; n++) for (const d of [1, 1.5, 2]) {
-    const cards = d === 1 ? 52 : d === 1.5 ? 78 : 104;
-    assert.equal(E.deckOk(n, d, lv), n * LV[lv].hand <= cards - 4, lv + ' ' + n + ' ' + d);
-  }
-  assert.equal(E.deckOk(4, 1, 'normal'), true, '4 × 12 = 48 = 52 − 4: gerade noch');
-  assert.equal(E.deckOk(5, 1, 'normal'), false);
-  assert.equal(E.deckOk(3, 1, 'sehr'), true);
-  assert.equal(E.deckOk(4, 1, 'sehr'), false);
-  assert.equal(E.deckOk(4, 'auto', 'normal'), false);
-  // Handwahl: gültig → genommen (auch mehr Decks als nötig), sonst Automatik
-  assert.equal(E.deckFor(4, 1, 'normal'), 1);
-  assert.equal(E.deckFor(5, 1, 'normal'), 1.5);
-  assert.equal(E.deckFor(2, 2, 'normal'), 2);
-  assert.equal(E.deckFor(3, 1.5, 'sehr'), 1.5);
-  assert.equal(E.deckFor(4, 1.5, 'sehr'), 1.5, '4 × 14 = 56 ≤ 74');
-  assert.equal(E.deckFor(5, 1.5, 'sehr'), 1.5, '5 × 14 = 70 ≤ 74: Handwahl gilt');
-  assert.equal(E.deckFor(6, 1.5, 'schwer'), 2, '6 × 13 = 78 > 74: Automatik');
+test('Spielergrenzen: nur 2 oder 3 Spieler', () => {
+  for (const n of [0, 1, 4, 5, 7]) assert.throws(() => E.createGame(people(n), {}), /2 oder 3/);
+  for (const n of [2, 3]) assert.doesNotThrow(() => E.createGame(people(n), {}));
 });
 
-test('Austeilen: Handkarten je Stufe, Rest verdeckt, Ablage leer, Start-ev, kein Tausch', () => {
-  for (const lv of Object.keys(LV)) for (let n = 2; n <= LV[lv].max; n++) {
-    const g = E.createGame(people(n), { rng: mulberry32(n * 11), level: lv, mixed: true });
-    const cards = g.decks === 1 ? 52 : g.decks === 1.5 ? 78 : 104;
+test('Austeilen: jeder 10 Karten, mit elfter Karte der Startspieler 11; Rest verdeckt, Ablage leer, Start-ev, kein Tausch', () => {
+  for (const n of [2, 3]) for (const elf of [true, false, undefined]) for (let k = 0; k < 6; k++) {
+    const on = elf !== false;
+    const g = E.createGame(people(n), { rng: mulberry32(n * 11 + k), elf, mixed: true });
     g.players.forEach((p, i) => {
-      assert.equal(p.hand.length, LV[lv].hand);
+      assert.equal(p.hand.length, HAND + (on && i === g.startSeat ? 1 : 0), 'Handkarten Platz ' + i);
       assert.equal(p.ready, false);
       assert.equal(p.name, 'P' + i);
       assert.equal(p.bot, i % 2 === 1);
+      assert.equal(p.last, null);
     });
-    assert.equal(g.stock.length, cards - n * LV[lv].hand);
-    assert.ok(g.stock.length >= 4);
+    assert.equal(g.stock.length, 52 - n * HAND - (on ? 1 : 0));
     assert.deepEqual(g.pile, []);
     assert.equal(g.phase, 'play');
-    assert.equal(g.step, 'draw');
+    assert.equal(g.elf, on);
+    assert.equal(g.step, on ? 'discard' : 'draw');
+    assert.equal(g.taken, null); assert.equal(g.drawn, null);
     assert.equal(g.holdStart, false);
     assert.equal(g.mixed, true);
     assert.equal(g.turn, g.startSeat);
     assert.equal(g.winner, null);
     assert.equal(g.loser, null);
-    assert.deepEqual(g.ev, { seq: 1, t: 'deal', start: g.startSeat, startBy: g.startBy, level: lv, decks: g.decks,
-      hand: LV[lv].hand, lens: LV[lv].lens });
+    assert.deepEqual(g.ev, { seq: 1, t: 'deal', start: g.startSeat, startBy: g.startBy, decks: 1, hand: HAND, lens: LENS, elf: on });
     assert.equal(g.seq, 1);
     assert.deepEqual(E.clockSeats(g), [g.startSeat]);
-    // Startspieler hat keine offene Karte: nur ziehen
-    assert.deepEqual(E.legalActions(g, g.turn), [{ t: 'draw' }]);
+    if (on) {
+      // elfte Karte: der Startspieler legt zuerst ab – jede seiner 11 Karten ist erlaubt, ziehen/nehmen nicht
+      assert.deepEqual(E.legalActions(g, g.turn), g.players[g.turn].hand.map((c) => ({ t: 'discard', card: c })));
+      rejects(g, g.turn, { t: 'draw' }, 'elfte Karte: erst ablegen');
+      rejects(g, g.turn, { t: 'take' }, 'elfte Karte: erst ablegen');
+    } else {
+      // alle 10: der Startspieler hat keine offene Karte, nur ziehen
+      assert.deepEqual(E.legalActions(g, g.turn), [{ t: 'draw' }]);
+    }
     assert.deepEqual(clone(g), g, 'reines JSON');
+    for (let i = -1; i < n; i++) { const v = checkView(g, i); assert.equal(v.elf, on); assert.equal(v.players[g.startSeat].n, HAND + (on ? 1 : 0)); }
   }
-  assert.equal(E.createGame(people(3), { level: 'quatsch', rng: mulberry32(1) }).level, 'normal');
+});
+
+test('Elfte Karte: Startspieler legt ab, der Nächste nimmt sie oder zieht; die gezogene Karte darf gleich wieder weg', () => {
+  const g = E.createGame(people(3), { rng: mulberry32(5), startBy: 'set', startSeat: 1 });
+  const first = g.players[1].hand[4];
+  let ev = act(g, 1, { t: 'discard', card: first });
+  assert.equal(ev.t, 'discard'); assert.equal(ev.seat, 1); assert.equal(ev.card, first);
+  if (ev.complete) return;   // (bei diesem Startwert nicht der Fall – sonst wäre der Rest nicht prüfbar)
+  assert.equal(ev.next, 2);
+  assert.equal(g.players[1].hand.length, HAND);
+  assert.deepEqual(g.pile, [first]);
+  assert.equal(g.turn, 2); assert.equal(g.step, 'draw'); assert.equal(g.turns, 1);
+  assert.deepEqual(E.legalActions(g, 2), [{ t: 'draw' }, { t: 'take' }]);
+  // Variante A: die abgelegte Karte nehmen → sie ist in diesem Zug gesperrt
+  const a = clone(g);
+  act(a, 2, { t: 'take' });
+  assert.equal(a.players[2].hand.length, HAND + 1);
+  rejects(a, 2, { t: 'discard', card: first }, 'genommene Karte');
+  act(a, 2, { t: 'discard', card: a.players[2].hand[0] });
+  // Variante B: verdeckt ziehen → genau diese Karte darf wieder abgelegt werden
+  act(g, 2, { t: 'draw' });
+  const drawn = g.drawn;
+  assert.ok(E.legalActions(g, 2).some((x) => x.card === drawn));
+  act(g, 2, { t: 'discard', card: drawn });
+  assert.deepEqual(g.pile, [first, drawn]);
+  assert.equal(g.turn, 0);
+  // Der Startspieler kann schon mit dem ersten Ablegen komplett sein
+  const w = E.createGame(people(2), { rng: mulberry32(6), startBy: 'set', startSeat: 0 });
+  w.players[0].hand = WIN_NORMAL.concat(['C9']);
+  ev = act(w, 0, { t: 'discard', card: 'C9' });
+  assert.equal(ev.complete, true); assert.equal(w.step, 'finish');
+  act(w, 0, { t: 'finish' });
+  assert.equal(w.winner, 0);
+  assert.deepEqual(w.reveal.rest, [], 'keine Karte übrig');
+});
+
+test('Elfte Karte an oder aus: gleiche Mischung → der Startspieler hat nach „Ziehen“ dieselben Karten wie mit elfter Karte', () => {
+  for (let k = 0; k < 20; k++) {
+    const a = E.createGame(people(2 + (k % 2)), { rng: mulberry32(k), elf: true, startBy: 'set', startSeat: 0 });
+    const b = E.createGame(people(2 + (k % 2)), { rng: mulberry32(k), elf: false, startBy: 'set', startSeat: 0 });
+    act(b, 0, { t: 'draw' });
+    assert.deepEqual(b.players.map((p) => p.hand), a.players.map((p) => p.hand));
+    assert.deepEqual(b.stock, a.stock);
+  }
 });
 
 test('Startspieler: after (Platz nach startSeat), set, loser, random, ungültiger startSeat → Zufall', () => {
-  for (let n = 2; n <= 7; n++) for (let ss = 0; ss < n; ss++) {
+  for (let n = 2; n <= 3; n++) for (let ss = 0; ss < n; ss++) {
     let g = E.createGame(people(n), { rng: mulberry32(ss), startBy: 'after', startSeat: ss });
     assert.equal(g.startSeat, (ss + 1) % n); assert.equal(g.turn, (ss + 1) % n); assert.equal(g.startBy, 'after');
     assert.equal(g.ev.start, (ss + 1) % n);
+    assert.equal(g.players[(ss + 1) % n].hand.length, HAND + 1, 'die elfte Karte geht an den, der wirklich beginnt');
     g = E.createGame(people(n), { rng: mulberry32(ss), startBy: 'set', startSeat: ss });
     assert.equal(g.startSeat, ss); assert.equal(g.startBy, 'set');
     g = E.createGame(people(n), { rng: mulberry32(ss), startBy: 'loser', startSeat: ss });
@@ -438,11 +445,11 @@ test('Startspieler: after (Platz nach startSeat), set, loser, random, ungültige
   let last = 2;
   const seen = [];
   for (let r = 0; r < 8; r++) {
-    const g = E.createGame(people(4), { rng: mulberry32(r), startBy: 'after', startSeat: last });
+    const g = E.createGame(people(3), { rng: mulberry32(r), startBy: 'after', startSeat: last });
     seen.push(g.startSeat);
     last = g.startSeat;
   }
-  assert.deepEqual(seen, [3, 0, 1, 2, 3, 0, 1, 2]);
+  assert.deepEqual(seen, [0, 1, 2, 0, 1, 2, 0, 1]);
   const counts = [0, 0, 0];
   const rng = mulberry32(99);
   for (let k = 0; k < 50; k++) {
@@ -450,6 +457,7 @@ test('Startspieler: after (Platz nach startSeat), set, loser, random, ungültige
       const g = E.createGame(people(3), { rng, startBy: k % 2 ? 'after' : 'set', startSeat: bad });
       assert.equal(g.startBy, 'random');
       assert.equal(g.turn, g.startSeat);
+      assert.equal(g.players[g.startSeat].hand.length, HAND + 1);
     }
     const g = E.createGame(people(3), { rng, startBy: 'random', startSeat: 1 });
     assert.equal(g.startBy, 'random');
@@ -464,168 +472,110 @@ test('Siegprüfung: Ass unten und oben, K-A-2 ungültig, zwei Reihen gleicher Fa
     const rows = E.rowsOf(h, lens);
     assert.ok(rows, why);
     checkRows(h, rows, lens, why);
-    assert.equal(E.missing(h, lens, 2), 0, why + ' missing');
-    if (new Set(h.map(FACE)).size === h.length) assert.equal(E.missing(h, lens, 1), 0, why + ' missing (1 Deck)');
+    assert.equal(E.missing(h, lens), 0, why + ' missing');
     assert.equal(refWin(h, lens), true, why + ' Referenz');
+    assert.deepEqual(sorted(rows.flat()), sorted(h), why + ': alle 10 Karten stehen in Reihen');
   };
   const no = (h, lens, why) => {
     assert.equal(E.rowsOf(h, lens), null, why);
-    assert.ok(E.missing(h, lens, 2) > 0, why + ' missing');
+    assert.ok(E.missing(h, lens) > 0, why + ' missing');
     assert.equal(refWin(h, lens), false, why + ' Referenz');
   };
   yes(WIN_NORMAL, N, 'Ass unten A-2-3-4');
-  yes(['H11', 'H12', 'H13', 'H14', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'Ass oben B-D-K-A');
-  yes(['S12', 'S13', 'S14', 'H2', 'H3', 'H4', 'H5', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'D-K-A als 3er');
-  no(['H13', 'H14', 'H2', 'H3', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'K-A-2-3 ist keine Reihe');
-  no(['H13', 'H14', 'H2', 'S4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'K-A-2 ist keine 3er-Reihe');
-  yes(['H2', 'H3', 'H4', 'H5', 'H9', 'H10', 'H11', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'zwei Reihen gleicher Farbe');
-  yes(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11', 'C2', 'C9'], N, 'eine Farbe, drei Reihen');
-  yes(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'S2', 'S3', 'S4', 'C2', 'C9'], N, 'Herz 2-8 → 4er + 3er');
-  const r = E.rowsOf(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'S2', 'S3', 'S4', 'C2', 'C9'], N);
+  yes(['H11', 'H12', 'H13', 'H14', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11'], N, 'Ass oben B-D-K-A');
+  yes(['S12', 'S13', 'S14', 'H2', 'H3', 'H4', 'H5', 'D9', 'D10', 'D11'], N, 'D-K-A als 3er');
+  no(['H13', 'H14', 'H2', 'H3', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11'], N, 'K-A-2-3 ist keine Reihe');
+  no(['H13', 'H14', 'H2', 'S4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11'], N, 'K-A-2 ist keine 3er-Reihe');
+  yes(['H2', 'H3', 'H4', 'H5', 'H9', 'H10', 'H11', 'D9', 'D10', 'D11'], N, 'zwei Reihen gleicher Farbe');
+  yes(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11'], N, 'eine Farbe, drei Reihen');
+  yes(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'S2', 'S3', 'S4'], N, 'Herz 2-8 → 4er + 3er');
+  const r = E.rowsOf(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'S2', 'S3', 'S4'], N);
   assert.deepEqual(r.map((x) => x.length), [4, 3, 3], 'Reihen in der Reihenfolge der Längen');
-  no(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'S2', 'S3', 'S9', 'C2', 'C9', 'D5'], N, 'Herz 2-7 reicht nur für 4er + 2');
-  no(['H2', 'H3', 'H4', 'H5', 'S5', 'S6', 'D7', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'Farben gemischt zählen nicht');
-  // Schwer und Sehr schwer
-  yes(['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C11', 'C12', 'C13'], [4, 3, 3, 3], 'Schwer');
-  yes(['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'S8', 'D9', 'D10', 'D11', 'C12', 'C13', 'C14'], [4, 4, 3, 3], 'Sehr schwer');
-  no(['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'S8', 'D9', 'D10', 'D11', 'C12', 'C13', 'C2'], [4, 4, 3, 3], 'Sehr schwer, K-A-2');
-  // Ass gleichzeitig unten und oben (zwei Exemplare bei 2 Decks)
-  yes(['H14', 'H2', 'H3', 'H4', 'h12', 'H13', 'h14', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'Ass unten und oben, zwei Exemplare');
-  no(['H14', 'H2', 'H3', 'H4', 'h12', 'H13', 'C5', 'D9', 'D10', 'D11', 'C2', 'C9'], N, 'ein Ass nur in einer Reihe');
+  no(['H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'S2', 'S3', 'S9', 'C2'], N, 'Herz 2-7 reicht nur für 4er + 2');
+  no(['H2', 'H3', 'H4', 'H5', 'S5', 'S6', 'D7', 'D9', 'D10', 'D11'], N, 'Farben gemischt zählen nicht');
+  no(['H14', 'H2', 'H3', 'H4', 'H12', 'H13', 'C5', 'D9', 'D10', 'D11'], N, 'ein Ass nur in einer Reihe');
+  no(['H14', 'H2', 'H3', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2'], N, 'drei 3er-Reihen sind kein 4 + 3 + 3');
 });
 
-test('Duplikate bei 2 Decks: dieselbe Karte nie zweimal in einer Reihe, aber in verschiedenen Reihen', () => {
-  assert.equal(E.rowsOf(['H5', 'h5', 'H6', 'h6'], [4]), null, 'H5 h5 H6 h6 ist keine 4er-Reihe');
-  assert.equal(E.rowsOf(['H5', 'h5', 'H6'], [3]), null);
-  const two = ['H5', 'h5', 'H6', 'h6', 'H7', 'h7', 'S2', 'S3', 'S4', 'S5', 'C2', 'C9'];
-  const rows = E.rowsOf(two, [4, 3, 3]);
-  assert.ok(rows, 'zweimal Herz 5-6-7 + Pik 2-5');
-  checkRows(two, rows, [4, 3, 3], 'Duplikate');
-  assert.ok(refWin(two, [4, 3, 3]));
-  const overlap = ['H4', 'H5', 'h5', 'H6', 'H7', 'S9', 'S10', 'S11', 'S12', 'C2', 'C9', 'D3'];
-  assert.ok(E.rowsOf(overlap, [4, 3, 3]) === null, 'H4-H7 + h5 bilden keine zweite Reihe');
-  // missing beachtet die Kartenhäufigkeit: bei 1 Deck darf ein Bild nur einmal verplant werden
-  assert.equal(E.missing(['H5', 'h5', 'H6', 'h6', 'H7'], [3, 3], 2), 1, '2 Decks: es fehlt nur h7');
-  assert.equal(E.missing(['H5', 'H6', 'H7'], [3, 3], 2), 3);
-  assert.equal(E.missing(['H5', 'H6', 'H7', 'H8'], [3, 3], 1), 2, '1 Deck: 5-6-7 + 8-9-10 oder 3-4-5 + 6-7-8');
-  assert.equal(refMissing(['H5', 'H6', 'H7', 'H8'], [3, 3], 1), 2);
-  assert.equal(E.missing(['H5', 'H6', 'H7', 'H8'], [3, 3], 2), 2);
-  assert.equal(E.missing(['H5', 'H6', 'H7'], [4, 4, 3, 3], 1), refMissing(['H5', 'H6', 'H7'], [4, 4, 3, 3], 1));
-  assert.equal(E.missing([], [4, 3, 3], 1), 10);
-  assert.equal(E.missing(WIN_NORMAL, [4, 3, 3], 1.5), 0);
+test('missing: jede Karte gibt es einmal – ein Bild wird nur in einer Reihe verplant', () => {
+  assert.equal(E.missing(['H5', 'H6', 'H7'], [3, 3]), 3);
+  assert.equal(E.missing(['H5', 'H6', 'H7', 'H8'], [3, 3]), 2, '5-6-7 + 8-9-10 oder 3-4-5 + 6-7-8');
+  assert.equal(refMissing(['H5', 'H6', 'H7', 'H8'], [3, 3]), 2);
+  assert.equal(E.missing([], [4, 3, 3]), 10);
+  assert.equal(E.missing(WIN_NORMAL, [4, 3, 3]), 0);
+  assert.equal(E.missing(ALMOST, [4, 3, 3]), 1);
+  assert.equal(E.missing(WIN_NORMAL.concat(['C9']), [4, 3, 3]), 0, '11 Karten: eine zu viel stört nicht');
 });
 
-test('1,5 Decks: nur so oft verplanen, wie es die Karte im Spiel gibt (tatsächliche Zusammensetzung s.extra)', () => {
-  // Prüfer-Lage: Herz-Doppel nur H2, H6, H7, H9, H14 – ein zweites H3 gibt es nicht
-  const hand = ['h9', 'H2', 'h14', 'H4', 'H3', 'h2', 'h6', 'H10', 'H9', 'H8', 'H6', 'H14'];
-  const extra = ['H2', 'H6', 'H7', 'H9', 'H14', 'S2', 'C3', 'D3'];
-  assert.equal(E.missing(hand, [4, 3, 3], 1.5), 1, 'ohne Zusammensetzung: jedes Bild zweimal');
-  assert.equal(E.missing(hand, [4, 3, 3], 1.5, extra), 2, 'mit Zusammensetzung');
-  assert.equal(refMissing(hand, [4, 3, 3], capFor(1.5, extra)), 2);
-  const pl = E.planOf(hand, [4, 3, 3], 1.5, extra);
-  assert.equal(pl.missing, 2);
-  // kein geplantes Bild öfter als im Spiel
-  const need = new Map();
-  pl.rows.forEach((row, i) => row.forEach((c, j) => {
-    const L = row.length, cs = row.find(Boolean), su = SU(cs);
-    const k = row.findIndex(Boolean), r0 = RK(cs) === 14 && k === 0 ? 1 : RK(cs) - k;
-    const r = r0 + j, f = su + (r === 1 ? 14 : r);
-    need.set(f, (need.get(f) || 0) + 1);
-    assert.ok(L >= 3);
-  }));
-  need.forEach((v, f) => assert.ok(v <= (extra.includes(f) ? 2 : 1), 'Plan braucht ' + f + ' ' + v + '×'));
-  // Zufallshände: missing / worstCard mit echter Zusammensetzung wie die Referenz
-  const rng = mulberry32(1515);
-  for (let k = 0; k < 100; k++) {
-    const lv = ['normal', 'schwer', 'sehr'][k % 3], L = LV[lv];
-    const deck = E.buildDeck(1.5, rng);
-    const ex = deck.filter((c) => c !== FACE(c)).map(FACE);
-    // einfarbig-lastige Hände, damit Doppel wirklich gebraucht werden
-    const su = SUITS[k % 4];
-    let pool = deck.filter((c) => SU(c) === su);
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    const hand = pool.slice(0, Math.min(pool.length, L.hand - 2)).concat(deck.filter((c) => SU(c) !== su).slice(0, 2));
-    const m = E.missing(hand, L.lens, 1.5, ex);
-    assert.equal(m, refMissing(hand, L.lens, capFor(1.5, ex)), 'missing 1,5 ' + hand.join(' ') + ' | ' + ex.join(' '));
-    assert.equal(E.planOf(hand, L.lens, 1.5, ex).missing, m);
-    if (lv !== 'sehr' && k % 4 === 0) {
-      const h1 = hand.concat(deck.filter((c) => !hand.includes(c)).slice(0, 1));
-      assert.equal(E.worstCard(h1, L.lens, 1.5, null, ex), refWorst(h1, L.lens, 1.5, null, ex));
-    }
-  }
-  // Spiel: Zusammensetzung steht in s.extra, Spielhilfe nutzt sie
-  for (let k = 0; k < 20; k++) {
-    const g = E.createGame(people(4), { rng, level: 'normal', decks: 1.5 });
-    const all = g.stock.concat(...g.players.map((p) => p.hand));
-    const twice = allFaces().filter((f) => all.filter((c) => FACE(c) === f).length === 2);
-    assert.deepEqual(g.extra, twice.slice().sort());
-    assert.equal(g.extra.length, 26);
-    const v = E.viewFor(g, 1);
-    assert.equal(v.my.missing, E.missing(g.players[1].hand, g.lens, 1.5, g.extra));
-    assert.equal(v.my.missing, refMissing(g.players[1].hand, g.lens, capFor(1.5, g.extra)));
-    assert.ok(!('extra' in v), 'Zusammensetzung steht nicht in der Sicht');
-  }
-  assert.equal(E.createGame(people(2), { rng, decks: 1 }).extra, null);
-  assert.equal(E.createGame(people(2), { rng, decks: 2 }).extra, null);
-});
-
-test('missing, rowsOf, worstCard und planOf stimmen mit der Referenz überein (Zufallshände, alle Stufen)', () => {
+test('missing, rowsOf, worstCard und planOf stimmen mit der Referenz überein (Zufallshände)', () => {
   const rng = mulberry32(5150);
   let wins = 0;
-  for (let k = 0; k < 150; k++) {
-    const lv = ['normal', 'schwer', 'sehr'][k % 3], L = LV[lv], decks = [1, 1.5, 2][Math.floor(k / 3) % 3];
-    const deck = E.buildDeck(decks, rng);
+  for (let k = 0; k < 400; k++) {
+    const deck = E.buildDeck();
     // gemischt mit Hang zu Reihen: eine Farbe bevorzugen, damit auch fast fertige Hände vorkommen
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     let hand;
-    if (k % 2) {
+    if (k % 4 === 3) {
+      // sicher komplett: drei zufällige Reihen ohne gemeinsame Karte
+      hand = [];
+      for (const L of LENS) {
+        for (;;) {
+          const run = RUNS[L][Math.floor(rng() * RUNS[L].length)];
+          if (run.some((f) => hand.includes(f))) continue;
+          hand.push(...run);
+          break;
+        }
+      }
+    } else if (k % 2) {
       const bySuit = deck.slice().sort((a, b) => (SU(a) < SU(b) ? -1 : SU(a) > SU(b) ? 1 : RK(a) - RK(b)));
-      const st = Math.floor(rng() * (bySuit.length - L.hand - 4));
-      hand = bySuit.slice(st, st + L.hand + 6).filter(() => rng() < 0.85).slice(0, L.hand);
-      while (hand.length < L.hand) { const c = deck.find((x) => !hand.includes(x)); hand.push(c); }
-    } else hand = deck.slice(0, L.hand);
-    const cap = capFor(decks), m = E.missing(hand, L.lens, decks);
-    assert.equal(m, refMissing(hand, L.lens, cap), 'missing ' + lv + ' ' + decks + ': ' + hand.join(' '));
-    const rows = E.rowsOf(hand, L.lens);
+      const st = Math.floor(rng() * (bySuit.length - HAND - 4));
+      hand = bySuit.slice(st, st + HAND + 6).filter(() => rng() < 0.85).slice(0, HAND);
+      while (hand.length < HAND) { const c = deck.find((x) => !hand.includes(x)); hand.push(c); }
+    } else hand = deck.slice(0, HAND);
+    const m = E.missing(hand, LENS);
+    assert.equal(m, refMissing(hand, LENS), 'missing: ' + hand.join(' '));
+    const rows = E.rowsOf(hand, LENS);
     assert.equal(!!rows, m === 0, 'rowsOf ⇔ missing 0');
-    assert.equal(!!rows, refWin(hand, L.lens));
-    if (rows) { wins++; checkRows(hand, rows, L.lens, 'rowsOf'); }
-    const pl = E.planOf(hand, L.lens, decks);
+    assert.equal(!!rows, refWin(hand, LENS));
+    if (rows) { wins++; checkRows(hand, rows, LENS, 'rowsOf'); }
+    const pl = E.planOf(hand, LENS);
     assert.equal(pl.missing, m);
     assert.equal(pl.rows.flat().filter((c) => c === null).length, m, 'Lücken im Plan = fehlende Karten');
     const used = pl.rows.flat().filter(Boolean);
     assert.equal(new Set(used).size, used.length);
     assert.deepEqual(sorted(used.concat(pl.rest)), sorted(hand), 'Plan + Rest = Hand');
-    if (rng() < (lv === 'sehr' ? 0.12 : 0.35)) {   // alle Stufen und Deckzahlen (Sehr schwer seltener: Referenz ist langsam)
-      const h1 = hand.concat([deck[deck.length - 1]].filter((c) => !hand.includes(c)));
+    assert.equal(pl.rest.length, m, 'ohne übrige Karten: so viele Karten zu viel wie Lücken');
+    if (rng() < 0.4) {
+      const h1 = hand.concat([deck.find((c) => !hand.includes(c))]);
       const forbid = rng() < 0.5 ? h1[h1.length - 1] : null;
-      const w = E.worstCard(h1, L.lens, decks, forbid);
-      assert.equal(w, refWorst(h1, L.lens, decks, forbid), 'worstCard ' + h1.join(' ') + ' ohne ' + forbid);
+      const w = E.worstCard(h1, LENS, forbid);
+      assert.equal(w, refWorst(h1, LENS, forbid), 'worstCard ' + h1.join(' ') + ' ohne ' + forbid);
     }
   }
   assert.ok(wins > 20, 'auch komplette Hände geprüft: ' + wins);
 });
 
-test('worstCard: Gleichstand → wenigste Nachbarn (Ass neben 2 und K), gesperrtes Bild nie', () => {
-  // 13 Karten Normal: Reihen komplett, übrig C2, C3, C9 – alle ohne Einfluss auf die Fehlzahl
+test('worstCard: Gleichstand → wenigste Nachbarn (Ass neben 2 und K), gesperrte Karte nie', () => {
+  // Reihen komplett, dazu C2, C3, C9 – alle ohne Einfluss auf die Fehlzahl
   const h = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9', 'C3'];
   // C2 und C3 sind Nachbarn (je 1), C9 hat keinen → C9
-  assert.equal(E.worstCard(h, [4, 3, 3], 1, null), 'C9');
-  assert.equal(E.worstCard(h, [4, 3, 3], 1, 'C9'), 'C2', 'ohne C9: C2 (niedrigerer Rang als C3)');
+  assert.equal(E.worstCard(h, [4, 3, 3], null), 'C9');
+  assert.equal(E.worstCard(h, [4, 3, 3], 'C9'), 'C2', 'ohne C9: C2 (niedrigerer Rang als C3)');
   // Ass zählt neben K/D: S14 und S12 sind Nachbarn (Abstand 2), C13 hat keinen
   const h2 = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'S14', 'C13', 'S12'];
-  assert.equal(E.worstCard(h2, [4, 3, 3], 1, null), 'C13');
-  assert.equal(E.worstCard(h2, [4, 3, 3], 1, 'C13'), 'S12', 'S12 und S14 je 1 Nachbar → niedriger Rang');
-  // gesperrt nach Nehmen: auch das zweite Exemplar
-  const h3 = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C8', 'c8', 'C2'];
-  assert.ok(!['C8', 'c8'].includes(E.worstCard(h3, [4, 3, 3], 2, 'c8')));
+  assert.equal(E.worstCard(h2, [4, 3, 3], null), 'C13');
+  assert.equal(E.worstCard(h2, [4, 3, 3], 'C13'), 'S12', 'S12 und S14 je 1 Nachbar → niedriger Rang');
+  // 11 Karten, eine zu viel: genau die geht
+  assert.equal(E.worstCard(WIN_NORMAL.concat(['C9']), [4, 3, 3], null), 'C9');
+  // … außer sie ist gesperrt (gerade offen genommen): dann eine andere, nie die gesperrte
+  assert.notEqual(E.worstCard(WIN_NORMAL.concat(['C9']), [4, 3, 3], 'C9'), 'C9');
 });
 
 test('Zugablauf: ziehen → ablegen (auch die gezogene), nehmen → andere ablegen; Sperre der genommenen Karte', () => {
   const hands = [
-    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4', 'C10', 'C12'],
-    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3', 'C7', 'C13'],
-    ['H7', 'H8', 'H13', 'S3', 'S9', 'S14', 'D3', 'D8', 'D11', 'C5', 'C8', 'C14']
+    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4'],
+    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3'],
+    ['H7', 'H8', 'H13', 'S3', 'S9', 'S14', 'D3', 'D8', 'D11', 'C5']
   ];
   const g = custom({ hands, stock: ['C2', 'D6', 'S10', 'H4'], pile: [] });
   rejects(g, 1, { t: 'draw' }, 'nicht dran');
@@ -642,7 +592,7 @@ test('Zugablauf: ziehen → ablegen (auch die gezogene), nehmen → andere ableg
   rejects(g, 0, { t: 'discard', card: 'S2' }, 'fremde Karte');
   const v0 = E.viewFor(g, 0);
   assert.equal(v0.my.drawn, 'H4'); assert.equal(v0.my.canDiscard, true); assert.equal(v0.my.locked, null);
-  assert.equal(v0.my.discardable.length, 13, 'auch die gezogene Karte darf weg');
+  assert.equal(v0.my.discardable.length, 11, 'auch die gezogene Karte darf weg');
   assert.equal(E.viewFor(g, 1).ev.card, undefined, 'andere sehen die gezogene Karte nicht');
   assert.deepEqual(E.viewFor(g, 1).players[0].last, { how: 'draw' });
   ev = act(g, 0, { t: 'discard', card: 'H4' });
@@ -658,9 +608,9 @@ test('Zugablauf: ziehen → ablegen (auch die gezogene), nehmen → andere ableg
   assert.match(err, /genommene/);
   assert.equal(E.viewFor(g, 1).my.locked, 'H4');
   assert.ok(!E.legalActions(g, 1).some((a) => a.card === 'H4'));
-  assert.equal(E.legalActions(g, 1).length, 12);
+  assert.equal(E.legalActions(g, 1).length, 10);
   assert.deepEqual(E.viewFor(g, 2).players[1].last, { how: 'take', card: 'H4' }, 'offen genommen: alle sehen die Karte');
-  act(g, 1, { t: 'discard', card: 'C13' });
+  act(g, 1, { t: 'discard', card: 'C3' });
   assert.equal(g.turn, 2); assert.equal(g.taken, null);
   act(g, 2, { t: 'draw' });
   act(g, 2, { t: 'discard', card: 'S10' });
@@ -668,23 +618,10 @@ test('Zugablauf: ziehen → ablegen (auch die gezogene), nehmen → andere ableg
   assert.equal(g.turns, 3);
 });
 
-test('Sperre gilt für das Bild: bei 2 Decks darf das zweite Exemplar nach dem Nehmen nicht weg', () => {
-  const g = custom({
-    decks: 2,
-    hands: [['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4', 'C10', 'c7'], ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3', 'C7', 'C13']],
-    stock: ['C2', 'D6'], pile: ['S10', 'C7'], turn: 0
-  });
-  g.players[1].hand[10] = 'C6';   // C7 liegt offen, c7 (gleiches Bild) auf der Hand von Platz 0
-  act(g, 0, { t: 'take' });
-  rejects(g, 0, { t: 'discard', card: 'C7' });
-  rejects(g, 0, { t: 'discard', card: 'c7' }, 'gleiches Bild');
-  act(g, 0, { t: 'discard', card: 'H9' });
-});
-
 test('Stapel leer: offene Karten außer der obersten ungemischt umdrehen – die unterste liegt oben', () => {
   const hands = [
-    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4', 'C10', 'C12'],
-    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3', 'C7', 'C13']
+    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4'],
+    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3']
   ];
   const g = custom({ hands, stock: [], pile: ['D9', 'S4', 'C11', 'H14', 'D12'], turn: 0 });
   const ev = act(g, 0, { t: 'draw' });
@@ -709,15 +646,13 @@ test('Stapel leer: offene Karten außer der obersten ungemischt umdrehen – die
   assert.deepEqual(E.autoAction(h, 1), { t: 'auto' });
   assert.deepEqual(E.botAction(h, 1), { t: 'take' });
   act(h, 1, { t: 'take' });
-  act(h, 1, { t: 'discard', card: 'C13' });
+  act(h, 1, { t: 'discard', card: 'C3' });
   assert.deepEqual(E.legalActions(h, 0), [{ t: 'take' }]);
 });
 
 test('Fertig nur bei kompletter Hand: Schritt „finish“, Uhr bleibt, Sieg, Hand des Siegers für alle offen', () => {
-  const winHand = WIN_NORMAL.filter((c) => c !== 'D11').concat(['S13']);   // D11 fehlt, S13 liegt übrig
   const g = custom({
-    hands: [winHand, ['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D5', 'C10', 'C3', 'C7', 'C13'],
-      ['H7', 'H8', 'H13', 'S3', 'S9', 'S10', 'D3', 'D8', 'C11', 'C5', 'C8', 'C14']],
+    hands: [ALMOST, JUNK[0], JUNK[1]],   // D11 fehlt, S13 ist zu viel
     stock: ['C12', 'D6'], pile: ['H9', 'D11'], turn: 0
   });
   assert.equal(E.viewFor(g, 0).my.missing, 1);
@@ -744,7 +679,7 @@ test('Fertig nur bei kompletter Hand: Schritt „finish“, Uhr bleibt, Sieg, Ha
   assert.equal(g.phase, 'over'); assert.equal(g.winner, 0); assert.equal(g.loser, null); assert.equal(g.turn, -1);
   checkRows(g.players[0].hand, g.winRows, [4, 3, 3], 'winRows');
   assert.deepEqual(sorted(g.reveal.rest.concat(g.reveal.rows.flat())), sorted(g.players[0].hand));
-  assert.deepEqual(g.reveal.rest, ['C2', 'C9']);
+  assert.deepEqual(g.reveal.rest, [], 'die Hand passt genau: keine Karte übrig');
   assert.deepEqual(E.clockSeats(g), []);
   for (const seat of [-1, 0, 1, 2]) {
     const vv = checkView(g, seat);
@@ -760,9 +695,8 @@ test('Fertig nur bei kompletter Hand: Schritt „finish“, Uhr bleibt, Sieg, Ha
 });
 
 test('Zeitablauf-Automatik: nimmt hilfreiche offene Karte, legt Unwichtigste ab und gewinnt bei kompletter Hand', () => {
-  const winHand = WIN_NORMAL.filter((c) => c !== 'D11').concat(['S13']);
   const mk = () => custom({
-    hands: [['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D5', 'C10', 'C3', 'C7', 'C13'], winHand],
+    hands: [JUNK[0], ALMOST],
     stock: ['C12', 'D6'], pile: ['H9', 'D11'], turn: 1
   });
   // Einzelschritte (Regel, Abschnitt 3)
@@ -773,7 +707,7 @@ test('Zeitablauf-Automatik: nimmt hilfreiche offene Karte, legt Unwichtigste ab 
   assert.equal(E.autoAction(g, 0), null, 'nur der Platz am Zug');
   act(g, 1, a);
   a = E.autoStep(g, 1);
-  assert.deepEqual(a, { t: 'discard', card: 'C2' }, 'C2, C9, S13 gleichwertig ohne Nachbarn → niedrigster Rang');
+  assert.deepEqual(a, { t: 'discard', card: 'S13' }, 'nur ohne S13 ist die Hand komplett');
   act(g, 1, a);
   assert.deepEqual(E.autoStep(g, 1), { t: 'finish' });
   act(g, 1, E.autoStep(g, 1));
@@ -784,17 +718,25 @@ test('Zeitablauf-Automatik: nimmt hilfreiche offene Karte, legt Unwichtigste ab 
   const ev = act(z, 1, E.autoAction(z, 1));
   assert.equal(z.phase, 'over'); assert.equal(z.winner, 1); assert.equal(z.seq, 2, 'ein Zeitablauf = eine Aktion');
   assert.equal(ev.t, 'finish'); assert.equal(ev.seq, 2);
-  assert.deepEqual(ev.steps, [{ t: 'take', seat: 1, card: 'D11' }, { t: 'discard', seat: 1, card: 'C2', complete: true, next: 1 }]);
+  assert.deepEqual(ev.steps, [{ t: 'take', seat: 1, card: 'D11' }, { t: 'discard', seat: 1, card: 'S13', complete: true, next: 1 }]);
   assert.deepEqual(z.players[1].hand, g.players[1].hand, 'gleiches Ergebnis wie Schritt für Schritt');
   // offene Karte hilft nicht → ziehen; gezogene unnütze Karte wieder ab
-  const h = custom({ hands: [WIN_NORMAL.slice(0, 11).concat(['S13']), ['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D5', 'C10', 'C3', 'C7', 'C13']],
-    stock: ['C12', 'D6'], pile: ['H9', 'C5'], turn: 0 });
+  const u = custom({ hands: [ALMOST, JUNK[0]], stock: ['C12', 'D6'], pile: ['H9', 'C5'], turn: 0 });
+  assert.deepEqual(E.autoStep(u, 0), { t: 'draw' }, 'C5 hilft nicht');
+  act(u, 0, { t: 'draw' });
+  assert.equal(u.drawn, 'D6');
+  const du = E.autoStep(u, 0);
+  assert.equal(du.t, 'discard');
+  assert.equal(E.missing(u.players[0].hand.filter((c) => c !== du.card), [4, 3, 3]), 1, 'die Fehlzahl wird nicht schlechter');
+  const eu = act(u, 0, { t: 'auto' });
+  assert.equal(eu.t, 'discard'); assert.equal(eu.steps, undefined); assert.equal(u.turn, 1); assert.equal(u.phase, 'play');
+  // die fehlende Karte kommt verdeckt vom Stapel
+  const h = custom({ hands: [ALMOST, JUNK[0]], stock: ['C12', 'D11'], pile: ['H9', 'C5'], turn: 0 });
   assert.deepEqual(E.autoStep(h, 0), { t: 'draw' });
   act(h, 0, { t: 'draw' });
-  assert.equal(h.drawn, 'D6');
+  assert.equal(h.drawn, 'D11');
   const d = E.autoStep(h, 0);
-  assert.equal(d.t, 'discard');
-  assert.equal(E.missing(h.players[0].hand.filter((c) => c !== d.card), [4, 3, 3], 1), 0);
+  assert.deepEqual(d, { t: 'discard', card: 'S13' });
   // Zeitablauf mitten im Zug (schon gezogen): Rest des Zugs in einer Aktion
   assert.deepEqual(E.autoAction(h, 0), { t: 'auto' });
   const e2 = act(h, 0, { t: 'auto' });
@@ -805,7 +747,7 @@ test('Zeitablauf-Automatik: nimmt hilfreiche offene Karte, legt Unwichtigste ab 
 test('Zeitablauf: ein Zeitablauf pro Zug, Uhr pro Zug (turnSeq), gezogene Karte in ev.steps nur für den Zieher', () => {
   const rng = mulberry32(404);
   for (let k = 0; k < 30; k++) {
-    const g = E.createGame(people(2 + (k % 4)), { rng, level: ['normal', 'schwer', 'sehr'][k % 3] });
+    const g = E.createGame(people(2 + (k % 2)), { rng, elf: k % 3 !== 0 });
     for (let t = 0; t < 25 && g.phase === 'play'; t++) {
       const seat = g.turn, turns = g.turns, seq = g.seq;
       assert.equal(g.turnSeq, g.seq, 'Zugbeginn: turnSeq = seq');
@@ -815,13 +757,14 @@ test('Zeitablauf: ein Zeitablauf pro Zug, Uhr pro Zug (turnSeq), gezogene Karte 
       assert.equal(g.seq, seq + 1);
       assert.equal(g.turnSeq, g.seq, 'neuer Zug: turnSeq = seq');
       const steps = g.ev.steps || [];
-      assert.ok(steps.length >= 1 && ['draw', 'take'].includes(steps[0].t));
+      // (mit elfter Karte ist der erste Zug nur das Ablegen – oder Ablegen und „Fertig“)
+      if (t === 0 && g.elf) assert.ok(g.ev.t === 'discard' || (g.ev.t === 'finish' && steps.length === 1 && steps[0].t === 'discard'));
+      else assert.ok(steps.length >= 1 && ['draw', 'take'].includes(steps[0].t));
       for (let i = -1; i < g.players.length; i++) checkView(g, i);
     }
   }
   // turnSeq bleibt innerhalb eines Zugs (ziehen → ablegen → „Fertig“) gleich
-  const winHand = WIN_NORMAL.filter((c) => c !== 'D11').concat(['S13']);
-  const g = custom({ hands: [winHand, ['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D5', 'C10', 'C3', 'C7', 'C13']],
+  const g = custom({ hands: [ALMOST, JUNK[0]],
     stock: ['C12', 'D6'], pile: ['H9', 'D11'], turn: 0 });
   const ts = g.turnSeq;
   act(g, 0, { t: 'take' });
@@ -840,23 +783,24 @@ test('Zeitablauf: ein Zeitablauf pro Zug, Uhr pro Zug (turnSeq), gezogene Karte 
 test('Automatik legt streng die unwichtigste Karte ab – auch nach vielem Umdrehen (Befund: Prüfsumme/Lücke mehr)', () => {
   // Prüfer-Lage: 8× umgedreht, seq 62 – früher legte die Automatik H2 ab und brach Herz A-2-3 auf
   const hand = ['H14', 'H2', 'S11', 'S9', 'C5', 'S7', 'D10', 'S13', 'S14', 'H3', 'D3', 'S3', 'C3'];
-  const s = E.createGame(people(4), { level: 'normal', decks: 1, startBy: 'set', startSeat: 1, rng: mulberry32(1) });
+  const s = E.createGame(people(3), { startBy: 'set', startSeat: 1, rng: mulberry32(1) });
   s.players[1].hand = hand.slice(); s.step = 'discard'; s.taken = null; s.flips = 8; s.seq = 62;
-  assert.equal(E.worstCard(hand, s.lens, 1, null), 'D3');
-  assert.equal(refWorst(hand, s.lens, 1, null), 'D3');
+  assert.equal(E.worstCard(hand, s.lens, null), 'D3');
+  assert.equal(refWorst(hand, s.lens, null), 'D3');
   assert.deepEqual(E.autoStep(s, 1), { t: 'discard', card: 'D3' });
   for (let f = 0; f < 20; f++) { s.flips = f; s.seq = 50 + f; assert.equal(E.autoStep(s, 1).card, 'D3'); }
   // Zeitablauf-Partien Schritt für Schritt: vor einer nachgewiesenen Wiederholung immer worstCard
   const rng = mulberry32(8080);
   let checked = 0, flipped = 0;
-  const cases = [['normal', 4, 1], ['normal', 6, 1.5], ['normal', 7, 2], ['sehr', 5, 1.5], ['schwer', 3, 1.5], ['sehr', 2, 'auto']];
-  for (const [lv, n, decks] of cases) for (let k = 0; k < 2; k++) {
-    const g = E.createGame(people(n), { rng, level: lv, decks });
+  for (let k = 0; k < 60; k++) {
+    const g = E.createGame(people(2 + (k % 2)), { rng, elf: k % 4 < 2 });
+    // echte Partien drehen den Stapel selten dreimal um: jede zweite beginnt so, als wäre das schon geschehen
+    if (k % 2) g.flips = E.STALL_FLIPS + 3;
     for (let st = 0; st < 1500 && g.phase === 'play'; st++) {
       const a = E.autoStep(g, g.turn);
       if (a.t === 'discard' && !g.stall) {
         const p = g.players[g.turn];
-        assert.equal(a.card, E.worstCard(p.hand, g.lens, g.decks, g.taken, g.extra), 'Automatik = worstCard');
+        assert.equal(a.card, E.worstCard(p.hand, g.lens, g.taken), 'Automatik = worstCard');
         checked++;
         if (g.flips >= E.STALL_FLIPS) flipped++;
       }
@@ -871,7 +815,7 @@ test('Schleifen-Erkennung: nur eine echte Wiederholung schaltet das Sicherheitsn
   const rng = mulberry32(2718);
   let stalls = 0;
   for (let k = 0; k < 200 && stalls < 3; k++) {
-    const g = E.createGame(people(2 + (k % 2)), { rng, level: 'sehr', decks: 'auto' });
+    const g = E.createGame(people(2 + (k % 2)), { rng });
     let turns = 0;
     while (g.phase === 'play') {
       assert.ok(++turns < 20000, 'Partie endet');
@@ -885,11 +829,11 @@ test('Schleifen-Erkennung: nur eine echte Wiederholung schaltet das Sicherheitsn
     }
     assert.deepEqual(clone(g), g, 'reines JSON');
   }
-  assert.ok(stalls >= 1, 'Wiederholung kommt vor und wird erkannt');
+  // (echte Wiederholungen sind mit 10 Karten selten; die gebaute Lage unten prüft die Erkennung sicher)
   // gleicher Stand zweimal beim Umdrehen → stall
   const hands = [
-    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4', 'C10', 'C12'],
-    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3', 'C7', 'C13']
+    ['H2', 'H3', 'H9', 'S5', 'S6', 'S11', 'D2', 'D7', 'D13', 'C4'],
+    ['H5', 'H6', 'H12', 'S2', 'S8', 'S13', 'D4', 'D5', 'D10', 'C3']
   ];
   const g = custom({ hands, stock: [], pile: ['D9', 'S4', 'D12'], turn: 0 });
   const snap = clone(g);
@@ -901,7 +845,7 @@ test('Schleifen-Erkennung: nur eine echte Wiederholung schaltet das Sicherheitsn
 });
 
 test('Ungültige Aktionen verändern nie den Zustand; falsche Plätze und Formen', () => {
-  const g = E.createGame(people(3), { rng: mulberry32(8) });
+  const g = E.createGame(people(3), { rng: mulberry32(8), elf: false });
   const t = g.turn;
   for (const seat of [-1, 3, 1.5, 'x', null]) rejects(g, seat, { t: 'draw' });
   rejects(g, (t + 1) % 3, { t: 'draw' });
@@ -924,11 +868,10 @@ function randomAction(g, rng) {
     { t: 'discard', card: rng() < 0.7 && g.players[g.turn] ? g.players[g.turn].hand[Math.floor(rng() * g.players[g.turn].hand.length)] : all[Math.floor(rng() * all.length)] };
   return { seat, a };
 }
-function playRandom(n, lv, decks, rng, opt) {
-  const g = E.createGame(people(n), { rng, level: lv, decks, startBy: 'after', startSeat: Math.floor(rng() * n) });
+function playRandom(n, elf, rng, opt) {
+  const g = E.createGame(people(n), { rng, elf, startBy: 'after', startSeat: Math.floor(rng() * n) });
   const deck0 = sorted(g.stock.concat(...g.players.map((p) => p.hand)));
-  const L = LV[lv];
-  assert.equal(g.decks, E.deckFor(n, decks, lv));
+  assert.deepEqual(deck0, sorted(allFaces()));
   let steps = 0;
   while (g.phase === 'play' && steps < opt.max) {
     steps++;
@@ -974,23 +917,24 @@ function playRandom(n, lv, decks, rng, opt) {
   if (g.phase === 'over') {
     stats.wins++;
     assert.equal(g.reveal.seat, g.winner);
-    assert.ok(refWin(g.players[g.winner].hand, L.lens));
+    assert.ok(refWin(g.players[g.winner].hand, LENS));
+    assert.equal(g.players[g.winner].hand.length, HAND);
+    assert.deepEqual(g.reveal.rest, []);
   }
   return g;
 }
 
-test('Zufallspartien (alle Stufen, Spielerzahlen, Decks): Legalität, Folgezustand und ev wie Referenz, Karten erhalten', () => {
+test('Zufallspartien (2 und 3 Spieler, mit und ohne elfte Karte): Legalität, Folgezustand und ev wie Referenz, Karten erhalten', () => {
   const rng = mulberry32(20261204);
-  for (let round = 0; round < 10; round++) {
-    for (const lv of Object.keys(LV)) for (let n = 2; n <= LV[lv].max; n++) {
-      const decks = ['auto', 1, 1.5, 2][Math.floor(rng() * 4)];
-      playRandom(n, lv, decks, rng, { max: 250, bot: round % 2 ? 0.8 : 0.4, views: round % 5 === 0 });
+  for (let round = 0; round < 40; round++) {
+    for (const n of [2, 3]) for (const elf of [true, false]) {
+      playRandom(n, elf, rng, { max: 250, bot: round % 2 ? 0.8 : 0.4, views: round % 5 === 0 });
     }
   }
-  assert.ok(stats.games >= 150, 'Partien: ' + stats.games);   // 10 Runden × 15 Besetzungen
+  assert.ok(stats.games >= 160, 'Partien: ' + stats.games);
   assert.ok(stats.wins > 60, 'Siege: ' + stats.wins);
-  assert.ok(stats.flips > 50, 'Umdrehen kommt vor: ' + stats.flips);
-  assert.ok(stats.takes > 500 && stats.rejected > 1000 && stats.finishSteps > 40);
+  assert.ok(stats.flips > 30, 'Umdrehen kommt vor: ' + stats.flips);
+  assert.ok(stats.takes > 500 && stats.rejected > 1000 && stats.finishSteps > 40, JSON.stringify(stats));
   if (process.env.NAURANG_STATS) console.log(JSON.stringify(stats));
 });
 
@@ -1000,11 +944,10 @@ test('Lange Stapel-Zyklen: Nehmen-nur-Lage aus kleinen Restmengen wie Referenz',
   const before = stats.flipOnlyTake;
   for (let k = 0; k < 150; k++) {
     const n = 2 + (k % 2);
-    const deck = E.buildDeck(1, rng);
+    const deck = E.buildDeck();
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    const hands = Array.from({ length: n }, () => deck.splice(0, 12));
+    const hands = Array.from({ length: n }, () => deck.splice(0, HAND));
     const g = custom({ hands, stock: deck.splice(0, Math.floor(rng() * 2)), pile: deck.splice(0, 1 + Math.floor(rng() * 2)), turn: k % n });
-    g.decks = 1;
     const deck0 = sorted(g.stock.concat(g.pile, ...g.players.map((p) => p.hand)));
     for (let st = 0; st < 120 && g.phase === 'play'; st++) {
       const seat = g.turn, legal = E.legalActions(g, seat);
@@ -1023,12 +966,12 @@ test('Lange Stapel-Zyklen: Nehmen-nur-Lage aus kleinen Restmengen wie Referenz',
 });
 
 /* ---------- Bots und Zeitablauf allein ---------- */
-function drive(n, lv, decks, rng, chooser, limit) {
-  const g = E.createGame(people(n), { rng, level: lv, decks });
+function drive(n, elf, rng, chooser, limit) {
+  const g = E.createGame(people(n), { rng, elf });
   const deck0 = sorted(g.stock.concat(...g.players.map((p) => p.hand)));
   let steps = 0;
   while (g.phase === 'play') {
-    assert.ok(++steps < limit, 'Partie endet (' + lv + ', ' + n + ' Spieler, ' + g.decks + ' Decks)');
+    assert.ok(++steps < limit, 'Partie endet (' + n + ' Spieler)');
     const seat = g.turn;
     assert.deepEqual(E.clockSeats(g), [seat]);
     const a = chooser(g, seat);
@@ -1040,30 +983,23 @@ function drive(n, lv, decks, rng, chooser, limit) {
   return g;
 }
 
-test('Nur Bots und nur Zeitablauf: alle Stufen, Spielerzahlen und Decks enden immer mit einem Sieger', () => {
+test('Nur Bots und nur Zeitablauf: 2 und 3 Spieler, mit und ohne elfte Karte, enden immer mit einem Sieger', () => {
   const rng = mulberry32(4242);
-  let games = 0, net = 0;
-  for (const lv of Object.keys(LV)) for (let n = 2; n <= LV[lv].max; n++) for (const decks of ['auto', 2]) {
-    for (let k = 0; k < 9; k++) {
-      const bot = k % 2 === 1, g = drive(n, lv, decks, rng, bot ? E.botAction : E.autoAction, 30000);
-      if (bot ? g.flips >= E.STALL_FLIPS : g.stall) net++;
-      games++;
-    }
-  }
-  // bekannte Härtefälle: wenige Spieler, Sehr schwer – ohne Sicherheitsnetz liefen hier einzelne Partien ewig
-  for (let k = 0; k < 60; k++) {
-    const bot = k % 4 < 2, g = drive(2 + (k % 2), 'sehr', 'auto', rng, bot ? E.botAction : E.autoAction, 30000);
+  let games = 0, net = 0, turns = 0;
+  for (let k = 0; k < 400; k++) {
+    const bot = k % 2 === 1, g = drive(2 + ((k >> 1) % 2), (k >> 2) % 2 === 0, rng, bot ? E.botAction : E.autoAction, 30000);
     if (bot ? g.flips >= E.STALL_FLIPS : g.stall) net++;
-    games++;
+    games++; turns += g.turns;
   }
-  assert.ok(games > 300);
-  assert.ok(net > 0, 'Sicherheitsnetz wurde gebraucht und hat geholfen');
+  assert.ok(games >= 400);
+  assert.ok(turns / games < 60, 'Partien bleiben kurz: im Mittel ' + (turns / games).toFixed(1) + ' Züge');
+  if (process.env.NAURANG_STATS) console.log('Sicherheitsnetz gebraucht: ' + net + ', Züge im Mittel ' + (turns / games).toFixed(1));
 });
 
 test('Automatik und Bots sind deterministisch (gleicher Zustand → gleicher Zug, kein Zufall nötig)', () => {
   const rng = mulberry32(55);
   for (let k = 0; k < 40; k++) {
-    const g = E.createGame(people(3), { rng, level: ['normal', 'schwer', 'sehr'][k % 3] });
+    const g = E.createGame(people(3), { rng, elf: k % 2 === 0 });
     for (let st = 0; st < 60 && g.phase === 'play'; st++) {
       const c = clone(g);
       const a1 = E.autoStep(g, g.turn), a2 = E.autoStep(c, c.turn);
@@ -1077,53 +1013,58 @@ test('Automatik und Bots sind deterministisch (gleicher Zustand → gleicher Zug
 });
 
 test('Bot-Gedächtnis: legt bei Gleichstand nicht ab, was der Nächste zuletzt offen genommen hat', () => {
-  // Platz 0 hat komplette Reihen + zwei gleichwertige lose Karten C9 und D5 (je 0 Nachbarn) und eine gezogene.
+  // Platz 0 fehlt D11; C5 und die gezogene S13 sind gleich unwichtig (beide ohne Nachbarn).
   const g = custom({
-    hands: [['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C2', 'C9'],
-      ['H5', 'H6', 'H12', 'S2', 'S8', 'S12', 'D4', 'D13', 'C10', 'C3', 'C7', 'C13']],
+    hands: [['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'C5'], JUNK[0].map((c) => (c === 'C3' ? 'C7' : c))],
     stock: ['C12', 'D6', 'S13'], pile: ['H8'], turn: 0
   });
-  g.players[0].hand = ['H14', 'H2', 'H3', 'H4', 'S5', 'S6', 'S7', 'D9', 'D10', 'D11', 'C5', 'S10'];
-  act(g, 0, { t: 'draw' });   // S13 → Hand hat C5, S10, S13 lose
+  act(g, 0, { t: 'draw' });   // S13
   // Automatik (ohne Gedächtnis): nach Nachbarn/Rang
   const auto = E.autoStep(g, 0).card;
+  assert.equal(auto, 'C5');
   g.players[1].took = [E.face(auto)];   // der Nächste hat genau dieses Bild zuletzt genommen
   const bot = E.botAction(g, 0).card;
-  assert.notEqual(bot, auto, 'Bot meidet das Bild, das der Nächste sammelt');
-  assert.equal(E.missing(g.players[0].hand.filter((c) => c !== bot), [4, 3, 3], 1), E.missing(g.players[0].hand.filter((c) => c !== auto), [4, 3, 3], 1));
+  assert.equal(bot, 'S13', 'Bot meidet das Bild, das der Nächste sammelt');
+  assert.equal(E.missing(g.players[0].hand.filter((c) => c !== bot), [4, 3, 3]), E.missing(g.players[0].hand.filter((c) => c !== auto), [4, 3, 3]));
 });
 
 test('viewFor: Zuschauer, eigene Hand, Spielhilfe, Kopien statt Verweise', () => {
-  const g = E.createGame(people(3), { rng: mulberry32(12), level: 'schwer', decks: 1.5, startBy: 'set', startSeat: 1 });
+  const g = E.createGame(people(3), { rng: mulberry32(12), elf: false, startBy: 'set', startSeat: 1 });
   const vs = checkView(g, -1);
   assert.equal(vs.my, null);
   assert.ok(vs.players.every((p) => p.hand === null));
-  assert.equal(vs.game, 'naurang'); assert.equal(vs.level, 'schwer'); assert.equal(vs.decks, 1.5);
-  assert.deepEqual(vs.lens, [4, 3, 3, 3]); assert.equal(vs.hand, 13); assert.equal(vs.top, null);
+  assert.equal(vs.game, 'naurang'); assert.equal(vs.decks, 1); assert.equal(vs.cards, 52); assert.equal(vs.elf, false);
+  assert.ok(!('level' in vs), 'keine Stufen mehr');
+  assert.deepEqual(vs.lens, [4, 3, 3]); assert.equal(vs.hand, 10); assert.equal(vs.top, null);
   assert.deepEqual(vs.clock, [1]); assert.equal(vs.step, 'draw'); assert.equal(vs.startBy, 'set');
   const v1 = checkView(g, 1);
   assert.equal(v1.my.myTurn, true); assert.equal(v1.my.step, 'draw'); assert.equal(v1.my.canDraw, true);
   assert.equal(v1.my.canTake, false); assert.equal(v1.my.take, null);
-  assert.equal(v1.my.missing, E.missing(g.players[1].hand, [4, 3, 3, 3], 1.5));
+  assert.equal(v1.my.missing, E.missing(g.players[1].hand, [4, 3, 3]));
   const v0 = checkView(g, 0);
   assert.equal(v0.my.myTurn, false); assert.equal(v0.my.step, null); assert.equal(v0.my.canDraw, false);
   assert.equal(typeof v0.my.missing, 'number');
+  // elfte Karte: der Startspieler sieht „ablegen“, alle 11 Karten erlaubt, nichts gesperrt
+  const e = E.createGame(people(2), { rng: mulberry32(13), startBy: 'set', startSeat: 0 });
+  const ve = checkView(e, 0);
+  assert.equal(ve.step, 'discard'); assert.equal(ve.my.canDiscard, true); assert.equal(ve.my.locked, null); assert.equal(ve.my.drawn, null);
+  assert.equal(ve.my.discardable.length, 11); assert.equal(ve.players[0].n, 11); assert.equal(ve.players[1].n, 10);
   // Änderungen an der Sicht ändern den Zustand nicht
   const before = JSON.stringify(g);
   v1.players[1].hand.push('X'); v1.ev.t = 'kaputt'; v1.lens.push(9); v1.my.rows.push(['Y']);
   assert.equal(JSON.stringify(g), before);
 });
 
-test('Laufzeit: missing für 14-Karten-Hände bleibt schnell (Mittel < 2 ms)', () => {
+test('Laufzeit: missing für 11-Karten-Hände bleibt schnell (Mittel < 2 ms)', () => {
   const rng = mulberry32(777);
-  const deck = E.buildDeck(2, rng);
+  const deck = E.buildDeck();
   let worst = 0;
   const t0 = process.hrtime.bigint();
   const N = 400;
   for (let k = 0; k < N; k++) {
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     const t = process.hrtime.bigint();
-    E.missing(deck.slice(0, 14), [4, 4, 3, 3], 2);
+    E.missing(deck.slice(0, 11), [4, 3, 3]);
     worst = Math.max(worst, Number(process.hrtime.bigint() - t) / 1e6);
   }
   const avg = Number(process.hrtime.bigint() - t0) / 1e6 / N;
