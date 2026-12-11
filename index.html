@@ -3115,7 +3115,7 @@ html[data-table="stahl"] .menu-btns .btn { font-size: 14px; letter-spacing: .04e
    ==================================================================== */
 
 /* ---------- Die alten Variablen bekommen innerhalb der Oberfläche die Markenwerte ---------- */
-#k #start, #k #connect, #k #lobby, #k .sheet-wrap, #k .toast {
+#k #start, #k #connect, #k #lobby, #k .sheet-wrap, #k .toast, #k .over-box, #k .won-box {
   color-scheme: dark;
   --ink: var(--ds-ink); --mute: var(--ds-ink-2); --gold: var(--ds-ink); --gold-d: var(--ds-ink-2);
   --acc: var(--ds-acc-rgb); --on-acc: var(--ds-on-acc); --dk: 9, 9, 12; --dim: rgba(9, 9, 12, .6);
@@ -3149,13 +3149,13 @@ html#k:not(.fx-0) .fxa-back.fxa-light:not(.fxa-play) .fxa-gl { filter: grayscale
 html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-nogl { opacity: .3; mix-blend-mode: screen; }
 
 /* ---------- Schrift: Wörter und Zahlen in der Display-Schrift, nie versal gesperrt ---------- */
-#k :is(#start, #connect, #lobby, .sheet-wrap) :is(.btn, .logo, .tb-title, .sheet-head h2, .mini-title, .cbx, .dialog h2, .con-box h2, .seg button, .pick button, .dz button,
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) :is(.btn, .logo, .tb-title, .sheet-head h2, .mini-title, .cbx, .dialog h2, h2, .rank b, .rank-name, .dk-hstamp, .dk-hname, .dk-hav, .dk-pn, .dk-pav, .dk-pname, .dk-tn, .dk-rc, .wall-row, .con-box h2, .seg button, .pick button, .dz button,
   .set-head, .opt-val, .gb-text b, .gt-name, .code-big, .menu-code b, .rgame, .lobby-look, .rooms-empty p, .av, .seat-count, .live-count, .btn-count, .gbadge, .occ.num) {
   font-family: var(--ds-f-display); text-transform: none; font-variant-caps: normal; letter-spacing: 0; text-shadow: none;
 }
 
 /* ---------- Knöpfe: greifbar, mit Kante; gedrückt sinken sie ein ---------- */
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:not(.tgl) {
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn:not(.tgl) {
   min-height: 54px; padding: 0 22px; border: 0; border-radius: var(--ds-r-m);
   font-size: 17px; font-weight: 700; line-height: 1.1;
   color: var(--ds-on-acc);
@@ -3164,32 +3164,32 @@ html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-nogl { opacity: .3; mix-blend-mo
   transform: none; filter: none;
   transition: transform var(--ds-t-fast) var(--ds-ease-out), box-shadow var(--ds-t-fast) var(--ds-ease-out), background-color var(--ds-t-fast);
 }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:not(.tgl):active {
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn:not(.tgl):active {
   transform: translateY(3px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 0 color-mix(in srgb, var(--ds-acc) 58%, #000), 0 6px 16px rgba(var(--ds-acc-rgb), .22);
 }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.sec {
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.sec {
   color: var(--ds-ink); background: var(--ds-s2);
   box-shadow: inset 0 0 0 1px var(--ds-line), inset 0 1px 0 rgba(255, 255, 255, .07), 0 4px 0 #050507;
 }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.sec:active { box-shadow: inset 0 0 0 1px var(--ds-line), 0 1px 0 #050507; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.ghost { color: var(--ds-ink-2); background: none; box-shadow: none; font-weight: 600; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.danger {
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.sec:active { box-shadow: inset 0 0 0 1px var(--ds-line), 0 1px 0 #050507; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.ghost { color: var(--ds-ink-2); background: none; box-shadow: none; font-weight: 600; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.danger {
   color: #ffd3d8; background: rgba(255, 77, 94, .14);
   box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .38), 0 4px 0 #050507;
 }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.small { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.big { min-height: 62px; font-size: 19px; border-radius: 20px; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:disabled { opacity: .38; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .icon-btn { border-radius: 50%; color: var(--ds-ink); }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.small { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn.big { min-height: 62px; font-size: 19px; border-radius: 20px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .btn:disabled { opacity: .38; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .icon-btn { border-radius: 50%; color: var(--ds-ink); }
 #k :is(#start, #lobby) .icon-btn { width: 44px; height: 44px; background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
 #k :is(#start, #lobby) .icon-btn svg { width: 22px; height: 22px; }
-#k :is(#start, #connect, #lobby, .sheet-wrap) .icon-btn:active { background: var(--ds-s3); }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) .icon-btn:active { background: var(--ds-s3); }
 @media (hover: hover) and (pointer: fine) {
-  #k :is(#start, #connect, #lobby, .sheet-wrap) :is(.btn, .seg button, .dz button, .game-banner.host, .game-tile, .pick button, .rrow):hover { filter: brightness(1.1); }
+  #k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) :is(.btn, .seg button, .dz button, .game-banner.host, .game-tile, .pick button, .rrow):hover { filter: brightness(1.1); }
   #k :is(#start, #lobby, .sheet-wrap) .icon-btn:hover { opacity: 1; background: var(--ds-s3); }
 }
-#k :is(#start, #connect, #lobby, .sheet-wrap) :focus-visible { outline: 2px solid var(--ds-ink); outline-offset: 3px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) :focus-visible { outline: 2px solid var(--ds-ink); outline-offset: 3px; }
 
 /* ---------- Eingaben und Meldungen ---------- */
 #k .sheet-wrap input[type="text"], #k #start input[type="text"], #k .sheet-wrap .link-out {
@@ -3418,6 +3418,68 @@ html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-nogl { opacity: .3; mix-blend-mo
 #k .prow .psub { color: var(--ds-ink-2); }
 #k .wall { border-radius: var(--ds-r-m); background: var(--ds-s2); box-shadow: none; }
 #k :is(#start, .sheet-wrap) input[type="text"]:focus-visible { outline: none; }
+
+/* ====================================================================
+   Ergebnis: Rundenende und Sieg in derselben Sprache – der Sieger steht auf der hellen Zeile
+   ==================================================================== */
+#k body[data-game="durak"] :is(.over-box, .won-box) { --ds-acc-rgb: var(--ds-durak); --ds-acc: rgb(var(--ds-durak)); }
+#k body[data-game="naurang"] :is(.over-box, .won-box) { --ds-acc-rgb: var(--ds-naurang); --ds-acc: rgb(var(--ds-naurang)); --ds-on-acc: #02201c; }
+#k #over { background: rgba(4, 4, 6, .74); }
+#k #durak .dk-over { background: linear-gradient(to top, rgba(4, 4, 6, .92) 0%, rgba(4, 4, 6, .55) 45%, rgba(4, 4, 6, 0) 75%); }
+#k #naurang .nr-over { background: linear-gradient(to top, rgba(4, 4, 6, .7) 0%, rgba(4, 4, 6, 0) 34%); }
+#k .over-box, #k .won-box { background: var(--ds-s1); border-radius: var(--ds-r-xl); box-shadow: inset 0 0 0 1px var(--ds-line), inset 0 1px 0 rgba(255, 255, 255, .08), var(--ds-sh-3); }
+#k .over-box { max-width: 380px; padding: 26px 18px 18px; gap: 14px; }
+#k .over-box.dk-obox { max-width: 520px; padding: 16px 16px max(14px, var(--sab)); gap: 12px; border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0; }
+#k .over-box.nr-obox { padding-top: 4px; }
+#k .won-box { padding: 18px 18px 16px; gap: 10px; }
+#k :is(.over-box, .won-box) h2 { font-size: 32px; font-weight: 800; letter-spacing: -.025em; line-height: 1.05; color: var(--ds-ink); }
+#k .won-box h2 { font-size: 24px; }
+#k .over-star, #k .won-star { color: var(--ds-acc); filter: drop-shadow(0 0 14px rgba(var(--ds-acc-rgb), .6)); }
+#k .over-note, #k .won-box p { font-size: 15px; color: var(--ds-ink-2); }
+#k .over-list, #k .over-ranks { gap: 6px; }
+#k .rank { min-height: 50px; padding: 6px 14px; border-radius: var(--ds-r-m); background: var(--ds-s2); font-size: 16px; box-shadow: none; }
+#k .rank b { min-width: 24px; font-size: 18px; font-weight: 800; color: var(--ds-ink-3); }
+#k .rank-name { font-size: 17px; font-weight: 700; color: var(--ds-ink); }
+#k .rank-tag { font-size: 13px; color: var(--ds-ink-2); }
+#k .rank.me { background: var(--ds-s3); }
+#k .rank.first { background: var(--ds-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+#k .rank.first b, #k .rank.first .rank-name { color: var(--ds-on-light); }
+#k .rank.first .rank-tag { color: #55535f; font-weight: 600; }
+#k .rank.last { box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .4); }
+#k .rank.last b, #k .rank.last .rank-tag, #k .rank-sub { color: #ff8f9a; }
+#k :is(.over-box, .won-box) .wall { padding: 12px 14px; border-radius: var(--ds-r-m); background: var(--ds-s0); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k :is(.over-box, .won-box) .wall-title { color: var(--ds-ink-3); font-size: 12px; }
+#k :is(.over-box, .won-box) .wall-row .tally { color: var(--ds-acc); }
+#k :is(.over-box, .won-box) .tally { color: var(--ds-ink-2); }
+#k .over-btns { gap: 12px; }
+#k .over-box .emo-btn { color: var(--ds-ink); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line), 0 4px 0 #050507; }
+#k .over-box .wait { color: var(--ds-ink-2); }
+/* Durak und Naurang: Kopf mit Stempel, Plätze */
+#k .dk-hero { padding: 10px 12px 10px 8px; border-radius: var(--ds-r-m); background: rgba(255, 77, 94, .12); box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .42); }
+#k .dk-hstamp { border-color: var(--ds-bad); color: var(--ds-bad); font-weight: 800; letter-spacing: .06em; border-radius: 10px; }
+#k .dk-hero.draw { background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .dk-hero.draw .dk-hstamp { color: var(--ds-ink-2); border-color: var(--ds-ink-3); }
+#k .dk-hav, #k .dk-pav { background: linear-gradient(160deg, hsl(var(--av-h, 30), 74%, 60%), hsl(calc(var(--av-h, 30) + 28), 68%, 42%)); }
+#k .dk-hav { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 2.5px var(--ds-bad); }
+#k .dk-hname { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--ds-ink); }
+#k .dk-hero .dk-tl { color: #ff8f9a; }
+#k .nr-hero { background: rgba(var(--ds-acc-rgb), .12); box-shadow: inset 0 0 0 1px rgba(var(--ds-acc-rgb), .5); }
+#k .nr-hero .dk-hav { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 2.5px var(--ds-acc); }
+#k .nr-hstamp { border-color: var(--ds-acc); color: var(--ds-acc); }
+#k .nr-hero .dk-tl { color: var(--ds-acc); }
+#k .nr-grip::before { background: var(--ds-s3); }
+#k .dk-place { min-height: 46px; padding: 4px 12px; border-radius: var(--ds-r-m); background: var(--ds-s2); }
+#k .dk-place.me { background: var(--ds-s3); box-shadow: none; }
+#k .dk-pn { font-size: 18px; color: var(--ds-ink-3); }
+#k .dk-place.first .dk-pn { color: var(--ds-acc); }
+#k .dk-pname { font-size: 17px; font-weight: 700; color: var(--ds-ink); }
+#k .dk-tl { color: var(--ds-ink-2); }
+#k .dk-streak { color: var(--ds-ink-2); }
+/* Naurang-Endkarte ist nur eine Vorschau (200 pt hoch): enger, damit die Knöpfe sichtbar bleiben */
+#k .over-box.nr-obox { gap: 8px; padding: 4px 14px max(10px, var(--sab)); }
+#k .nr-obox .nr-hero { padding: 6px 10px 6px 6px; }
+#k .nr-obox .over-btns .btn, #k .dk-obox .over-btns .btn { min-height: 48px; }
+#k .nr-obox .over-btns { margin-bottom: 4px; }
 
 </style>
 <style>
@@ -3910,7 +3972,7 @@ html:not(.fx-0) .over.open.shown .over-btns > .btn, html:not(.fx-0) .over.open.s
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 05:31</div>
+      <div class="build">Version 2026-12-11 05:41</div>
       </div>
     </div>
   </section>
