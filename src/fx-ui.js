@@ -1,5 +1,5 @@
 /* fx-ui – Bewegung und Saft für die Oberfläche außerhalb der Karten (Vorbild Balatro / Revolut):
- * Knöpfe mit Gewicht (Stauchen, Welle, Glanz, Funken), gleitende Segment-Auswahl, Titel-Buchstaben, Bildschirm-Wisch,
+ * Knöpfe mit Gewicht (Stauchen, Federn beim Loslassen, Herzschlag, Welle, Glanz, Funken), gleitende Segment-Auswahl, Titel-Buchstaben, Bildschirm-Wisch,
  * große Wörter Buchstabe für Buchstabe, Zähler mit Pop und Hochzählen, Zugwechsel-Hüpfer, „Du bist dran“, Lobby-Pops,
  * gestaffelte Blätter, Spotlight unter der Maus.
  * Hängt nur an allgemeinen Klassen (.btn, .seg, .sheet-wrap, .tbar, .opp, .dkc …) und beobachtet das DOM – neue Knöpfe,
@@ -61,12 +61,22 @@
   function isPrimary(b) {
     return b.classList.contains('btn') && !/(^| )(sec|ghost|danger|small|away|quiet)( |$)/.test(b.className);
   }
-  function squash(b) {
+  /* Drücken hält CSS (:active, gestaucht); beim Loslassen schnellt der Knopf über die Ruhelage hinaus und pendelt aus */
+  function release(b) {
     var big = b.classList.contains('btn');
     anim(b, big
-      ? [{ scale: '1 1' }, { scale: '1.04 .88', offset: .22 }, { scale: '.972 1.05', offset: .5 }, { scale: '1.012 .988', offset: .76 }, { scale: '1 1' }]
-      : [{ scale: '1 1' }, { scale: '1.07 .9', offset: .25 }, { scale: '.96 1.05', offset: .55 }, { scale: '1 1' }],
-      { duration: big ? 440 : 360, easing: 'ease-out' });
+      ? [{ scale: '.955 .9' }, { scale: '1.07 .9', offset: .2 }, { scale: '.965 1.07', offset: .44 }, { scale: '1.022 .982', offset: .68 }, { scale: '.995 1.004', offset: .86 }, { scale: '1 1' }]
+      : [{ scale: '.9 .9' }, { scale: '1.12 .92', offset: .24 }, { scale: '.95 1.07', offset: .52 }, { scale: '1.02 .99', offset: .78 }, { scale: '1 1' }],
+      { duration: big ? 520 : 420, easing: 'ease-out' });
+  }
+  /* Herzschlag des Hauptknopfs: ein Ring löst sich vom Rand, der Knopf zuckt leicht mit */
+  function beat(b, r) {
+    var d = boxOver(b, 'fxu-beat', r);
+    if (!d) return;
+    var sx = 1 + 26 / r.width, sy = 1 + 26 / r.height;
+    var a = anim(d, [{ scale: '1 1', opacity: .95 }, { scale: sx + ' ' + sy, opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'both' });
+    if (a) a.onfinish = a.oncancel = function () { gone(d); }; else gone(d);
+    anim(b, [{ scale: '1 1' }, { scale: '1.045 1.06', offset: .22 }, { scale: '.99 .985', offset: .55 }, { scale: '1 1' }], { duration: 460, easing: 'ease-out' });
   }
   function ripple(b, x, y) {
     var r = b.getBoundingClientRect();
@@ -97,13 +107,19 @@
     downBtn = b;
     if (!b) return;
     segRemember(b);
-    squash(b);
     if (b.matches('.btn, .seg button, .dz button, .game-tile, .rrow, .game-banner')) ripple(b, e.clientX, e.clientY);
+  }), true);
+  doc.addEventListener('pointerup', safe(function (e) {
+    var b = downBtn;
+    if (!P() || !b || !b.contains(e.target) || b.disabled) return;
+    release(b);
   }), true);
   doc.addEventListener('click', safe(function (e) {
     if (!P()) return;
     var b = pressable(e.target);
-    if (!b || !isPrimary(b)) return;
+    if (!b) return;
+    if (!e.detail && now() - lastDown > 700) release(b);   /* Tastatur (Enter/Leertaste): kein pointerup */
+    if (!isPrimary(b)) return;
     var x = e.clientX, y = e.clientY;
     if (!x && !y) { var c = FX.centerOf(b); x = c.x; y = c.y; }
     var acc = accCss(1);
@@ -119,20 +135,24 @@
     b._fxuSh = now();
     sheen(b, 560);
   }), true);
-  /* Hauptknopf glänzt ab und zu von selbst (nur Stufe 2, nur wenn er wirklich oben liegt) */
+  /* Hauptknopf lädt ein: Herzschlag (Ring + Zucken), auf Stufe 2 dazu ein Glanzstreifen – nur wenn er wirklich oben liegt */
   var IDLE = '.btn.big:not(.sec):not(.ghost):not(.danger), .foot > .btn:not(.sec):not(.ghost):not(.danger), .over.open .over-btns > .btn:not(.sec)';
+  var beatN = 0;
   win.setInterval(safe(function () {
-    if (P() < 2 || doc.visibilityState === 'hidden' || now() - lastDown < 1200) return;
-    var l = doc.querySelectorAll(IDLE), done = 0;
-    for (var i = 0; i < l.length && done < 2; i++) {
+    beatN++;
+    if (!P() || FX.lite() || doc.visibilityState === 'hidden' || now() - lastDown < 1500 || now() < quietUntil + 600) return;
+    if (P() < 2 && beatN % 2) return;
+    var l = doc.querySelectorAll(IDLE);
+    for (var i = 0; i < l.length; i++) {
       var b = l[i];
       if (b.disabled) continue;
       var r = b.getBoundingClientRect();
       if (!onTop(b, r)) continue;
-      sheen(b, 820, r);
-      done++;
+      beat(b, r);
+      if (P() > 1 && beatN % 2) sheen(b, 820, r);
+      break;
     }
-  }), 4600);
+  }), 2700);
 
   /* ---------- Segment-Schalter: die Auswahl gleitet vom alten zum neuen Feld ---------- */
   var GROUP = '.seg, .dz, [role="tablist"], [role="radiogroup"]';
@@ -201,14 +221,9 @@
     var l = doc.querySelectorAll('.logo');
     for (var i = 0; i < l.length; i++) if (l[i].querySelector('.fxu-ll')) l[i].textContent = l[i].getAttribute('aria-label') || l[i].textContent;
   }
-  function intro() {
-    var st = doc.getElementById('start');
-    if (!st || FX.screen() !== 'start' || !P()) return;
-    st.classList.add('fxu-intro');
-    win.setTimeout(function () { st.classList.remove('fxu-intro'); }, 1700);
-  }
 
-  /* ================= 3. Bildschirmwechsel: Lichtwisch ================= */
+  /* ================= 3. Bildschirmwechsel: Lichtwisch (nur an den Tisch und vom Tisch weg; die Bewegung der Inhalte
+   * macht fx-screens.js) ================= */
   var wipeAt = 0;
   function wipe(back) {
     if (!P() || !canAnim || now() - wipeAt < 600) return;
@@ -426,7 +441,7 @@
     spotHide();
     watchBars(); watchSheets();
     if (P()) splitLogo();
-    if (d.was) wipe((ORDER[d.id] || 0) < (ORDER[d.was] || 0));
+    if (d.was && Math.max(ORDER[d.id] || 0, ORDER[d.was] || 0) >= 3) wipe((ORDER[d.id] || 0) < (ORDER[d.was] || 0));
   }));
   FX.on('level', safe(function (d) {
     if (d.power) { splitLogo(); return; }
@@ -444,6 +459,6 @@
   safe(function () {
     quietUntil = now() + 900;
     watchBars(); watchSheets();
-    if (P()) { splitLogo(); intro(); }
+    if (P()) splitLogo();
   })();
 })();
