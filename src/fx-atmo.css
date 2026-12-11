@@ -7,11 +7,12 @@ html:not(.fx-0) .fxa-back > *, html:not(.fx-0) .fxa-top > * { position: absolute
 
 /* ---------- Farbwirbel ---------- */
 /* Start, Verbinden, Lobby: kräftig. Das abgedunkelte Tischbild scheint noch etwas durch. */
-html:not(.fx-0) .fxa-gl { top: 0; left: 0; width: 100%; height: 100%; display: none; opacity: .8; transition: opacity .9s ease; }
+html:not(.fx-0) .fxa-gl { top: 0; left: 0; width: 100%; height: 100%; display: none; opacity: .9; transition: opacity .9s ease; }
 html:not(.fx-0) .fxa-hasgl .fxa-gl { display: block; }
-/* Am Spieltisch: nur ein lebendiger Lichtschein auf dem Tischbild – der Tisch bleibt der Tisch */
-html:not(.fx-0) .fxa-play .fxa-gl { opacity: .5; mix-blend-mode: soft-light; }
-html:not(.fx-0) .fxa-play.fxa-light .fxa-gl { opacity: .34; mix-blend-mode: multiply; }
+/* Am Spieltisch malt der Shader eine Lichtkarte (Mittelgrau = unverändert): wandernde Licht- und Schattenflecken
+   auf dem Tischbild – der Tisch bleibt der Tisch, im Mittel gleich hell */
+html:not(.fx-0) .fxa-play .fxa-gl { opacity: .92; mix-blend-mode: soft-light; }
+html:not(.fx-0) .fxa-play.fxa-light .fxa-gl { opacity: .8; }
 
 /* Rückfall ohne WebGL: drei weiche Farbflecken, die langsam kreisen */
 html:not(.fx-0) .fxa-nogl { top: -30%; left: -30%; width: 160%; height: 160%; opacity: .7; transition: opacity .9s ease;

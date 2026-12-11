@@ -1,0 +1,206 @@
+/* fx-moments – Zugwechsel (Lichtkegel, Platz-Ring, Band „Du bist dran“, Rand-Glühen) und Finale (Sieg / Niederlage).
+ * Nur transform und opacity bewegen sich. Bei html.fx-0 (Effekte aus, Ruhig-Modus) ist alles weg. */
+html.fx-0 #fxmLayer, html.fx-0 #fxmTop, html.fx-0 #fxmEdge { display: none; }
+html:not(.fx-0) #fxmLayer, html:not(.fx-0) #fxmTop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; contain: strict; }
+html:not(.fx-0) #fxmLayer { z-index: 56; }
+html:not(.fx-0) #fxmTop { z-index: 59; }
+
+/* ---------- Rand-Glühen, solange ich dran bin: atmet in der Akzentfarbe, unten am stärksten (dort liegt die Hand) ---------- */
+html:not(.fx-0) #fxmEdge {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; opacity: 0;
+  box-shadow: inset 0 0 0 2px rgba(var(--acc, 255, 190, 80), .7), inset 0 0 26px 2px rgba(var(--acc, 255, 190, 80), .34), inset 0 -30px 44px -20px rgba(var(--acc, 255, 190, 80), .6);
+  transition: opacity var(--ds-t-mid, .32s) var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1));
+}
+html:not(.fx-0) #fxmEdge.on { opacity: 1; animation: fxm-breathe 2.4s ease-in-out .5s infinite; }
+html.fx-1 #fxmEdge { box-shadow: inset 0 0 0 2px rgba(var(--acc, 255, 190, 80), .6), inset 0 -24px 36px -20px rgba(var(--acc, 255, 190, 80), .5); }
+html.fx-lite #fxmEdge.on { animation: none; }
+@keyframes fxm-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+
+/* ---------- Lichtkegel: wandert zum Spieler, der dran ist ---------- */
+html:not(.fx-0) .fxm-beam {
+  position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, .5) 0, rgba(var(--acc, 255, 190, 80), .42) 16%, rgba(var(--acc, 255, 190, 80), .14) 44%, rgba(var(--acc, 255, 190, 80), 0) 68%);
+}
+html:not(.fx-0) .fxm-beam.me { background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, .42) 0, rgba(var(--acc, 255, 190, 80), .4) 18%, rgba(var(--acc, 255, 190, 80), .13) 46%, rgba(var(--acc, 255, 190, 80), 0) 70%); }
+
+/* ---------- Ring am Platz dessen, der dran ist: pulsiert nach außen wie ein Echolot ---------- */
+html:not(.fx-0) .fxm-halo {
+  position: absolute; box-sizing: border-box; pointer-events: none; border: 2px solid rgba(var(--acc, 255, 190, 80), .95);
+  box-shadow: 0 0 10px rgba(var(--acc, 255, 190, 80), .6);
+  animation: fxm-ping 1.6s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)) infinite;
+}
+html.fx-lite .fxm-halo { animation: none; opacity: .7; }
+@keyframes fxm-ping {
+  0% { transform: scale(.94); opacity: 0; }
+  14% { transform: scale(1); opacity: .95; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+/* ---------- Band „DU BIST DRAN“ ---------- */
+html:not(.fx-0) .fxm-turn { position: absolute; left: 0; width: 100%; height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+html:not(.fx-0) .fxm-turn-b {
+  position: relative; display: block; flex: none; overflow: hidden; transform-origin: 50% 50%; will-change: transform, opacity;
+  padding: 7px 22px 6px; border-radius: 6px;
+  background: var(--btn-bg, linear-gradient(180deg, #f8d573, #e9b33b)); color: var(--btn-ink, #241a02);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .4) inset, 0 8px 22px rgba(0, 0, 0, .5), 0 0 30px rgba(var(--acc, 255, 190, 80), .7);
+  animation: fxm-turn .88s both;
+}
+html:not(.fx-0) .fxm-turn-t {
+  display: block; white-space: nowrap; text-transform: uppercase; letter-spacing: .06em;
+  font: italic 900 21px/1.1 var(--f-head, "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif);
+}
+html:not(.fx-0) .fxm-turn.strong .fxm-turn-b { padding: 10px 30px 9px; animation-duration: 1.22s; animation-name: fxm-turn-strong; }
+html:not(.fx-0) .fxm-turn.strong .fxm-turn-t { font-size: 30px; }
+/* Lichtstreif läuft einmal über das Band */
+html:not(.fx-0) .fxm-turn-s {
+  position: absolute; top: -20%; bottom: -20%; left: 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(-130%) skewX(-18deg); animation: fxm-streak .5s ease-out .12s both;
+}
+/* Striche links und rechts schießen vom Band nach außen */
+html:not(.fx-0) .fxm-turn-l, html:not(.fx-0) .fxm-turn-r {
+  flex: 1 1 0; min-width: 0; max-width: 240px; height: 3px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--acc, 255, 190, 80), 0), rgba(var(--acc, 255, 190, 80), 1));
+  transform-origin: 100% 50%; animation: fxm-wing .6s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)) .1s both;
+}
+html:not(.fx-0) .fxm-turn-r { transform-origin: 0 50%; background: linear-gradient(270deg, rgba(var(--acc, 255, 190, 80), 0), rgba(var(--acc, 255, 190, 80), 1)); }
+@keyframes fxm-turn {
+  0% { transform: scale(.25, 1.6) skewX(-8deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  17% { transform: scale(1.13, .9) skewX(-8deg); opacity: 1; }
+  29% { transform: scale(.96, 1.05) skewX(-8deg); }
+  40% { transform: scale(1) skewX(-8deg); }
+  74% { transform: scale(1) skewX(-8deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  100% { transform: translateY(34px) scale(.7, .8) skewX(-8deg); opacity: 0; }
+}
+@keyframes fxm-turn-strong {
+  0% { transform: scale(.2, 2) skewX(-8deg) rotate(-3deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  12% { transform: scale(1.2, .86) skewX(-8deg) rotate(-3deg); opacity: 1; }
+  21% { transform: scale(.94, 1.08) skewX(-8deg) rotate(-3deg); }
+  30% { transform: scale(1.03, .98) skewX(-8deg) rotate(-3deg); }
+  38% { transform: scale(1) skewX(-8deg) rotate(-3deg); }
+  80% { transform: scale(1) skewX(-8deg) rotate(-3deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  100% { transform: translateY(44px) scale(.6, .75) skewX(-8deg) rotate(-3deg); opacity: 0; }
+}
+@keyframes fxm-streak { to { transform: translateX(330%) skewX(-18deg); } }
+@keyframes fxm-wing {
+  0% { transform: scaleX(0); opacity: 0; }
+  30% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(.2); opacity: 0; }
+}
+
+/* ---------- Finale: großes Wort ---------- */
+html:not(.fx-0) .fxm-word { position: absolute; left: 0; width: 100%; height: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+html:not(.fx-0) .fxm-word-t {
+  display: block; white-space: nowrap; text-transform: uppercase; will-change: transform, opacity;
+  font: italic 900 var(--fxm-fs, 96px)/1 var(--f-head, "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif); letter-spacing: .01em;
+  padding: .08em .18em;
+}
+/* Sieg: Gold-Verlauf, dunkle Kante, Schein – schlägt aus dreifacher Größe ein und federt nach */
+html:not(.fx-0) .fxm-word.win .fxm-word-t {
+  color: #fff6d6;
+  background: linear-gradient(180deg, #ffffff 8%, rgb(var(--acc, 255, 200, 90)) 52%, #b9560b 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .045em 0 rgba(20, 8, 0, .85)) drop-shadow(0 0 .2em rgba(var(--acc, 255, 190, 80), .85));
+  animation: fxm-slam .62s both;
+}
+html:not(.fx-0) .fxm-word.win.out .fxm-word-t { animation: fxm-fly .34s cubic-bezier(.5, 0, .8, .3) both; }
+/* dazwischen: wie Sieg, aber kleiner und ohne Nachfedern */
+html:not(.fx-0) .fxm-word.mid .fxm-word-t {
+  font-size: calc(var(--fxm-fs, 96px) * .72); color: #fff;
+  text-shadow: 0 .05em 0 rgba(0, 0, 0, .7), 0 0 .3em rgba(var(--acc, 255, 190, 80), .8);
+  animation: fxm-slam .5s both;
+}
+html:not(.fx-0) .fxm-word.mid.out .fxm-word-t { animation: fxm-fly .3s cubic-bezier(.5, 0, .8, .3) both; }
+/* Niederlage: grau, schwer, schief – fällt von oben, prallt einmal hart auf, sinkt dann weg */
+html:not(.fx-0) .fxm-word.lose .fxm-word-t {
+  color: #cfc9c0; letter-spacing: .05em;
+  background: linear-gradient(180deg, #e6e1d8 10%, #9a948c 55%, #55504a 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .06em 0 rgba(0, 0, 0, .9)) drop-shadow(0 .14em .12em rgba(0, 0, 0, .55));
+  animation: fxm-fall .78s both;
+}
+html:not(.fx-0) .fxm-word.lose.out .fxm-word-t { animation: fxm-sink .7s cubic-bezier(.6, 0, .9, .5) both; }
+@keyframes fxm-slam {
+  0% { transform: scale(3.4) rotate(-9deg); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  30% { transform: scale(.86) rotate(-4deg); opacity: 1; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  48% { transform: scale(1.13) rotate(-4deg); }
+  66% { transform: scale(.97) rotate(-4deg); }
+  100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+}
+@keyframes fxm-fly {
+  0% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  100% { transform: translateY(-70px) scale(.55) rotate(-4deg); opacity: 0; }
+}
+@keyframes fxm-fall {
+  0% { transform: translateY(-340px) rotate(2deg) scale(1.05); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  12% { opacity: 1; }
+  36% { transform: translateY(0) rotate(-3deg) scale(1.08, .86); opacity: 1; animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  52% { transform: translateY(-22px) rotate(-3deg) scale(.98, 1.03); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  68% { transform: translateY(0) rotate(-3deg) scale(1.03, .95); }
+  80% { transform: translateY(-5px) rotate(-3deg) scale(1); }
+  100% { transform: translateY(0) rotate(-3deg) scale(1); opacity: 1; }
+}
+@keyframes fxm-sink {
+  0% { transform: translateY(0) rotate(-3deg) scale(1); opacity: 1; }
+  100% { transform: translateY(90px) rotate(-7deg) scale(.9); opacity: 0; }
+}
+
+/* Sieg: Blitz und Strahlenkranz hinter dem Wort */
+html:not(.fx-0) .fxm-flash {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 26%, rgba(255, 255, 255, .85) 0, rgba(var(--acc, 255, 190, 80), .5) 26%, rgba(var(--acc, 255, 190, 80), 0) 66%);
+  animation: fxm-flash .75s ease-out .14s both;
+}
+@keyframes fxm-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+html:not(.fx-0) .fxm-rays {
+  position: absolute; left: 50%; width: 150vmin; height: 150vmin; margin: -75vmin 0 0 -75vmin; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--acc, 255, 190, 80), .34) 0deg 7deg, rgba(var(--acc, 255, 190, 80), 0) 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .55) 22%, transparent 62%); mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .55) 22%, transparent 62%);
+  will-change: transform, opacity; animation: fxm-rays 2.3s linear .16s both;
+}
+@keyframes fxm-rays {
+  0% { transform: scale(.3) rotate(0deg); opacity: 0; }
+  10% { transform: scale(1.05) rotate(6deg); opacity: 1; }
+  60% { opacity: .8; }
+  100% { transform: scale(1.15) rotate(58deg); opacity: 0; }
+}
+
+/* Karten-Fontäne */
+html:not(.fx-0) .fxm-card {
+  position: absolute; left: -23px; top: -32px; width: 46px; height: 64px; border-radius: 6px; pointer-events: none; will-change: transform;
+  background: linear-gradient(160deg, #ffffff, #efe9dc); color: #1c1c20;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 6px 14px rgba(0, 0, 0, .4), 0 0 14px rgba(var(--acc, 255, 190, 80), .5);
+  display: flex; align-items: center; justify-content: center;
+}
+html:not(.fx-0) .fxm-card.red { color: #c8202c; }
+html:not(.fx-0) .fxm-card svg { width: 26px; height: 26px; display: block; }
+@media (min-width: 900px) { html:not(.fx-0) .fxm-card { left: -29px; top: -40px; width: 58px; height: 80px; border-radius: 8px; } html:not(.fx-0) .fxm-card svg { width: 32px; height: 32px; } }
+
+/* Niederlage: die Welt verliert die Farbe (Sättigung weg, dunkler Rand), später kehrt sie halb zurück */
+html.fx-0 .fxm-wash { display: none; }
+html:not(.fx-0) .fxm-wash {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; z-index: 58;
+  background: #808080; mix-blend-mode: saturation;
+  animation: fxm-wash .45s ease-out both;
+}
+html:not(.fx-0) .fxm-wash::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .5) 100%); mix-blend-mode: normal; }
+html:not(.fx-0) .fxm-wash.plain { mix-blend-mode: normal; background: rgba(28, 30, 34, .42); }
+html:not(.fx-0) .fxm-wash.ease { animation: fxm-wash-out 1.4s ease-in-out both; }
+@keyframes fxm-wash { from { opacity: 0; } to { opacity: .92; } }
+@keyframes fxm-wash-out { from { opacity: .92; } to { opacity: .3; } }
+
+/* Plätze poppen einzeln (die Verzögerung je Zeile setzt fx-moments.js als animation-delay direkt an der Zeile) */
+html:not(.fx-0) .over[data-fxm].open .rank.drop-in, html:not(.fx-0) .over[data-fxm].open .dk-place.drop-in {
+  animation-name: fxm-rank; animation-duration: .52s; animation-timing-function: var(--ds-ease-spring, cubic-bezier(.34, 1.56, .64, 1)); animation-fill-mode: backwards;
+}
+html:not(.fx-0) .over[data-fxm="lose"].open .rank.drop-in, html:not(.fx-0) .over[data-fxm="lose"].open .dk-place.drop-in { animation-name: fxm-rank-dull; animation-timing-function: cubic-bezier(.3, .9, .4, 1); }
+@keyframes fxm-rank {
+  0% { opacity: 0; transform: translateX(-34px) scale(.7); }
+  55% { opacity: 1; transform: translateX(4px) scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes fxm-rank-dull {
+  0% { opacity: 0; transform: translateY(-22px) scale(1.04); }
+  60% { opacity: 1; transform: translateY(3px) scale(1, .96); }
+  100% { opacity: 1; transform: none; }
+}

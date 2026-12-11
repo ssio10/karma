@@ -91,7 +91,7 @@
   }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-card'] });
 
   /* ---------- Neigung zum Zeiger ---------- */
-  var MAXDEG = 15, live = [], cur = null, ticking = false;
+  var MAXDEG = 23, live = [], cur = null, ticking = false;
   var ptr = { x: 0, y: 0, down: false, moved: false, x0: 0, y0: 0, type: 'mouse', inside: false };
   function isSC(n) {
     if (!n || n === doc.body) return false;
@@ -128,7 +128,7 @@
     var it = null, i;
     for (i = 0; i < live.length; i++) if (live[i].card === card) it = live[i];
     if (!it) {
-      it = { card: card, x: 0, y: 0, vx: 0, vy: 0, k: 0, vk: 0, tx: 0, ty: 0, on: 1, deep: false, pp: null, o: null, sr: '', ss: '', sv: '' };
+      it = { card: card, x: 0, y: 0, vx: 0, vy: 0, k: 0, vk: 7, tx: 0, ty: 0, on: 1, deep: false, pp: null, o: null, sr: '', ss: '', sv: '' };
       if (from) { it.x = from.x; it.y = from.y; it.k = from.k; }
       it.o = deco(card) || layer(card, true);
       it.deep = canDeep(card);
@@ -181,24 +181,24 @@
         continue;
       }
       if (it.on && (c.classList.contains('lifted') || c.classList.contains('jhide'))) { it.on = 0; it.tx = it.ty = 0; if (cur === it) { cur = null; neighbours(null); } }
-      /* Feder: folgt dem Zeiger straff, federt beim Loslassen weich nach */
-      var K = it.on ? 240 : 150, D = it.on ? 24 : 13;
+      /* Feder: folgt dem Zeiger mit etwas Schwung, pendelt beim Loslassen wie Gelee aus */
+      var K = it.on ? 250 : 140, D = it.on ? 17 : 8.5;
       it.vx += ((it.tx - it.x) * K - it.vx * D) * dt; it.x += it.vx * dt;
       it.vy += ((it.ty - it.y) * K - it.vy * D) * dt; it.y += it.vy * dt;
-      it.vk += ((it.on - it.k) * 200 - it.vk * 24) * dt; it.k += it.vk * dt;
-      if (!it.on && Math.abs(it.x) < .004 && Math.abs(it.y) < .004 && it.k < .01 && Math.abs(it.vx) + Math.abs(it.vy) < .05) { live.splice(i, 1); drop(it); continue; }
-      var len = Math.sqrt(it.x * it.x + it.y * it.y), k = FXK.clamp(it.k, 0, 1.2), s;
+      it.vk += ((it.on - it.k) * 260 - it.vk * 16) * dt; it.k += it.vk * dt;
+      if (!it.on && Math.abs(it.x) < .004 && Math.abs(it.y) < .004 && Math.abs(it.k) < .01 && Math.abs(it.vk) < .05 && Math.abs(it.vx) + Math.abs(it.vy) < .05) { live.splice(i, 1); drop(it); continue; }
+      var len = Math.sqrt(it.x * it.x + it.y * it.y), k = FXK.clamp(it.k, -.3, 1.4), s;
       if (it.deep) s = len < .002 ? '' : r2(-it.y / len) + ' ' + r2(it.x / len) + ' 0 ' + r2(Math.min(len, 1.3) * MAXDEG * (it.small ? .7 : 1)) + 'deg';
-      else s = Math.abs(it.x) < .004 ? '' : r2(it.x * 2.2) + 'deg';   // ohne Tiefe: nur ein Hauch Drehung, den Rest macht das Glanzlicht
+      else s = Math.abs(it.x) < .004 ? '' : r2(it.x * 4) + 'deg';   // ohne Tiefe: nur ein Hauch Drehung, den Rest macht das Glanzlicht
       if (s !== it.sr) { c.style.rotate = s; it.sr = s; }
-      s = k < .004 ? '' : String(Math.round((1 + (it.small ? .09 : .055) * k) * 1000) / 1000);
-      if (s !== it.ss) { c.style.scale = s; c.style.translate = s ? '0 ' + r2(-2 * k) + '%' : ''; it.ss = s; }
+      s = Math.abs(k) < .004 ? '' : String(Math.round((1 + (it.small ? .12 : .09) * k) * 1000) / 1000);
+      if (s !== it.ss) { c.style.scale = s; c.style.translate = s ? '0 ' + r2(-4.5 * k) + '%' : ''; it.ss = s; }
       s = r2(it.x) + '|' + r2(it.y) + '|' + r2(k);
       if (s !== it.sv && it.o) {
         it.sv = s;
         it.o.style.setProperty('--fxc-px', String(r2(it.x)));
         it.o.style.setProperty('--fxc-py', String(r2(it.y)));
-        it.o.style.setProperty('--fxc-k', String(r2(Math.min(k, 1))));
+        it.o.style.setProperty('--fxc-k', String(r2(FXK.clamp(k, 0, 1))));
       }
     }
     if (!live.length) { ticking = false; return false; }

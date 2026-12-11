@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" class="prison" data-table="stahl" data-cards="stift">
+<html lang="de" id="k" class="prison" data-table="stahl" data-cards="stift">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -18,10 +18,16 @@
 <title>Karma</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2226'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ff7a1a' font-family='sans-serif' font-weight='700'%3EK%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="skin.css">
 <link rel="stylesheet" href="fx-atmo.css">
 <link rel="stylesheet" href="fx-cards.css">
 <link rel="stylesheet" href="fx-impact.css">
 <link rel="stylesheet" href="fx-ui.css">
+<link rel="stylesheet" href="fx-screens.css">
+<link rel="stylesheet" href="fx-motion.css">
+<link rel="stylesheet" href="fx-moments.css">
 <link rel="stylesheet" href="layout.css">
 </head>
 <body data-screen="start">
@@ -95,6 +101,7 @@
         <h1 class="logo">KARMA</h1>
         <p class="tagline">Kartenspiele für eure Runde</p>
         <p class="origin">Erfunden hinter Gittern. Gespielt mit dem, was da war.</p>
+        <div class="start-games" aria-hidden="true"><span class="g-k">Karma</span><span class="g-d">Durak</span><span class="g-n">Naurang</span></div>
         <button id="nameChip" class="name-chip" type="button" hidden aria-label="Namen ändern"><span>Du:</span><b id="nameShow"></b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg></button>
       </div>
 
@@ -105,7 +112,7 @@
         <button id="btnLink" class="btn big" hidden></button>
         <button id="btnResume" class="btn big" hidden>Letztes Spiel fortsetzen</button>
         <button id="btnCreate" class="btn big">Raum erstellen</button>
-        <button id="btnCode" class="btn big sec">Mit Code beitreten</button>
+        <button id="btnCode" class="btn big sec">Code eingeben</button>
         <button id="btnLobbies" class="btn big sec"><span>Offene Lobbys</span><b id="lobCount" class="live-count" hidden></b></button>
       </div>
 
@@ -729,5 +736,8 @@
 <script src="fx-cards.js"></script>
 <script src="fx-impact.js"></script>
 <script src="fx-ui.js"></script>
+<script src="fx-screens.js"></script>
+<script src="fx-motion.js"></script>
+<script src="fx-moments.js"></script>
 </body>
 </html>
