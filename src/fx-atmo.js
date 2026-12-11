@@ -62,7 +62,9 @@
   var dsKey = '';
   function dsColors() {
     try {
-      var cs = win.getComputedStyle(doc.body), bg = hex(cs.getPropertyValue('--ds-bg')), ac = hex(cs.getPropertyValue('--ds-acc-rgb'));
+      /* die Glutfarbe je Spiel steht in der Lobby an #lobby bzw. #app, nicht am body */
+      var src = (FX.screen() === 'lobby' && doc.getElementById('lobby')) || doc.getElementById('app') || doc.body;
+      var cs = win.getComputedStyle(src), bg = hex(cs.getPropertyValue('--ds-bg')), ac = hex(cs.getPropertyValue('--ds-acc-rgb'));
       return bg && ac ? [bg, ac] : null;
     } catch (e) { return null; }
   }
