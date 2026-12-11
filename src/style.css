@@ -672,7 +672,7 @@ html.prison .tagline { margin-bottom: 0; }
 /* Einstellungen im Menü: Design (Host, für alle) und Töne (pro Gerät) */
 .menu-set { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-panel); background: rgba(0, 0, 0, .2); }
 .set-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-.set-row > span { flex: none; width: 54px; font-size: 14px; font-weight: 600; color: var(--mute); }
+.set-row > span { flex: none; width: 62px; font-size: 14px; font-weight: 600; color: var(--mute); }
 .seg { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .seg button { min-height: 44px; padding: 0 2px; border-radius: var(--r-in); font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seg button:active { filter: brightness(1.35); }
