@@ -1,0 +1,313 @@
+/* ====================================================================
+   Haut der Bedienoberfläche: eine Designsprache für Start, Verbinden, Lobby, Sheets und Dialoge.
+   Fast schwarze Flächen, große ruhige Schrift, eine Glutfarbe, greifbare Knöpfe mit Kante.
+   Gewählt heißt überall: helle Fläche mit dunkler Schrift. Die Glut ist dem Hauptknopf und dem Licht vorbehalten.
+   Diese Datei steht nach style.css und überschreibt dort die Farben je Tisch-Design – der Tisch selbst
+   (Spiel, Tauschphase) behält sein Design. Werte kommen aus tokens.css (--ds-…).
+   Anordnung und Abstände nach Gerät regelt layout.css; Bewegung regeln die fx-Dateien.
+   ==================================================================== */
+
+/* ---------- Die alten Variablen bekommen innerhalb der Oberfläche die Markenwerte ---------- */
+#k #start, #k #connect, #k #lobby, #k .sheet-wrap, #k .toast {
+  color-scheme: dark;
+  --ink: var(--ds-ink); --mute: var(--ds-ink-2); --gold: var(--ds-ink); --gold-d: var(--ds-ink-2);
+  --acc: var(--ds-acc-rgb); --on-acc: var(--ds-on-acc); --dk: 9, 9, 12; --dim: rgba(9, 9, 12, .6);
+  --panel: var(--ds-s1); --panel-2: var(--ds-s1); --line: var(--ds-line);
+  --hi: var(--ds-ink); --hi-c: 247, 245, 240; --on-hi: var(--ds-on-light);
+  --ok: var(--ds-ok); --bad: var(--ds-bad);
+  --row-bg: var(--ds-s2); --chip-bg: var(--ds-s2);
+  --r-panel: var(--ds-r-l); --r-in: var(--ds-r-m); --r-chip: var(--ds-r-pill); --btn-r: var(--ds-r-m);
+  --f-head: var(--ds-f-display); --f-word: var(--ds-f-display); --f-num: var(--ds-f-display); --f-ui: var(--ds-f-ui);
+  color: var(--ds-ink); font-family: var(--ds-f-ui); font-optical-sizing: auto;
+}
+/* Die Lobby glüht in der Farbe des gewählten Spiels */
+#k #lobby:has(#lobbyOpts[data-game="durak"]), #k .game-tile[data-game="durak"], #k .rrow[data-game="durak"] { --ds-acc-rgb: var(--ds-durak); --ds-acc: rgb(var(--ds-durak)); }
+#k #lobby:has(#lobbyOpts[data-game="naurang"]), #k .game-tile[data-game="naurang"], #k .rrow[data-game="naurang"] { --ds-acc-rgb: var(--ds-naurang); --ds-acc: rgb(var(--ds-naurang)); --ds-on-acc: #02201c; }
+
+/* ---------- Hintergrund außerhalb des Tischs: Nacht mit einem Lichtschein von oben ---------- */
+#k body:not([data-screen="game"]):not([data-screen="swap"]) #app { background: var(--ds-bg); }
+#k body:not([data-screen="game"]):not([data-screen="swap"]) #app::before {
+  top: 0; left: 0; width: 100%; height: 100%; transform: none; filter: none;
+  background:
+    radial-gradient(90% 55% at 50% -8%, rgba(var(--ds-acc-rgb), .34) 0%, rgba(var(--ds-acc-rgb), .1) 42%, rgba(var(--ds-acc-rgb), 0) 72%),
+    radial-gradient(70% 45% at 100% 105%, rgba(86, 72, 255, .16) 0%, rgba(86, 72, 255, 0) 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(var(--ds-acc-rgb), .1) 0%, rgba(var(--ds-acc-rgb), 0) 70%),
+    var(--ds-bg);
+}
+#k body[data-screen="lobby"]:has(#lobbyOpts[data-game="durak"]) #app { --ds-acc-rgb: var(--ds-durak); }
+#k body[data-screen="lobby"]:has(#lobbyOpts[data-game="naurang"]) #app { --ds-acc-rgb: var(--ds-naurang); }
+/* Der Farbwirbel (fx-atmo) liegt hier nur als Lichtspiel über der Nacht, nicht als deckende Fläche */
+html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-gl { opacity: .55; mix-blend-mode: screen; filter: grayscale(1) contrast(2.1) brightness(.5); }
+html#k:not(.fx-0) .fxa-back.fxa-light:not(.fxa-play) .fxa-gl { filter: grayscale(1) invert(1) contrast(2.1) brightness(.5); }
+html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-nogl { opacity: .3; mix-blend-mode: screen; }
+
+/* ---------- Schrift: Wörter und Zahlen in der Display-Schrift, nie versal gesperrt ---------- */
+#k :is(#start, #connect, #lobby, .sheet-wrap) :is(.btn, .logo, .tb-title, .sheet-head h2, .mini-title, .cbx, .dialog h2, .con-box h2, .seg button, .pick button, .dz button,
+  .set-head, .opt-val, .gb-text b, .gt-name, .code-big, .menu-code b, .rgame, .lobby-look, .rooms-empty p, .av, .seat-count, .live-count, .btn-count, .gbadge, .occ.num) {
+  font-family: var(--ds-f-display); text-transform: none; font-variant-caps: normal; letter-spacing: 0; text-shadow: none;
+}
+
+/* ---------- Knöpfe: greifbar, mit Kante; gedrückt sinken sie ein ---------- */
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:not(.tgl) {
+  min-height: 54px; padding: 0 22px; border: 0; border-radius: var(--ds-r-m);
+  font-size: 17px; font-weight: 700; line-height: 1.1;
+  color: var(--ds-on-acc);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), var(--ds-acc);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 0 rgba(0, 0, 0, .0), 0 4px 0 color-mix(in srgb, var(--ds-acc) 58%, #000), 0 14px 34px rgba(var(--ds-acc-rgb), .32);
+  transform: none; filter: none;
+  transition: transform var(--ds-t-fast) var(--ds-ease-out), box-shadow var(--ds-t-fast) var(--ds-ease-out), background-color var(--ds-t-fast);
+}
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:not(.tgl):active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 0 color-mix(in srgb, var(--ds-acc) 58%, #000), 0 6px 16px rgba(var(--ds-acc-rgb), .22);
+}
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.sec {
+  color: var(--ds-ink); background: var(--ds-s2);
+  box-shadow: inset 0 0 0 1px var(--ds-line), inset 0 1px 0 rgba(255, 255, 255, .07), 0 4px 0 #050507;
+}
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.sec:active { box-shadow: inset 0 0 0 1px var(--ds-line), 0 1px 0 #050507; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.ghost { color: var(--ds-ink-2); background: none; box-shadow: none; font-weight: 600; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.danger {
+  color: #ffd3d8; background: rgba(255, 77, 94, .14);
+  box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .38), 0 4px 0 #050507;
+}
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.small { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn.big { min-height: 62px; font-size: 19px; border-radius: 20px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .btn:disabled { opacity: .38; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .icon-btn { border-radius: 50%; color: var(--ds-ink); }
+#k :is(#start, #lobby) .icon-btn { width: 44px; height: 44px; background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k :is(#start, #lobby) .icon-btn svg { width: 22px; height: 22px; }
+#k :is(#start, #connect, #lobby, .sheet-wrap) .icon-btn:active { background: var(--ds-s3); }
+@media (hover: hover) and (pointer: fine) {
+  #k :is(#start, #connect, #lobby, .sheet-wrap) :is(.btn, .seg button, .dz button, .game-banner.host, .game-tile, .pick button, .rrow):hover { filter: brightness(1.1); }
+  #k :is(#start, #lobby, .sheet-wrap) .icon-btn:hover { opacity: 1; background: var(--ds-s3); }
+}
+#k :is(#start, #connect, #lobby, .sheet-wrap) :focus-visible { outline: 2px solid var(--ds-ink); outline-offset: 3px; }
+
+/* ---------- Eingaben und Meldungen ---------- */
+#k .sheet-wrap input[type="text"], #k #start input[type="text"], #k .sheet-wrap .link-out {
+  min-height: 56px; border-radius: var(--ds-r-m); font-family: var(--ds-f-display); font-size: 20px; font-weight: 600;
+  color: var(--ds-ink); background: var(--ds-s0); box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+#k .sheet-wrap .link-out { min-height: 0; font-family: var(--ds-f-ui); font-size: 15px; font-weight: 500; }
+#k .sheet-wrap input[type="text"]::placeholder, #k #start input[type="text"]::placeholder { color: var(--ds-ink-3); font-weight: 500; }
+#k .sheet-wrap input[type="text"]:focus, #k #start input[type="text"]:focus { box-shadow: inset 0 0 0 2px var(--ds-ink); }
+#k :is(#start, #lobby, .sheet-wrap) .alert { border-radius: var(--ds-r-m); color: #ffd3d8; background: rgba(255, 77, 94, .14); box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .38); }
+#k .toast span { border-radius: var(--ds-r-pill); padding: 12px 20px; font-weight: 600; color: var(--ds-on-light); background: var(--ds-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, .55); }
+
+/* ====================================================================
+   Startseite: das Blatt als Bühne, darunter der Name groß und ruhig
+   ==================================================================== */
+#k .start-inner { position: relative; max-width: 460px; padding: calc(64px + var(--ds-sp-2)) 22px calc(14px + var(--sab)); gap: var(--ds-sp-5); }
+#k .start-hero { gap: 0; padding: 0; }
+#k .start-hero .logo-fan { --fw: clamp(74px, calc(var(--vh) * 12.4), 112px); width: calc(var(--fw) * 3.5); height: calc(var(--fw) * 2.08); margin: 0 auto calc(var(--fw) * .16); }
+#k .start-hero .logo-fan .fan-slot { top: calc(var(--fw) * .26); }
+#k .start-hero .logo-fan .card { box-shadow: var(--face-in), var(--card-out), 0 18px 34px rgba(0, 0, 0, .6); }
+/* Lichtkegel hinter dem Fächer */
+#k .start-hero .logo-fan::before {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 190%; height: 190%; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--ds-acc-rgb), .42) 0%, rgba(var(--ds-acc-rgb), .14) 45%, rgba(var(--ds-acc-rgb), 0) 100%);
+}
+#k .logo {
+  margin: 0; font-size: clamp(64px, 21vw, 96px); font-weight: 800; line-height: .9; letter-spacing: -.045em;
+  color: var(--ds-ink); font-variation-settings: "opsz" 96; white-space: nowrap;
+}
+#k .start-hero .tagline { display: block; margin: 14px 0 0; font-size: 17px; line-height: 1.3; font-weight: 500; color: var(--ds-ink-2); }
+#k .start-hero .origin { display: none; }
+/* Die drei Spiele als kleine Schilder, je in ihrer Glutfarbe */
+#k .start-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+#k .start-games span {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 11px; border-radius: var(--ds-r-pill);
+  font-family: var(--ds-f-display); font-size: 14px; font-weight: 700; color: var(--ds-ink);
+  background: rgba(var(--c), .13); box-shadow: inset 0 0 0 1px rgba(var(--c), .34);
+}
+#k .start-games span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 10px rgb(var(--c)); }
+#k .start-games .g-k { --c: var(--ds-karma); } #k .start-games .g-d { --c: var(--ds-durak); } #k .start-games .g-n { --c: var(--ds-naurang); }
+/* Kopf: links der eigene Name, rechts Regeln und Einstellungen */
+#k .name-chip { position: absolute; top: 12px; left: 16px; max-width: calc(100% - 150px); min-height: 44px; padding: 0 14px 0 16px; font-family: var(--ds-f-display); font-size: 15px; color: var(--ds-ink); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .name-chip span, #k .name-chip svg { color: var(--ds-ink-3); }
+#k .start-icons { position: absolute; top: 12px; right: 16px; gap: 10px; }
+#k .start-act { gap: var(--ds-sp-3); }
+#k .start-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+#k .start-btns > .btn { grid-column: 1 / -1; }
+#k .start-btns > #btnCode, #k .start-btns > #btnLobbies { grid-column: auto; min-height: 56px; padding: 0 6px; font-size: clamp(13px, 3.75vw, 16px); border-radius: 18px; white-space: nowrap; gap: 7px; }
+#k .live-count { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; font-size: 14px; font-weight: 800; color: var(--ds-on-acc); background: var(--ds-acc); box-shadow: 0 0 14px rgba(var(--ds-acc-rgb), .6); }
+#k .build { margin: 0; font-size: 11px; color: var(--ds-ink-3); opacity: .7; }
+
+/* Große Bildschirme (Mac, iPad quer): links Name und Knöpfe, rechts das Blatt als große Bühne */
+@media (min-width: 900px) and (min-height: 521px) {
+  #k .start-inner { max-width: 1180px; padding: 80px 56px calc(28px + var(--sab)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 40px; align-content: center; justify-items: start; row-gap: 0; }
+  #k .start-hero { display: contents; }
+  #k .start-hero .logo-fan { grid-column: 2; grid-row: 1 / span 5; align-self: center; justify-self: center; --fw: clamp(120px, min(13.5vw, calc(var(--vh) * 22)), 190px); margin: 0; }
+  #k .logo { grid-column: 1; font-size: clamp(96px, 10.5vw, 168px); text-align: left; margin-left: -.05em; white-space: nowrap; }
+  #k .start-hero .tagline { grid-column: 1; margin-top: 22px; font-size: 24px; text-align: left; }
+  #k .start-games { grid-column: 1; justify-content: flex-start; margin-top: 22px; }
+  #k .start-games span { height: 36px; font-size: 15px; padding: 0 16px 0 13px; }
+  #k .start-act { grid-column: 1; width: 100%; max-width: 440px; margin-top: 44px; }
+  #k .name-chip { top: 22px; left: 56px; }
+  #k .start-icons { top: 22px; right: 56px; }
+}
+/* Telefon quer: wie bisher zwei Spalten, nur kleiner */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
+  #k .start-inner { max-width: 860px; padding: 14px 28px calc(8px + var(--sab)); gap: 28px; }
+  #k .start-btns { gap: 10px; }
+  #k :is(#start, .sheet-wrap) .btn.big { min-height: 52px; font-size: 17px; }
+  #k .start-hero .logo-fan { --fw: clamp(48px, calc(var(--vh) * 15), 70px); }
+  #k .logo { font-size: clamp(44px, 9vw, 64px); }
+  #k .start-hero .tagline { margin-top: 8px; font-size: 14px; }
+  #k .start-games { display: none; }
+  #k .name-chip { top: 8px; left: calc(16px + var(--sal)); min-height: 36px; }
+  #k .start-icons { top: 8px; right: calc(16px + var(--sar)); }
+}
+@media (orientation: portrait) and (max-height: 640px) {
+  #k .start-inner { padding-top: 60px; gap: var(--ds-sp-4); }
+  #k .start-games { margin-top: 12px; }
+  #k .start-hero .tagline { margin-top: 10px; font-size: 15px; }
+}
+
+/* ====================================================================
+   Verbinden
+   ==================================================================== */
+#k .con-box h2 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+#k .con-box p { color: var(--ds-ink-2); font-size: 16px; }
+#k .spinner { width: 44px; height: 44px; border: 4px solid var(--ds-s3); border-top-color: var(--ds-acc); }
+
+/* ====================================================================
+   Lobby: ruhige, feste Karten; das Spiel als Titelbild
+   ==================================================================== */
+#k #lobby .topbar { height: 56px; padding: 0 16px; }
+#k .lobby-body { gap: 12px; }
+#k :is(.code-card, .seat-box, .game-banner), #k #lobby .menu-set {
+  border-radius: var(--ds-r-l); background: var(--ds-s1); box-shadow: inset 0 0 0 1px var(--ds-line), var(--ds-sh-1);
+}
+/* Kleine Überschriften: ruhig und grau statt goldener Versalien */
+#k :is(#lobby, .sheet-wrap) :is(.set-head, .code-label, .gb-text small, .sw-label) { font-family: var(--ds-f-ui); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ds-ink-3); }
+/* Spiel-Banner */
+#k .game-banner { position: relative; overflow: hidden; min-height: 96px; padding: 10px 14px 10px 10px; gap: 16px; }
+#k .game-banner::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 160% at 0% 50%, rgba(var(--ds-acc-rgb), .24), rgba(var(--ds-acc-rgb), 0) 70%); }
+#k .game-banner > * { position: relative; }
+#k .game-banner .g-art { width: 116px; height: 76px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 16px rgba(0, 0, 0, .45); }
+#k .game-banner .g-card { top: 11px; width: 40px; height: 56px; border-radius: 5px; }
+#k .game-banner .g-card.back { left: 24px; }
+#k .game-banner .g-card.fig { left: 54px; }
+#k .gb-text b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+#k .gb-go { width: 36px; height: 36px; color: var(--ds-ink); background: var(--ds-s3); box-shadow: none; }
+/* Raumcode: groß, weiß, wie gestanzt */
+#k .code-card { padding: 12px 12px 12px 18px; }
+#k .code-big { font-size: clamp(34px, 10vw, 44px); font-weight: 800; letter-spacing: .1em; color: var(--ds-ink); font-variant-numeric: lining-nums tabular-nums; }
+#k .menu-code b { color: var(--ds-ink); letter-spacing: .1em; font-weight: 800; }
+/* Plätze */
+#k .seat-box { padding: 14px 10px 12px; gap: 10px; }
+#k .seat-head { padding: 0 8px; }
+#k .seat-count { font-size: 14px; font-weight: 700; color: var(--ds-ink-2); }
+#k .av { width: 54px; height: 54px; font-weight: 800; font-size: 24px; background: linear-gradient(160deg, hsl(var(--av-h, 30), 74%, 60%), hsl(calc(var(--av-h, 30) + 28), 68%, 42%)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px rgba(0, 0, 0, .4); }
+#k .seat.bot .av { color: var(--ds-ink-2); background: var(--ds-s3); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .seat.me .av { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 3px var(--ds-s1), 0 0 0 5px var(--ds-ink), 0 6px 14px rgba(0, 0, 0, .4); }
+#k .av-crown { color: var(--ds-warn); }
+#k .av-dot { background: var(--ds-ok); box-shadow: 0 0 0 3px var(--ds-s1); }
+#k .av-x { color: var(--ds-ink); background: var(--ds-s3); box-shadow: 0 0 0 2px var(--ds-s1); }
+#k .seat.ghost .av { color: var(--ds-ink-2); background: none; box-shadow: none; }
+#k .seat.ghost .av::before { border: 2px dashed var(--ds-line-2); }
+#k .sn { font-size: 13px; font-weight: 600; }
+#k .sx.start { color: var(--ds-on-light); background: var(--ds-ink); }
+/* Einstellungen des Spiels */
+#k #lobby .menu-set, #k .sheet .menu-set { padding: 14px 14px; gap: 12px; }
+#k .sheet .menu-set { border-radius: var(--ds-r-l); background: var(--ds-s2); box-shadow: none; }
+#k :is(#lobby, .sheet-wrap) .set-row > span, #k .opt-label { font-size: 15px; font-weight: 600; color: var(--ds-ink); }
+#k :is(#lobby, .sheet-wrap) :is(.set-note, .deck-note, .muted, .hint) { color: var(--ds-ink-2); }
+#k .opt-val { font-size: 16px; font-weight: 700; color: var(--ds-ink); }
+#k .opt-chev { color: var(--ds-ink-2); background: var(--ds-s3); }
+/* Schalterreihen: vertiefte Bahn, gewählt = helle Taste */
+#k :is(#lobby, .sheet-wrap) .seg { gap: 4px; padding: 0; border-radius: 14px; background: var(--ds-s0); box-shadow: 0 0 0 4px var(--ds-s0), 0 0 0 5px var(--ds-line); margin: 4px; }
+#k :is(#lobby, .sheet-wrap) .seg button { min-height: 40px; border-radius: 11px; font-size: 14px; font-weight: 700; color: var(--ds-ink-2); background: transparent; box-shadow: none; transition: color var(--ds-t-fast); }
+#k :is(#lobby, .sheet-wrap) .seg button[aria-pressed="true"] { color: var(--ds-on-light); background: var(--ds-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+#k :is(#lobby, .sheet-wrap) .seg.slide button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+#k .seg-hi { border-radius: 11px; background: var(--ds-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+#k :is(#lobby, .sheet-wrap) .seg.n5 button { font-size: 12px; }
+#k .pick button { min-height: 42px; padding: 0 16px; font-size: 14px; font-weight: 700; border-radius: var(--ds-r-pill); color: var(--ds-ink); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k #lobby .pick button { background: var(--ds-s3); }
+#k .pick button[aria-pressed="true"] { color: var(--ds-on-light); background: var(--ds-ink); box-shadow: none; }
+#k .pick.who { border-left-color: var(--ds-line-2); }
+/* Tisch- und Kartenwahl: Bildkacheln, gewählt = heller Ring */
+#k .dz button { padding: 4px 4px 6px; gap: 5px; border-radius: 14px; font-size: 11.5px; font-weight: 600; color: var(--ds-ink-2); background: var(--ds-s2); box-shadow: none; }
+#k #lobby .dz button { background: var(--ds-s2); }
+#k .dz button i { border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+#k .dz button[aria-pressed="true"] { color: var(--ds-ink); background: var(--ds-s3); box-shadow: inset 0 0 0 2px var(--ds-ink); }
+#k .dz.n10 button { font-size: 11px; padding: 4px 3px 6px; }
+/* Fußleiste */
+#k #lobby .foot { padding-top: 10px; }
+#k #btnStart { min-height: 62px; font-size: 19px; border-radius: 20px; }
+#k #lobby #btnStart:disabled { opacity: 1; color: var(--ds-ink-3); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .btn-count { background: rgba(0, 0, 0, .2); font-weight: 800; }
+#k .wait { color: var(--ds-ink-2); font-family: var(--ds-f-display); font-size: 16px; font-weight: 600; }
+#k .lobby-look { color: var(--ds-ink-2); }
+
+/* ====================================================================
+   Sheets und Dialoge: feste dunkle Blätter mit großen Überschriften
+   ==================================================================== */
+#k .sheet-wrap::before { background: rgba(4, 4, 6, .74); }
+#k .sheet { background: var(--ds-s1); border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0; padding: 10px 20px calc(20px + var(--sab)); box-shadow: inset 0 0 0 1px var(--ds-line), inset 0 1px 0 rgba(255, 255, 255, .08), 0 -20px 60px rgba(0, 0, 0, .6), 0 40px 0 0 var(--ds-s1); }
+#k .sheet-grip::before { width: 40px; height: 5px; background: var(--ds-s3); opacity: 1; }
+#k .sheet-head { margin: 0 -19px; padding: 8px 9px 10px 19px; background: var(--ds-s1); }
+#k .sheet-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+#k .sheet-head .icon-btn { width: 40px; height: 40px; background: var(--ds-s2); }
+#k .sheet-head .icon-btn svg { width: 18px; height: 18px; }
+#k .dialog { max-width: 380px; padding: 26px 22px 22px; gap: 12px; border-radius: var(--ds-r-xl); background: var(--ds-s1); box-shadow: inset 0 0 0 1px var(--ds-line), var(--ds-sh-3); }
+#k .dialog h2 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+#k .dialog p { font-size: 16px; color: var(--ds-ink-2); }
+#k .dialog-btns { gap: 12px; margin-top: 12px; }
+@media (min-width: 700px) and (min-height: 521px) {
+  #k .sheet { border-radius: var(--ds-r-xl); padding-bottom: 22px; box-shadow: inset 0 0 0 1px var(--ds-line), var(--ds-sh-3); }
+}
+/* Kleine Sheets: Name und Raumcode */
+#k .mini-sheet { gap: 16px; }
+#k .mini-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; padding-top: 6px; }
+#k .sheet-wrap .name-in { text-align: center; min-height: 62px; font-size: 24px; font-weight: 700; }
+#k .cbx { border-radius: var(--ds-r-m); font-size: 34px; font-weight: 800; color: var(--ds-ink); background: var(--ds-s0); box-shadow: inset 0 0 0 1px var(--ds-line-2); }
+#k .cbx.on { box-shadow: inset 0 0 0 1.5px var(--ds-ink-3); }
+#k .code-boxes.full .cbx { box-shadow: inset 0 0 0 2px var(--ds-ink); }
+#k .code-boxes.jbad .cbx { box-shadow: inset 0 0 0 2px var(--ds-bad); }
+#k .code-err { color: var(--ds-bad); }
+/* An/Aus-Schalter in den Einstellungen */
+#k #sheetSet .set-row .btn.small[aria-pressed] {
+  width: 54px; min-width: 0; height: 32px; min-height: 0; padding: 0; border-radius: 16px; font-size: 0; color: transparent;
+  background: var(--ds-s3); box-shadow: inset 0 0 0 1px var(--ds-line); transform: none;
+}
+#k #sheetSet .set-row .btn.small[aria-pressed="true"] { background: var(--ds-ok); box-shadow: none; }
+#k #sheetSet .set-row + .set-row, #k #sheetSet .seg + .set-row, #k #sheetSet .set-note + .set-row { border-top-color: var(--ds-line); }
+#k .vol { accent-color: var(--ds-ink); }
+/* Regeln */
+#k .rules-text { font-size: 16px; line-height: 1.5; color: var(--ds-ink); }
+#k .rules-text h3 { font-family: var(--ds-f-display); font-size: 18px; font-weight: 700; text-transform: none; letter-spacing: -.01em; color: var(--ds-ink); margin: 22px 0 8px; }
+#k .rules-text .rank-line, #k .rules-tip { border-radius: var(--ds-r-m); background: var(--ds-s2); box-shadow: none; }
+#k .rules-text .rank-line span { color: var(--ds-ink-3); text-transform: none; letter-spacing: 0; font-size: 13px; }
+#k .rules-text .special i { color: var(--ds-ink); }
+/* Spielwahl: Kacheln mit Bild, Name groß, Glut des Spiels am Rand */
+#k .game-tile { border-radius: var(--ds-r-l); background: var(--ds-s2); }
+#k .game-tile::before { box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .game-tile::after { box-shadow: inset 0 0 0 2.5px var(--ds-ink); }
+#k .game-tile .g-art::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0) 55%, rgba(30, 30, 39, .9)), radial-gradient(120% 90% at 50% 40%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .35)); }
+#k .gt-name { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+#k .gt-blurb { font-size: 14px; color: var(--ds-ink); }
+#k .gt-meta { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--ds-ink-2); }
+#k .gt-meta::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--ds-acc-rgb)); box-shadow: 0 0 8px rgb(var(--ds-acc-rgb)); }
+#k .gt-check { color: var(--ds-on-light); background: var(--ds-ink); }
+#k .game-tile[aria-checked="true"] { box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
+@media (min-width: 700px) and (min-height: 521px) {
+  #k .game-tile .g-art::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(30, 30, 39, .9)); }
+}
+/* Offene Lobbys */
+#k .rrow { min-height: 68px; border-radius: var(--ds-r-m); background: var(--ds-s2); box-shadow: inset 0 0 0 1px var(--ds-line); }
+#k .rmain b { font-family: var(--ds-f-display); font-size: 16px; }
+#k .rgo { color: var(--ds-on-light); background: var(--ds-ink); box-shadow: none; }
+#k .gbadge { font-weight: 800; background: rgb(var(--ds-karma)); }
+#k .gbadge.d { background: rgb(var(--ds-durak)); }
+#k .gbadge.n { background: rgb(var(--ds-naurang)); color: #04201d; }
+#k .rooms-empty p { font-size: 20px; font-weight: 700; }
+#k .rooms-skel i { border-radius: var(--ds-r-m); background: var(--ds-s2); }
+#k .badge { font-family: var(--ds-f-display); }
+#k .badge.gold { color: var(--ds-on-light); background: var(--ds-ink); }
+#k .plist.compact .prow, #k .prow { border-radius: var(--ds-r-m); background: var(--ds-s2); }
+#k .prow .psub { color: var(--ds-ink-2); }
+#k .wall { border-radius: var(--ds-r-m); background: var(--ds-s2); box-shadow: none; }
+#k :is(#start, .sheet-wrap) input[type="text"]:focus-visible { outline: none; }
