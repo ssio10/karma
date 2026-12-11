@@ -3,6 +3,9 @@
  * Blitz beim Umdrehen · große Feuer-Explosion beim Verbrennen · rote Splitter (Aufnehmen, ungültig) · Hieb und
  * Trumpf im Durak · Glitzerlauf über fertige Reihen im Naurang · Wackeln mit „Trauma“-Modell (translate/rotate am
  * #app) · Kombo-Steigerung · Feuerwerk beim Sieg, Asche bei der Niederlage · Funkenspur am Finger.
+ * Zweite Runde: Zoom-Stoß mit Hit-Stop (scale am #app, rein optisch, klingt in gut 100 ms ab) · eigene Handschrift
+ * für die Sonderkarten (2 Eis-Implosion, 3 Funkenwirbel, 7 Druck nach unten, Joker Sternregen) · sichtbarer
+ * Serien-Zähler „×3“ mit steigender Tonhöhe · Zusatztöne über FXSnd (fx-moments.js), immer auf den Moment des Tons.
  * Alles hängt an den Ereignissen aus fx-core.js; am Spiel selbst wird nichts verändert. */
 (function () {
   'use strict';
@@ -14,6 +17,8 @@
   function $(id) { return doc.getElementById(id); }
   /* Menge: Stufe 1 ist sparsamer */
   function Q(n) { return Math.max(1, Math.round(n * (P() < 2 ? .6 : 1))); }
+  /* Zusatztöne (fx-moments.js lädt später – deshalb erst beim Aufruf nachsehen) */
+  function Sd(name, a, b) { var S = win.FXSnd; if (S && S[name]) { try { S[name](a, b); } catch (e) {} } }
   function later(ms, fn) { return setTimeout(function () { if (!P()) return; try { fn(); } catch (e) { console.error(e); } }, ms); }
 
   /* ---------- Farben: Akzent des Tischs, heller Tisch = deckende, dunklere Teilchen ---------- */
@@ -117,7 +122,10 @@
   }
 
   /* ---------- 7. Wackeln mit Trauma: klingt ab, Verschiebung + leichte Drehung am #app (translate/rotate) ---------- */
-  var trauma = 0, joltX = 0, joltY = 0, hold = 0, shaking = false, seed = 0, app = null;
+  /* Zoom-Stoß: der ganze Tisch springt einen Hauch auf die Kamera zu (scale am #app, höchstens 3,5 %) und federt in
+   * gut 100 ms zurück. Kartenflüge messen ihre Rechtecke beim Abheben – bei 1 % Zoom liegt der Fehler am Rand eines
+   * iPhones unter 2 px und ist weg, bevor der nächste Zug startet. Während des Hit-Stops steht der Stoß still. */
+  var trauma = 0, joltX = 0, joltY = 0, hold = 0, shaking = false, seed = 0, app = null, zoom = 0;
   function shakeTick(dt, t) {
     if (!P() || !app) { stopShake(); return false; }
     if (hold > 0) hold -= dt;                 /* Hit-Stop: der Ruck steht einen Wimpernschlag */
@@ -125,8 +133,9 @@
       trauma = Math.max(0, trauma - dt * 1.55);
       var k = Math.pow(.0004, dt);
       joltX *= k; joltY *= k;
+      zoom *= Math.pow(.0000008, dt);
     }
-    if (trauma <= .004 && Math.abs(joltX) + Math.abs(joltY) < .25) { stopShake(); return false; }
+    if (trauma <= .004 && Math.abs(joltX) + Math.abs(joltY) < .25 && Math.abs(zoom) < .0007) { stopShake(); return false; }
     var s = trauma * trauma, tm = t / 1000, big = Math.min(win.innerWidth, win.innerHeight) < 520 ? .7 : 1;
     var mo = (P() < 2 ? 8 : 13) * big, mr = (P() < 2 ? .2 : .34) * (win.innerWidth > 900 ? .8 : 1);
     var ox = joltX + mo * s * (Math.sin(tm * 53 + seed) + Math.sin(tm * 31.7 + seed * 2.3)) * .5;
@@ -134,10 +143,11 @@
     var rt = mr * s * Math.sin(tm * 41 + seed * 3.1);
     app.style.translate = ox.toFixed(2) + 'px ' + oy.toFixed(2) + 'px';
     app.style.rotate = rt.toFixed(3) + 'deg';
+    app.style.scale = Math.abs(zoom) > .0004 ? (1 + zoom).toFixed(4) : '';
   }
   function stopShake() {
-    shaking = false; trauma = 0; joltX = joltY = 0; hold = 0;
-    if (app) { app.style.translate = ''; app.style.rotate = ''; }
+    shaking = false; trauma = 0; joltX = joltY = 0; hold = 0; zoom = 0;
+    if (app) { app.style.translate = ''; app.style.rotate = ''; app.style.scale = ''; }
   }
   function startShake() {
     if (shaking) return;
@@ -156,6 +166,14 @@
     if (!P()) return;
     joltX += x; joltY += y;
     if (holdMs) hold = Math.max(hold, holdMs / 1000);
+    startShake();
+  }
+  /* Zoom-Stoß (a: Anteil, z. B. .012 = 1,2 %; negativ = der Tisch sackt weg), holdMs: Hit-Stop davor */
+  function punch(a, holdMs) {
+    if (!P() || !a) return;
+    if (P() < 2) a *= .7;
+    zoom = clamp(zoom + a, -.03, .035);
+    if (holdMs) hold = Math.max(hold, Math.min(120, holdMs) / 1000);
     startShake();
   }
   /* Juice wackelt schon selbst (transform): nur eine Spur Drehung dazu, nicht doppelt schieben */
@@ -256,7 +274,7 @@
     var f = d.node && d.node._fxi, t = now(), o = d.opt || {}, r = d.to;
     if (f) f.done = true;
     if (!P() || !r || !r.w) { pend = null; return; }
-    var s = pend && t - pend.t < 12 ? pend : null;
+    var s = pend && t - pend.t < 34 ? pend : null;   /* Ton und Landung liegen gemessen 0–13 ms auseinander (zwei Bilder Luft) */
     pend = null;
     if (!s) {
       /* stille Landung: Karte kommt in der eigenen Hand an – ein Hauch */
@@ -273,10 +291,16 @@
     var ts = trumpSuit(), isTrump = !!(ts && id && id.charAt(0) === ts);
     multi = t - lastLand < 170 ? multi + 1 : 0;
     lastLand = t;
-    if (s.name === 'rowclick') { stars(c.x, c.y, 5, { jitter: r.w * .3, colors: sparkCols(.6) }); return; }
+    if (s.name === 'rowclick') {
+      /* Naurang: Reihe rastet ein – Sterne, kleiner Ring, ein Hauch Zoom; die Tonhöhe steigt mit dem Spiel selbst */
+      stars(c.x, c.y, 7, { jitter: r.w * .3, colors: sparkCols(.6) });
+      ring(c.x, c.y, r.w * .3, r.w * .95, { life: .35, width: 2, alpha: .45 });
+      punch(.004);
+      return;
+    }
     if (s.name === 'trump') { trumpReveal(r); return; }
     if (r.w < 30) { if (P() > 1) FX.burst(c.x, c.y, { n: 4, shape: 'spark', colors: sparkCols(0), speed: [40, 120], life: [.2, .4], size: [1.2, 2], add: !isLight }); return; }
-    var hot = Math.min(1, bumpCombo() / 6);
+    var cb = bumpCombo(), hot = Math.min(1, cb / 6);
     /* Stärke: eigener Zug kräftiger, mehrere Karten und hohe/besondere Karten legen drauf */
     var k = (mine ? 1 : .55) * clamp(o.land == null ? 1 : o.land, .6, 1.7) + Math.min(.6, multi * .22) + hot * .35;
     var special = game === 'karma' ? (rk === 10 || rk === 2 || rk === 3 || rk === 7 || id.charAt(0) === 'J' && rk !== 11) : isTrump;
@@ -293,12 +317,78 @@
     if (hot >= .5 && P() > 1) ring(c.x, c.y, r.w * .3, r.w * (1.1 + hot * .6), { life: .5, width: 2, alpha: .3, delay: .06, color: rgb(mix(A(), HOT, hot)) });
     /* Wackeln: nur spürbare Momente */
     if (mine && k > .95 || k > 1.35) { addTrauma(clamp((k - .7) * .22, .06, .34)); if (mine) jolt(0, 1.5 + k * 1.5); }
+    /* Zoom-Stoß: jede hörbare Landung drückt den Tisch einen Hauch nach vorn, eigene und starke mit Hit-Stop */
+    if (g == null || g > .45) punch(clamp(.003 + (k - .5) * .008, .003, .016) * (mine ? 1 : .6), mine && k > 1.3 ? 40 : 0);
+    if (k > 1.2) Sd('thud', clamp((k - .9) * .55, .12, .6));
+    /* Serie: ab dem zweiten Schlag steigt ein Ton die Leiter hoch, ab dem dritten zählt „×3“ sichtbar mit */
+    /* gezählt wird je Seite (ich / die anderen): wechselt der Spieler, beginnt die Serie neu */
+    ser = t - serT < 1500 && serMine === mine ? ser + 1 : 1;
+    serT = t; serMine = mine;
+    if (ser >= 2 && (g == null || g > .45)) Sd('combo', ser - 1);
+    if (ser >= 3) comboTag(r, ser, Math.min(1, ser / 6));
+    if (game === 'karma' && special) signature(rk, id.charAt(0) === 'J' && rk !== 11, r, c, mine);
+    else if (isTrump && s.name !== 'beat' && mine) Sd('glint', .6);
     if (s.name === 'beat') {
       /* Durak: Schlagen = Hieb über die Karte; Trumpf in Akzentfarbe und größer */
       var tc = isTrump ? rgb(isLight ? mix(A(), BLACK, .15) : mix(A(), WHITE, .25)) : isLight ? '#3b2d20' : '#ffffff';
       slash(r, tc, isTrump);
-      if (isTrump) { stars(c.x, c.y, 6, { jitter: r.w * .3, colors: sparkCols(.3, A()) }); addTrauma(mine ? .2 : .1); }
+      if (isTrump) { stars(c.x, c.y, 6, { jitter: r.w * .3, colors: sparkCols(.3, A()) }); addTrauma(mine ? .2 : .1); punch(mine ? .008 : .004, mine ? 45 : 0); Sd('glint', mine ? .8 : .45); }
     }
+  }
+  /* ---------- Sonderkarten (KARMA): jede hat ihre eigene Handschrift, 10 brennt ohnehin (burn) ---------- */
+  function tint(cols) { return isLight ? cols.map(function (c) { return rgb(mix(c, BLACK, .38)); }) : cols.map(function (c) { return rgb(c); }); }
+  function signature(rk, joker, r, c, mine) {
+    var w = r.w, s = mine ? 1 : .65, cols, i, n, a, v;
+    if (joker) {
+      /* Joker: Sternregen in allen Farben, doppelter Ring */
+      cols = festCols();
+      FX.burst(c.x, c.y, { n: Math.round(18 * s), shape: 'star', colors: cols, speed: [90, 330], life: [.55, 1.1], size: [3.5, 7.5], size2: 0, g: 160, drag: .2, add: !isLight, jitter: w * .3, fade: 'inout' });
+      ring(c.x, c.y, w * .4, w * 1.9, { life: .55, width: 4, color: cols[0], alpha: .7 });
+      ring(c.x, c.y, w * .3, w * 1.3, { life: .45, width: 2.5, color: cols[4 % cols.length], alpha: .6, delay: .1 });
+      glow(c.x, c.y, w * 2.6, isLight ? rgb(A(), .4) : 'rgba(255,240,200,.8)', .5, .35);
+      addTrauma(.22 * s); punch(.012 * s, mine ? 50 : 0); Sd('glint', 1); Sd('thud', .4 * s);
+    } else if (rk === 2) {
+      /* 2 = frei: Eis – ein Ring zieht sich zusammen, dann steigen kühle Sterne auf */
+      cols = tint([[190, 233, 255], [120, 205, 255], [255, 255, 255], [90, 170, 255]]);
+      FX.ring(c.x, c.y, { r0: w * 1.7, r1: w * .35, life: .26, color: cols[1], alpha: .75, width: 3, add: !isLight });
+      FX.ring(c.x, c.y, { r0: w * .35, r1: w * 1.5, life: .5, color: cols[0], alpha: .6, width: 2.5, add: !isLight, delay: .22 });
+      FX.burst(c.x, c.y, { n: Math.round(14 * s), shape: 'star', colors: cols, speed: [70, 260], angle: -90, spread: 100, life: [.6, 1.1], size: [2.5, 6], size2: 0, g: -140, drag: .3, add: !isLight, jitter: w * .4, delay: .2, fade: 'inout' });
+      glow(c.x, c.y, w * 2, isLight ? 'rgba(60,150,230,.4)' : 'rgba(170,225,255,.8)', .45, .3);
+      punch(-.006 * s); Sd('glint', .7 * s);
+    } else if (rk === 3) {
+      /* 3 = Richtungswechsel: Funken wirbeln im Kreis um den Stapel */
+      cols = sparkCols(.5);
+      n = Q(Math.round(22 * s)); var dir = Math.random() < .5 ? 1 : -1, rad = w * .85;
+      for (i = 0; i < n; i++) {
+        a = i / n * 6.2832; v = rand(300, 520) * dir;
+        FX.spawn({ x: c.x + Math.cos(a) * rad, y: c.y + Math.sin(a) * rad, vx: -Math.sin(a) * v + Math.cos(a) * 60, vy: Math.cos(a) * v + Math.sin(a) * 60, g: 0, drag: .04, life: rand(.3, .55), size: rand(1.6, 3), color: pick(cols), shape: 'spark', add: !isLight, delay: i / n * .12 });
+      }
+      ring(c.x, c.y, w * .6, w * 1.25, { life: .45, width: 2.5, alpha: .55 });
+      jolt(dir * 5 * s, 0); punch(.006 * s); Sd('swish', .8 * s);
+    } else if (rk === 7) {
+      /* 7 = tiefer: Druck nach unten – Funken schlagen abwärts, der Tisch sackt kurz */
+      cols = tint([[190, 165, 255], [130, 110, 255], [255, 255, 255]]);
+      FX.burst(c.x, r.y + r.h * .8, { n: Math.round(18 * s), shape: 'spark', colors: cols, speed: [220, 620], angle: 90, spread: 64, life: [.28, .6], size: [1.5, 3], g: 700, drag: .1, add: !isLight, jitter: w * .3 });
+      for (i = 0; i < 3; i++) FX.ring(c.x, c.y + i * r.h * .22, { r0: w * (.5 + i * .12), r1: w * (.9 + i * .3), life: .4, color: cols[i % 2], alpha: .55 - i * .12, width: 2.5, add: !isLight, delay: i * .07 });
+      jolt(0, 7 * s, mine ? 40 : 0); punch(-.009 * s); addTrauma(.14 * s); Sd('drop', .8 * s);
+    }
+  }
+  /* ---------- Serien-Zähler: „×3“ springt neben der Karte auf, wird mit jeder weiteren größer und heißer ---------- */
+  var tagNode = null, tagT = 0, ser = 0, serT = 0, serMine = false;
+  function comboTag(r, n, hot) {
+    if (!P()) return;
+    var L = lay(), W = win.innerWidth, x = clamp(r.x + r.w + 14, 40, W - 44), y = Math.max(56, r.y - 4);
+    if (tagNode && tagNode.parentNode) tagNode.parentNode.removeChild(tagNode);
+    var t = tagNode = doc.createElement('b');
+    t.className = 'fxi-combo' + (hot > .45 ? ' fxi-hot' : '') + (isLight ? ' fxi-ink' : '');
+    t.textContent = '×' + n;
+    t.style.left = x.toFixed(0) + 'px'; t.style.top = y.toFixed(0) + 'px';
+    t.style.setProperty('--fxi-s', (22 + Math.min(7, n) * 4.5).toFixed(0) + 'px');
+    t.style.setProperty('--fxi-r', rand(-9, 9).toFixed(1) + 'deg');
+    L.appendChild(t);
+    win.clearTimeout(tagT);
+    tagT = win.setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); if (tagNode === t) tagNode = null; }, 1150);
+    stars(x, y, 2 + Math.min(6, n), { jitter: 14, colors: sparkCols(hot), speed: [60, 200 + n * 20] });
   }
   function trumpReveal(r) {
     var c = mid(r);
@@ -346,6 +436,7 @@
     /* Hit-Stop: Ruck nach unten, ein Wimpernschlag Halt, dann bebt der Tisch */
     jolt(rand(-3, 3), 9, 70);
     addTrauma(full ? .85 : .6);
+    punch(.028, 80); Sd('boom', 1);
     glow(c.x, c.y, w * 5, isLight ? 'rgba(255,140,30,.55)' : 'rgba(255,190,90,.9)', .7, .5);
     glow(c.x, c.y, w * 2.4, isLight ? 'rgba(255,90,20,.7)' : 'rgba(255,255,230,1)', .9, .28);
     ring(c.x, c.y, w * .4, w * 3.2, { life: .6, width: 7, color: isLight ? '#e8480c' : '#ffd9a0', alpha: .8 });
@@ -387,7 +478,7 @@
     shards(c.x, c.y, mine ? 16 : 9, mine ? 1.15 : .8);
     ring(c.x, c.y, Math.min(r.w, 90) * .4, Math.min(r.w, 90) * 1.5, { life: .45, width: 3, color: isLight ? '#b3121f' : '#ff6a63', alpha: .6 });
     FX.burst(c.x, c.y, { n: 5 + Math.min(8, n), shape: 'glow', color: dustCol(), alpha: .22, speed: [40, 140], life: [.5, .9], size: [5, 9], size2: 24, g: -12, drag: .05, add: false, jitter: 14 });
-    if (mine) { addTrauma(.3); jolt(0, 4); } else addTrauma(.1);
+    if (mine) { addTrauma(.3); jolt(0, 4); punch(-.014, 50); Sd('thud', .7); } else { addTrauma(.1); punch(-.005); }
   }
   var lastBad = 0;
   FX.on('bad', function (d) {
@@ -400,7 +491,7 @@
     if (!c.x && !c.y) return;
     shards(c.x, c.y, 7, .7);
     ring(c.x, c.y, 8, 44, { life: .32, width: 2.5, color: isLight ? '#b3121f' : '#ff6a63', alpha: .65 });
-    addTrauma(.12);
+    addTrauma(.12); punch(-.004);
   });
 
   /* ---------- 6. Durak: Schieben, Bito, Mauer, Stempel; Naurang: Reihen ---------- */
@@ -418,6 +509,7 @@
     sweepField(dir, 14 + chain * 10, Math.min(1, chain * .45));
     if (chain >= 1) { later(110, function () { sweepField(-dir, 10 + chain * 6, 1); }); addTrauma(.14 + chain * .1); }
     jolt(dir * (4 + chain * 2), 0);
+    punch(.006 + chain * .004); Sd('swish', .6 + chain * .2);
   }
   function bito() {
     var r = rectOfId('dkField'), dr = firstRect(['dkDiscStack', 'dkDisc']);
@@ -425,6 +517,9 @@
     var c = mid(r), to = dr ? mid(dr) : { x: r.x, y: c.y }, ang = Math.atan2(to.y - c.y, to.x - c.x) * 180 / Math.PI;
     FX.burst(c.x, c.y, { n: 14, shape: 'glow', color: dustCol(), alpha: .22, speed: [120, 420], angle: ang, spread: 50, life: [.4, .8], size: [5, 9], size2: 22, g: -10, drag: .08, add: false, jitter: r.w * .22 });
     FX.burst(c.x, c.y, { n: 10, shape: 'spark', colors: sparkCols(0), speed: [200, 560], angle: ang, spread: 36, life: [.25, .5], size: [1.3, 2.2], g: 60, add: !isLight, jitter: r.w * .2, alpha: .7 });
+    /* Bito: der Durchgang ist abgewehrt – Ring über dem Feld, ein Stoß */
+    ring(c.x, c.y, r.w * .15, Math.min(r.w, 360) * .6, { life: .45, width: 3, alpha: .45 });
+    punch(.007);
   }
   function shower(r, n, hot) {
     if (!r) return;
@@ -442,7 +537,7 @@
     dust(r, 12, 1.6);
     ring(c.x, c.y, r.w * .4, r.w * 1.15, { life: .5, width: 5, alpha: .55 });
     edgeBurst(r, 16, { colors: sparkCols(.2), speed: [160, 460], life: [.25, .55], size: [1.5, 3] });
-    addTrauma(.3); jolt(0, 6, 40);
+    addTrauma(.3); jolt(0, 6, 40); punch(.016, 60); Sd('thud', .8);
   }
   /* Naurang: Glitzer läuft über die Karten einer Reihe bzw. über die ganze Hand */
   function handCards(ids) {
@@ -483,7 +578,7 @@
       var c = mid(hr);
       ring(c.x, c.y, 20, Math.min(hr.w, 520) * .6, { life: .7, width: 4, alpha: .5 });
       shower(hr, 22, .8);
-      addTrauma(.25);
+      addTrauma(.25); punch(.014, 50); Sd('glitter', 10);
     });
   }
 
@@ -523,6 +618,7 @@
       if (P() > 1) later(260, function () { var q = skySpot(false); rocket(q.x, q.y, false); });
       return;
     }
+    punch(.02, 70); Sd('boom', .7); Sd('glitter', 8);
     cannon(-1, 34); cannon(1, 34);
     later(420, function () { cannon(-1, 22); cannon(1, 22); });
     for (i = 0; i < (P() > 1 ? 5 : 3); i++) (function (i) { later(120 + i * 300, function () { var q = skySpot(true); rocket(q.x, q.y, i % 2 === 0); }); })(i);
@@ -579,7 +675,7 @@
       x: rand(0, W), y: rand(-20, win.innerHeight * .5), vx: rand(-20, 20), vy: rand(60, 150), g: 10, drag: .85, life: rand(2, 3.4), size: rand(2.2, 4.6),
       color: isLight ? 'rgb(74,70,66)' : 'rgb(160,156,150)', shape: 'rect', add: false, alpha: .55, vr: rand(-160, 160), delay: rand(0, .8), fade: 'inout'
     });
-    if (mine) { addTrauma(.2); jolt(0, 5); }
+    if (mine) { addTrauma(.2); jolt(0, 5); punch(-.012, 60); }
   }
 
   /* ---------- Töne verteilen ---------- */
@@ -671,7 +767,7 @@
   FX.on('level', function (d) {
     if (d.power) return;
     stopShake(); stopParty();
-    flights.length = 0; drag = null; pend = null; combo = 0;
+    flights.length = 0; drag = null; pend = null; combo = 0; tagNode = null;
     if (layer) layer.textContent = '';
   });
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') { stopShake(); flights.length = 0; } });
@@ -679,6 +775,9 @@
   watchOver();
   /* Zum Ausprobieren in der Konsole: FXImpact.burn(), .win(true), .party('win') … */
   win.FXImpact = {
+    punch: punch, combo: comboTag, signature: function (rk, joker) { var r = rectOfId('pile') || firstRect(PILE); if (r) signature(rk, !!joker, r, mid(r), true); },
+    /* Bausteine für fx-moments.js */
+    kit: { sparkCols: sparkCols, festCols: festCols, stars: stars, ring: ring, glow: glow, edgeBurst: edgeBurst, dust: dust, shards: shards, light: function () { A(); return isLight; }, acc: A, rgb: rgb, mix: mix },
     burn: burn, win: winFx, lose: loseFx, trauma: addTrauma, jolt: jolt, rocket: rocket, cannon: cannon, stamp: stamp, complete: complete,
     party: function (kind, node) { var n = node || $(FX.game() === 'durak' ? 'dkOver' : FX.game() === 'naurang' ? 'nrOver' : 'over'); if (n) startParty(kind || 'win', n); }
   };
