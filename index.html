@@ -4616,6 +4616,79 @@ html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
   #game .table[data-k="8"] .tinfo, #game .table[data-k="9"] .tinfo, #game .table[data-k="10"] .tinfo, #game .table[data-k="11"] .tinfo { display: none; }
 }
 
+/* ====================================================================
+   Teil 2 – Start, Spielwahl, Lobby und Fenster auf dem Mac.
+   Bisher: Lobby in zwei schmalen Spalten, links halb leer, „Spiel starten“ weit weg vom Rest,
+   Tisch- und Kartenwahl nur durch Scrollen erreichbar. Jetzt: eine Bühne aus drei Zonen –
+   links Raum und Spieler mit dem Startknopf direkt darunter, Mitte Spiel und Regeln, rechts Tisch und Karten.
+   ==================================================================== */
+@media (min-width: 900px) and (min-height: 600px) {
+  /* --- Lobby: breiter, Startknopf rückt direkt unter die Spieler --- */
+  #k body[data-screen="lobby"] #lobby { grid-template-columns: minmax(0, 440px) minmax(0, 560px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 32px; padding: 0 var(--ly-pad); }
+  #k #lobby .topbar { height: 64px; padding: 0; }
+  #k #lobby .lob-col { gap: 16px; }
+  #k #lobby .lob-col:first-child { grid-row: 2; overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+  #k #lobby .lob-col:last-child { grid-row: 2 / span 3; }
+  #k #lobby .foot { grid-row: 3; padding: 18px 0 0; }
+  #k #lobby .foot .btn { min-height: 64px; font-size: 20px; border-radius: 20px; }
+  #k #lobby .code-card { padding: 16px 16px 16px 22px; }
+  #k #lobby .code-big { font-size: 46px; }
+  #k #lobby .seat-box { padding: 18px 14px 16px; gap: 12px; }
+  #k #lobby .seats { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 2px; }
+  #k #lobby .seat { min-height: 104px; }
+  #k #lobby .seat .av { width: 60px; height: 60px; font-size: 24px; }
+  #k #lobby .seat .sn { font-size: 15px; }
+  #k #lobby .seat-box .hint { font-size: 15px; }
+  #k #lobby .game-banner { min-height: 96px; }
+  #k #lobby .gb-text b { font-size: 32px; }
+  #k #lobby .menu-set { padding: 18px 18px; gap: 14px; }
+  #k #lobby .set-row { min-height: 46px; gap: 14px; }
+  #k #lobby .set-row > span, #k #lobby .opt-label { font-size: 16px; }
+  #k #lobby .seg button { min-height: 44px; font-size: 15px; }
+  #k #lobby .seg.n5 button { font-size: 13px; }
+  #k #lobby .dz { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  #k #lobby .dz button { font-size: 12px; padding: 5px 3px 7px; }
+  #k #lobby .dz button span { letter-spacing: -.01em; }
+  #k #lobby .lobby-fan { --fw: 104px; width: 370px; height: 208px; }
+  #k #lobby .lobby-look { font-size: 16px; }
+
+  /* --- Start: Knöpfe und Text so groß wie der Schriftzug es verlangt --- */
+  #k .start-act { max-width: 480px; }
+  #k .start-btns { gap: 16px 14px; }
+  #k .start-btns > #btnCreate { min-height: 68px; font-size: 21px; border-radius: 22px; }
+  #k .start-btns > #btnCode, #k .start-btns > #btnLobbies { min-height: 60px; font-size: 17px; }
+  #k #start .icon-btn { width: 48px; height: 48px; }
+
+  /* --- Fenster (Regeln, Einstellungen, Spielwahl, offene Lobbys) --- */
+  #k .sheet { max-width: 600px; padding: 12px 26px 26px; }
+  #k #sheetRules .sheet { max-width: 720px; }
+  #k #sheetGame .sheet { max-width: 920px; }
+  #k #sheetGame .game-tiles { gap: 18px; }
+  #k #sheetGame .game-tile .g-art { height: 168px; }
+  #k #sheetGame .gt-text { padding: 14px 16px 18px; gap: 4px; }
+  #k #sheetGame .gt-name { font-size: 28px; }
+  #k #sheetGame .gt-blurb { font-size: 15.5px; }
+  #k #sheetGame .gt-meta { font-size: 13.5px; }
+  #k .sheet-head h2 { font-size: 24px; }
+  #k .rules-text { font-size: 16.5px; line-height: 1.5; }
+  #k .rules-text h3 { font-size: 14px; margin-top: 20px; }
+  #k .sheet .set-row { min-height: 46px; }
+  #k .sheet .set-row > span, #k .sheet .opt-label { font-size: 16px; }
+  #k .sheet .seg button { min-height: 44px; font-size: 15px; }
+}
+/* Breites Fenster: rechte Seite teilt sich in Spiel/Regeln und Tisch/Karten – nichts liegt mehr unter dem Rand */
+@media (min-width: 1240px) and (min-height: 600px) {
+  #k body[data-screen="lobby"] #lobby { grid-template-columns: minmax(0, 372px) minmax(0, 1fr); column-gap: 24px; }
+  #k #lobby .lob-col:last-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; row-gap: 16px; align-content: start; align-items: start; }
+  #k #lobby .gb-text b { font-size: 27px; }
+  #k #lobby .lob-col:last-child .seg button { font-size: 14px; padding-left: 4px; padding-right: 4px; }
+  #k #lobby .lob-col:last-child .set-row { gap: 10px; }
+  #k #lobby .lob-col:last-child > .game-banner { grid-column: 1; grid-row: 1; }
+  #k #lobby .lob-col:last-child > #lobbyOpts { grid-column: 1; grid-row: 2; }
+  #k #lobby .lob-col:last-child > #lobbyDesign, #k #lobby .lob-col:last-child > #lobbyPlay { grid-column: 2; grid-row: 1 / span 2; }
+  #k #lobby .lob-col:last-child > #lobbyPlay { align-self: center; margin: 40px 0; }
+}
+
 </style>
 </head>
 <body data-screen="start">
@@ -4708,7 +4781,7 @@ html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 11:51</div>
+      <div class="build">Version 2026-12-11 12:37</div>
       </div>
     </div>
   </section>
