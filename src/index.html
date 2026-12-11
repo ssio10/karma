@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="fx-screens.css">
 <link rel="stylesheet" href="fx-motion.css">
 <link rel="stylesheet" href="fx-moments.css">
+<link rel="stylesheet" href="layout.css">
 </head>
 <body data-screen="start">
 
@@ -627,11 +628,18 @@
         <button id="btnMenuLobby" class="btn sec">Zurück zur Lobby</button>
         <button id="btnLeave" class="btn danger">Spiel verlassen</button>
       </div>
-      <div id="menuOpts" class="menu-set room-opts" hidden></div>
-      <div class="menu-set design-set">
-        <div id="menuDesign" class="host-only"></div>
-        <p id="designNote" class="set-note"></p>
-      </div>
+      <!-- Einstellungen des Raums und Design sind zugeklappt: das Menü zeigt zuerst nur Spieler und Aktionen (layout.css) -->
+      <details class="menu-fold fold-opts">
+        <summary><span>Raum-Einstellungen</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div id="menuOpts" class="menu-set room-opts" hidden></div>
+      </details>
+      <details class="menu-fold fold-design">
+        <summary><span>Tisch und Karten</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="menu-set design-set">
+          <div id="menuDesign" class="host-only"></div>
+          <p id="designNote" class="set-note"></p>
+        </div>
+      </details>
     </div>
   </div>
 

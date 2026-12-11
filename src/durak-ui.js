@@ -426,12 +426,14 @@ var DurakTisch = function (K) {
   /* Platz unter den Reihen für den Paar-Zähler (er steht direkt unter dem Feld, DESIGN.md 5.4) */
   var PIPS_H = 26;
   function geo(n) {
-    var G = L(), W = G.W, H = G.H, wide = K.isWide();
+    var G = L(), W = G.W, H = G.H, wide = K.isWide() || K.isDesk();   // Mac/Desktop: wie quer eine Reihe mit bis zu 6 Paaren
     var cols = wide ? 6 : 3, rows = wide ? 1 : 2;
     var pw = 1.3, ph = 1.4 * 1.24, gx = 0.14, gy = 0.16;
     /* Bei wenigen Gegnern ist oben Platz: Feldkarten bis 92 px (sonst 84) */
     var few = !wide && cur && cur.view && cur.view.players.length <= 4;
-    var w = Math.min(few ? 92 : 84, (W - 8) / (cols * pw + (cols - 1) * gx), (H - 8 - PIPS_H) / (rows * ph + (rows - 1) * gy));
+    /* Mac/Desktop: Feldkarten wachsen mit dem Fenster (bis 128 px) */
+    var cap = K.isDesk() ? Math.max(92, Math.min(128, window.innerHeight * 0.14)) : few ? 92 : 84;
+    var w = Math.min(cap, (W - 8) / (cols * pw + (cols - 1) * gx), (H - 8 - PIPS_H) / (rows * ph + (rows - 1) * gy));
     w = Math.max(34, Math.floor(w));
     /* Spalten oben links → rechts → zweite Reihe; jede Reihe steht waagerecht mittig (1–2 Paare hängen nicht links).
      * Senkrecht steht das Feld etwas unter der Mitte (≈ goldener Schnitt, näher an der Hand); darunter der Zähler.

@@ -119,6 +119,7 @@ var NaurangTisch = function (K) {
     cwKey = k;
     var cw;
     if (wide) cw = Math.max(40, Math.min(70, H * 0.17));
+    else if (K.isDesk()) cw = Math.max(76, Math.min(124, H * 0.135, (Math.min(W, 1120) - 64) / (1 + 0.42 * (N - 1))));   // Mac/Desktop: Bühne, große Hand
     else cw = Math.max(56, Math.min(76, (W - 32) / (1 + 0.35 * (N - 1))));
     cwNow = Math.floor(cw * 10) / 10;
     $('naurang').style.setProperty('--cw', cwNow + 'px');
