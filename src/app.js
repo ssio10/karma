@@ -319,21 +319,6 @@
       try { S[name](t, o); } catch (e) {}
       FM = 1; GM = 1;
     }
-    /* Tartib (DESIGN.md 13.8): eigene Töne – Papierschnippen, frecher Plopp beim Abladen, Glocken beim vollen Stapel,
-     * Reißen und fallender Pfeifton für den Drachen */
-    S.flick = function (t) { hiss(t, 0.035, 'highpass', 3000, 3000, 0.9, 0.3, 0.002); };
-    S.load = function (t) { tone(t, 0.09, 'sine', 380, 760, 0.42); hiss(t + 0.07, 0.05, 'bandpass', 2200, 900, 0.9, 0.42, 0.003); };
-    S.full = function (t) { bell(t, 1318.5, 0.6, 0.24); bell(t + 0.13, 1046.5, 0.8, 0.24); };
-    S.rip = function (t) { for (var i = 0; i < 9; i++) hiss(t + i * 0.026 + Math.random() * 0.01, 0.04, 'bandpass', 2000 + Math.random() * 4000, 3000, 1.4, 0.3, 0.002); hiss(t, 0.25, 'bandpass', 2500, 5500, 0.8, 0.18, 0.01); };
-    S.fall = function (t) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(880 * FM, t); o.frequency.exponentialRampToValueAtTime(220 * FM, t + 0.8);
-      lfo.frequency.value = 5; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16 * GM, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-      o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.85); lfo.start(t); lfo.stop(t + 0.85);
-    };
-    GROUP.flick = 'cards'; GROUP.load = 'cards'; GROUP.full = 'fx'; GROUP.rip = 'fx'; GROUP.fall = 'fx';
-    DUR.full = 0.9; DUR.rip = 0.3; DUR.fall = 0.85;
     /* Brummton: zwei tiefe, leicht verstimmte Sinustöne, langsam atmend (0,25 Hz), sehr leise; blendet ein und aus */
     function humSet(on) {
       on = !!(on && humOn && ctx && !mute && ctx.state === 'running' && doc.visibilityState !== 'hidden');
@@ -447,17 +432,16 @@
   })();
 
   /* ---------- Spiele ----------
-   * Was die Oberfläche je Spiel wissen muss. designs = Tische und Kartensätze, die der Host wählen kann (aus net.js,
-   * der erste Eintrag ist die Vorgabe des Spiels); mark = Buchstabe im Abzeichen (Offene Lobbys), blurb = eine Zeile
+   * Was die Oberfläche je Spiel wissen muss. designs = Tische und Kartensätze (aus net.js; in jedem Spiel sind alle
+   * wählbar, der erste Eintrag ist die Vorgabe des Spiels); mark = Buchstabe im Abzeichen (Offene Lobbys), blurb = eine Zeile
    * auf der Spiel-Kachel. table: Gibt es den Spieltisch schon? Solange nicht, lässt sich das Spiel wählen, aber nicht
    * starten (der Durak-Tisch kommt mit DESIGN.md 9, Schritt 9 – dann hier auf true). Höchstzahl, Decks und
    * Startregeln stehen in KarmaNet.GAMES. */
   var GAMES = {
     karma: { name: 'KARMA', designs: N.DESIGNS.karma, mark: 'K', blurb: 'Alle Karten loswerden', table: true },
     durak: { name: 'Durak', designs: N.DESIGNS.durak, mark: 'D', blurb: 'Bloß nicht der Letzte sein', table: !!window.DurakTisch },
-    /* Naurang und Tartib (DESIGN.md 12–14): Tische kommen mit naurang-ui.js bzw. tartib-ui.js */
-    naurang: { name: 'Naurang', designs: N.DESIGNS.naurang, mark: 'N', blurb: 'Reihen sammeln, als Erster fertig', table: !!window.NaurangTisch },
-    tartib: { name: 'Tartib', designs: N.DESIGNS.tartib, mark: 'T', blurb: 'Aufdecken, anlegen, loswerden', table: !!window.TartibTisch }
+    /* Naurang (DESIGN.md 12): der Tisch kommt mit naurang-ui.js */
+    naurang: { name: 'Naurang', designs: N.DESIGNS.naurang, mark: 'N', blurb: 'Reihen sammeln, als Erster fertig', table: !!window.NaurangTisch }
   };
   /* Hat das Spiel einen Verlierer, der gezählt wird? (Strichliste = Niederlagen, Strafe am Avatar) */
   function loserGame(g) { return !!(N.GAMES[g] && N.GAMES[g].loser); }
@@ -475,25 +459,24 @@
   var THEME_COLOR = { stahl: '#1d2226', hof: '#5a4630', nacht: '#070a12', boss: '#2a110d', ruhig: '#E9E4D8', dunkel: '#0E0F12', teehaus: '#3A1414', datscha: '#5B3A22', suzani: '#2A2846', drachen: '#1A3440' };
   var PRISON = { stahl: 1, hof: 1, nacht: 1, boss: 1 };
   /* Bilder liegen als eigene Dateien im Ordner img/ neben der Seite: je Tisch eines, je Kartensatz die Figuren
-   * (König, Dame, Bube, Ass; KARMA-Sätze dazu zwei Joker) und die Rückseite. Durak-, Naurang- und Tartib-Sätze haben
-   * keine Joker. */
+   * (König, Dame, Bube, Ass; KARMA-Sätze dazu zwei Joker) und die Rückseite. Lubok, Miniatur, Lapis und Kaschi haben
+   * keine eigenen Joker: In KARMA zeigen ihre Joker das gezeichnete Joker-Blatt (ohne Bild). */
   var FIGS_ALL = ['k', 'q', 'j', 'a', 'jb', 'jr', 'back'];
   var FIGS_NJ = ['k', 'q', 'j', 'a', 'back'];
   var FIGS_OF = { miniatur: FIGS_NJ, lubok: FIGS_NJ, lapis: FIGS_NJ, kaschi: FIGS_NJ };
   /* Siegel des Kartensatzes (Durak: Trumpf; Lapis: Fertig-Knopf; Kaschi: voller Tischstapel) und das Motiv am Avatar je
    * Spiel und Tisch (freigestellt, liegt frei auf dem Tisch; DESIGN.md 11, 14): Durak Teehaus = umgekipptes Teeglas,
-   * Datscha = Eselsmütze; Tartib Drachen = zerrissener Drachen (Verlierer); Naurang Suzani = Rosette (Sieger). Alle
+   * Datscha = Eselsmütze, Drachen = zerrissener Drachen (Verlierer); Naurang Suzani = Rosette (Sieger). Alle
    * anderen Paare zeigen nur den Stempel. */
   var SEAL_OF = { miniatur: 'img/c-miniatur-seal.png', lubok: 'img/c-lubok-seal.png', lapis: 'img/c-lapis-seal.png', kaschi: 'img/c-kaschi-seal.png' };
   var MOTIF_OF = {
-    durak: { teehaus: 'img/c-miniatur-hat.png', datscha: 'img/c-lubok-hat.png' },
-    tartib: { drachen: 'img/c-kaschi-kite-s.png' },   // Chip: nur der Körper; der ganze Drachen (-l) gehört auf die Schlusskarte
+    durak: { teehaus: 'img/c-miniatur-hat.png', datscha: 'img/c-lubok-hat.png', drachen: 'img/c-kaschi-kite-s.png' },
     naurang: { suzani: 'img/c-lapis-rosette.png' }
   };
   /* Motiv am Avatar für das Spiel g auf dem Tisch t (sonst ''); ohne Raum: das Spiel, zu dem der Tisch gehört */
   function motifOf(g, t) { var m = MOTIF_OF[g]; return (m && m[t]) || ''; }
   /* Zu welchem Spiel gehört ein Design? (Startseite: Regeln und Motiv nach dem zuletzt gesehenen Design) */
-  var DESIGN_GAME = { datscha: 'durak', lubok: 'durak', suzani: 'naurang', lapis: 'naurang', drachen: 'tartib', kaschi: 'tartib', teehaus: 'durak', miniatur: 'durak' };
+  var DESIGN_GAME = { datscha: 'durak', lubok: 'durak', suzani: 'naurang', lapis: 'naurang', teehaus: 'durak', miniatur: 'durak' };
   function gameOfDesign() {
     var t = DESIGN_GAME[design.table], c = DESIGN_GAME[design.cards];
     if (t && design.table !== 'teehaus') return t;   // eigene Tische zuerst, Teehaus teilen sich drei Spiele
@@ -650,7 +633,7 @@
     /* nach dem Ritzen hüpft die ganze Strichliste einmal (Kreide sitzt) */
     if (fresh) { box.classList.add('fresh'); box.style.setProperty('--sd', Math.round(delay + 260) + 'ms'); }
     box.setAttribute('role', 'img');
-    /* Durak und Tartib zählen Niederlagen, KARMA und Naurang Siege (room.tallyKind) */
+    /* Durak zählt Niederlagen, KARMA und Naurang Siege (room.tallyKind) */
     var tk = cur && cur.room && cur.room.tallyKind;
     box.setAttribute('aria-label', tk === 'durak' ? n + '× Durak' : tk === 'loss' ? n + '× Letzter' : n === 1 ? '1 Sieg' : n + ' Siege');
     return box;
@@ -1273,7 +1256,7 @@
   /* ---------- Rendern: Bildschirmwahl ---------- */
 
   /* Läuft ein Spiel, dessen Tisch auf diesem Gerät (noch) fehlt? Dann bleibt die Lobby stehen, statt den KARMA-Tisch
-   * mit fremden Daten zu füttern (Naurang/Tartib bis zu ihren Tischen, ältere Geräte). */
+   * mit fremden Daten zu füttern (ältere Geräte). */
   function noTable(v) { return !!(v && v.game && v.game !== 'karma' && v.game !== 'durak' && !(GAMES[v.game] && GAMES[v.game].table)); }
   function screenFor(s) {
     if (!s || s.stage === 'idle') return 'start';
@@ -1408,7 +1391,7 @@
   /* ---------- Lobby (DESIGN.md 5.3) ----------
    * Oben das Spiel (Host: Tipp öffnet die Spielwahl, Gäste sehen ein Banner), darunter Raumcode und Plätze
    * (Avatare; Host: „+“ = Bot, Tipp auf einen Mitspieler = entfernen), dann nur die Einstellungen dieses Spiels
-   * (aus KarmaNet.GAMES) und die Design-Kacheln des Spiels. */
+   * (aus KarmaNet.GAMES) und die Design-Kacheln (alle Tische, alle Kartensätze). */
 
   /* Kleines Bild des Spiels: Tischausschnitt mit Rückseite und König seines Standard-Designs */
   function gameArt(game) {
@@ -1556,7 +1539,7 @@
     if (i === 0) { var cr = el('span', 'av-crown'); cr.innerHTML = svgUse('i-crown'); av.appendChild(cr); }
     if (!p.bot) av.appendChild(el('i', 'av-dot'));
     if (host) { var x = el('span', 'av-x'); x.innerHTML = svgUse('i-x'); av.appendChild(x); }
-    /* Das Motiv des letzten Verlierers (Durak: Mütze, Teeglas; Tartib: Drachen) bzw. Siegers (Naurang: Rosette) bleibt
+    /* Das Motiv des letzten Verlierers (Durak: Mütze, Teeglas, Drachen) bzw. Siegers (Naurang: Rosette) bleibt
      * auch in der Lobby, bis es einen neuen gibt – nur auf den Tischen, die ein Motiv haben */
     if (seatMarked(s.room, i)) { b.classList.add('pen'); av.appendChild(el('span', 'av-pen')); }
     b.appendChild(av);
@@ -1664,16 +1647,14 @@
    * Gebaut aus KarmaNet.GAMES[room.game] (welche Decks, welche Startregeln es gibt). Der Host sieht Schalter, alle
    * anderen kleine Schilder mit dem, was gilt. Steht in der Lobby und im Menü. */
   var DECK_LABEL = { auto: 'Auto', 1: '1', 1.5: '1,5', 2: '2' };
-  var DECK_LABEL_N = { auto: 'Auto', 1: '1', 1.5: '1½', 2: '2' };   // Naurang, Tartib (DESIGN.md 5.3)
+  var DECK_LABEL_N = { auto: 'Auto', 1: '1', 1.5: '1½', 2: '2' };   // Naurang (DESIGN.md 5.3)
   var DECK_CARDS = { 1: '54 Karten, 2 Joker', 1.5: '81 Karten, 3 Joker', 2: '108 Karten, 4 Joker' };
   function deckWord(d) { return d === 1 ? '1 Deck' : DECK_LABEL[d] + ' Decks'; }
   function deckWordN(d) { return d === 1 ? '1 Deck' : DECK_LABEL_N[d] + ' Decks'; }
   /* Durak spielt mit 36 oder 52 Karten statt mit Decks */
   var DURAK_DECK = { 36: '6 bis Ass', 52: '2 bis Ass' };
-  /* Naurang und Tartib: Karten je Deckzahl (1½ = Herz und Pik bzw. Herz und Karo ein zweites Mal) */
+  /* Naurang: Karten je Deckzahl (1½ = Herz und Pik ein zweites Mal) */
   var NR_CARDS = { 1: '52 Karten', 1.5: '78 Karten (♥ ♠ doppelt)', 2: '104 Karten' };
-  var TT_CARDS = { 1: '52 Karten', 1.5: '78 Karten (♥ ♦ doppelt)', 2: '104 Karten' };
-  var TT_TIME = { 1: '≈ 5–8 Min', 1.5: '≈ 8–12 Min', 2: '≈ 10–15 Min' };
   /* Naurang: Dauer einer Runde bei der Automatik (NAURANG.md 2) – [bis Spieler, Minuten] je Stufe */
   var NR_TIME = { normal: [[3, '1,5–2,5'], [5, '3–4'], [7, '5–7']], schwer: [[2, '≈ 2'], [4, '3–4,5'], [6, '5,5–7']], sehr: [[2, '≈ 2'], [3, '≈ 3,5'], [5, '5–6,5']] };
   function nrLevel(l) { var L = window.NaurangEngine && NaurangEngine.LEVELS; return L && L[l] ? L[l] : { hand: { normal: 12, schwer: 13, sehr: 14 }[l] || 12, lens: { schwer: [4, 3, 3, 3], sehr: [4, 4, 3, 3] }[l] || [4, 3, 3], max: N.LEVEL_MAX[l] || 7 }; }
@@ -1764,11 +1745,10 @@
    * solange es keinen Verlierer gibt; 'after' mit starter -1 = steht erst nach dem Mischen fest). */
   function starterNote(s, r) {
     var lob = s.lobby, durak = r.game === 'durak', nr = r.game === 'naurang', act = durak ? ' greift an.' : ' beginnt.';
-    /* (Tartib: dass der Startspieler die letzte Karte bekommt, steht in den Regeln und zeigt das Austeilen – nicht hier) */
     if (s.stage === 'game') {
       var p = lob && lob.players[r.startSeat];
       switch (r.start) {
-        case 'loser': return 'Nächste Runde: ' + (durak ? 'Der Durak greift an.' : r.game === 'tartib' ? 'Der Letzte beginnt.' : 'Wer verliert, beginnt.');
+        case 'loser': return 'Nächste Runde: ' + (durak ? 'Der Durak greift an.': 'Wer verliert, beginnt.');
         case 'after': return nr ? 'Nächste Runde: Reihum, der Nächste beginnt.' : 'Nächste Runde: Der Platz nach dem Verlierer' + act;
         case 'set': return p ? 'Nächste Runde: ' + (r.startSeat === s.seat ? (durak ? 'Du greifst an.' : 'Du beginnst.') : shownName(p.name) + act) : '';
         case 'trump': return 'Nächste Runde: Der kleinste Trumpf greift an.';
@@ -1801,14 +1781,11 @@
       what = deckWordN(now) + ' · ' + NR_CARDS[now];
       var tm = running ? '' : nrTime(n, r.level, now);
       if (tm) what += ' · ' + tm;
-    } else if (g === 'tartib') {
-      var all = { 1: 52, 1.5: 78, 2: 104 }[now] || 52, lo = Math.floor(all / Math.max(2, n)), hi = Math.ceil(all / Math.max(2, n));
-      what = deckWordN(now) + ' · ' + TT_CARDS[now] + ' · je ' + (lo === hi ? lo : lo + '–' + hi) + ' · ' + TT_TIME[now];
     } else if (g === 'durak') what = now + ' Karten · ' + (DURAK_DECK[now] || '');
     else what = deckWord(now) + ' · ' + DECK_CARDS[now];
     if (running) return 'Diese Runde: ' + what + (r.decks !== 'auto' && r.decks !== now ? ' · deine Wahl gilt danach' : '');
     if (typeof r.decks === 'number' && r.decks < now) return 'Zu wenig für ' + n + ' Spieler → ' + (g === 'durak' ? now + ' Karten' : deckWord(now));
-    if (r.decks === 'auto' || g === 'naurang' || g === 'tartib') return (r.decks === 'auto' ? '→ ' : '') + what;
+    if (r.decks === 'auto' || g === 'naurang') return (r.decks === 'auto' ? '→ ' : '') + what;
     return g === 'durak' ? DURAK_DECK[now] || '' : DECK_CARDS[now];
   }
   /* „Wer fängt an?“ klappt auf (Host): zu sieht man nur die Wahl, auf alle Möglichkeiten */
@@ -1825,7 +1802,7 @@
     startShut = setTimeout(function () { startOpen = false; syncStartOpen(); }, 280);
   }
   function buildHostOpts(box, G, game) {
-    var durak = game === 'durak', afg = game === 'naurang' || game === 'tartib';
+    var durak = game === 'durak', afg = game === 'naurang';
     /* Naurang: zuerst die Stufe, darunter was sie bedeutet (Handkarten, Reihen) */
     if (G.levels) {
       /* volle Breite, die Beschriftung darüber: „Sehr schwer“ (mit Schloss) passt so auch auf 375 pt in ein Drittel */
@@ -1864,11 +1841,7 @@
     blk.appendChild(el('p', 'set-note start-note'));
     box.appendChild(blk);
     box.appendChild(segRow('Plätze', 'data-mix', [[1, 'Mischen'], [0, 'Fest']]));
-    /* Tartib: die Uhr läuft je Aktion (je aufgedeckter oder gelegter Karte) – das sagt die Beschriftung selbst,
-     * zweizeilig „Zeit / je Karte“, ohne eigene Erklärzeile */
-    var tr = segRow(G.perAction ? 'Zeit' : 'Zugzeit', 'data-turn', G.turns.map(function (t) { return [t, t + ' s']; }));
-    if (G.perAction) tr.firstChild.appendChild(el('small', null, 'je Karte'));
-    box.appendChild(tr);
+    box.appendChild(segRow('Zugzeit', 'data-turn', G.turns.map(function (t) { return [t, t + ' s']; })));
   }
   /* Einstellungen des Spiels (Lobby und Menü). Gebaut wird nur, wenn sich das Gerüst ändert (Spiel, Host/Gast,
    * Partie läuft); sonst werden Markierung und Texte an Ort und Stelle angeglichen. */
@@ -1876,7 +1849,7 @@
     var s = cur, r = s && s.room;
     box.hidden = !r;
     if (!r) { clear(box); box.removeAttribute('data-struct'); autoAt = null; return; }
-    var G = N.GAMES[r.game] || N.GAMES.karma, durak = r.game === 'durak', nr = r.game === 'naurang', afg = nr || r.game === 'tartib';
+    var G = N.GAMES[r.game] || N.GAMES.karma, durak = r.game === 'durak', nr = r.game === 'naurang', afg = nr;
     var running = s.stage === 'game', host = !!s.isHost;
     var players = s.lobby ? s.lobby.players : [];
     var n = players.filter(function (p) { return !p.left; }).length;
@@ -1901,7 +1874,7 @@
       setText(fs[1], durak ? r.decksNow + ' Karten' : afg ? deckWordN(r.decksNow) : deckWord(r.decksNow));
       setText(fs[2], startFact(s, r));
       setText(fs[3], afg ? '' : r.mix ? 'Plätze mischen' : 'Feste Plätze');
-      setText(fs[4], r.turn > 0 ? r.turn + (G.perAction ? ' s je Karte' : ' s pro Zug') : 'Ohne Zeitlimit');
+      setText(fs[4], r.turn > 0 ? r.turn + ' s pro Zug' : 'Ohne Zeitlimit');
       return;
     }
     if (G.levels) {
@@ -2060,7 +2033,6 @@
     switch (v.startBy) {
       case 'loser':
         if (durak) return mine ? 'Du warst Durak und greifst an.' : name + ' war Durak und greift an.';
-        if (v.game === 'tartib') return mine ? 'Du warst Letzter und beginnst.' : name + ' war Letzter und beginnt.';
         return mine ? 'Du hast die letzte Runde verloren und beginnst.' : name + ' hat die letzte Runde verloren und beginnt.';
       case 'after': return 'Nach dem Verlierer: ' + who;
       case 'set': return 'Vom Host gewählt: ' + who;
@@ -2788,23 +2760,22 @@
     $('designNote').textContent = cur && cur.isHost ? 'Tisch und Karten gelten für alle im Raum.'
       : 'Design: Tisch ' + TABLE_NAME[design.table] + ', Karten ' + CARDS_NAME[design.cards] + '. Das stellt der Host ein.';
   }
-  /* Design-Auswahl des Hosts (Lobby und Menü): Kacheln mit Vorschaubild für Tisch und Karten – nur die Designs
-   * des Spiels im Raum, erst die eigenen, dann die allgemeinen. Wechselt das Spiel, werden die Kacheln neu gelegt. */
+  /* Design-Auswahl des Hosts (Lobby und Menü): Kacheln mit Vorschaubild für Tisch und Karten. Alle Tische und alle
+   * Kartensätze sind in jedem Spiel wählbar (KarmaNet.DESIGN_ALL, jedes genau einmal). */
   function buildDesignPick(box) {
     box.addEventListener('click', pickDesign);
-    fillDesignPick(box, gameNow());
+    fillDesignPick(box);
   }
-  var previewsLoaded = {};
-  function fillDesignPick(box, game) {
-    var D = GAMES[game].designs;
+  var previewsLoaded = false;
+  function fillDesignPick(box) {
+    var D = N.DESIGN_ALL;
     clear(box);
-    /* Vorschaubilder des Spiels vorladen, damit die Kacheln nicht erst als leere Farbflächen erscheinen */
-    if (!previewsLoaded[game]) {
-      previewsLoaded[game] = 1;
+    /* Vorschaubilder vorladen, damit die Kacheln nicht erst als leere Farbflächen erscheinen */
+    if (!previewsLoaded) {
+      previewsLoaded = true;
       D.table.forEach(function (k) { try { new Image().src = 'img/s-t-' + k + '.jpg'; } catch (e) { /* nur Vorladen */ } });
       D.cards.forEach(function (k) { try { new Image().src = 'img/s-c-' + k + '.jpg'; } catch (e) { /* nur Vorladen */ } });
     }
-    box.setAttribute('data-game', game);
     [['Tisch', 'data-table', D.table, TABLE_NAME], ['Karten', 'data-cards', D.cards, CARDS_NAME]].forEach(function (g) {
       var row = el('div', 'dz n' + g[2].length);
       row.setAttribute('role', 'group');
@@ -2821,11 +2792,6 @@
     });
   }
   function syncDesignPick() {
-    var game = gameNow();
-    ['lobbyDesign', 'menuDesign'].forEach(function (id) {
-      var box = $(id);
-      if (box && box.getAttribute('data-game') !== game) fillDesignPick(box, game);
-    });
     var bs = doc.querySelectorAll('.dz button');
     for (var i = 0; i < bs.length; i++) {
       var on = bs[i].getAttribute('data-table') === design.table || bs[i].getAttribute('data-cards') === design.cards;
@@ -2938,7 +2904,7 @@
     /* Während ein Finger auf einer Karte liegt, staut sich die Schlange absichtlich (pump wartet) – dann nur beschleunigen;
      * das Springen ans Ende übernimmt apply(), sobald der Finger loslässt. */
     if (pumping && cur && cur.view && s.view && s.view.seq !== cur.view.seq) {
-      /* Schwelle je Tisch (DESIGN.md 13.6): KARMA, Durak, Naurang 3; Tartib meldet queueMax 6 und beschleunigt sanft */
+      /* Schwelle je Tisch (DESIGN.md 13.6): KARMA, Durak, Naurang 3; ein Tisch kann mit queueMax mehr melden */
       var qt = tableOf(cur), qm = (qt && qt.queueMax) || 3;
       if (doc.visibilityState === 'hidden' || (queue.length > qm && !drag && !press)) J.finishAll(); else J.hurry(qt && qt.queueMax ? Math.min(4, 1 + 0.6 * queue.length) : 2.5);
     }
@@ -4249,7 +4215,7 @@
   doc.addEventListener('pointercancel', onCancel);
   /* Ein Tipp irgendwo kürzt laufende Flüge (hurry 4, DESIGN.md 2.10) */
   /* Wer während eines Zugs tippt, will handeln: Der neue Zug-Stand gilt sofort (held los), die Flüge laufen schnell zu Ende.
-   * Ein Tisch kann eigene Spiel-Tipps ausnehmen (ownTap, Tartib): die eigene Aktion läuft dann in normalem Tempo. */
+   * Ein Tisch kann eigene Spiel-Tipps ausnehmen (ownTap): die eigene Aktion läuft dann in normalem Tempo. */
   doc.addEventListener('pointerdown', function (e) {
     var ot = cur && cur.stage === 'game' ? tableOf(cur) : null;
     if (J.busy() && !(ot && ot.ownTap && ot.ownTap(e))) J.hurry(4);
@@ -4687,8 +4653,7 @@
   }
   var DK = window.DurakTisch ? window.DurakTisch(kitFor('durak')) : null;
   var NR = window.NaurangTisch ? window.NaurangTisch(kitFor('naurang')) : null;
-  var TT = window.TartibTisch ? window.TartibTisch(kitFor('tartib')) : null;   // Tartib-Tisch (tartib-ui.js, DESIGN.md 13)
-  var TABLES = [DK, NR, TT].filter(Boolean);
+  var TABLES = [DK, NR].filter(Boolean);
   /* Welcher eigene Tisch zeigt diesen Stand? (null: KARMA) */
   function tableOf(s) {
     for (var i = 0; i < TABLES.length; i++) if (TABLES[i].owns(s)) return TABLES[i];

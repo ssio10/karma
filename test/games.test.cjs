@@ -1,12 +1,12 @@
 'use strict';
-/* Karma – mehrere Spiele in einem Raum (KARMA, Durak, Naurang, Tartib) über src/net.js:
+/* Karma – mehrere Spiele in einem Raum (KARMA, Durak, Naurang) über src/net.js:
  *   - Spiel wechseln in der Lobby (op 'opts', game), Strichliste zurücksetzen, Höchstzahl Spieler je Spiel
  *   - Deck-Wahl je Spiel (KARMA 'auto'|1|1.5|2, Durak 'auto'|36|52), cleanRoom für beide
  *   - „Wer fängt an?“ (op 'opts', start): loser, after, random, set, trump – samt Rückfall ohne Verlierer
  *   - Zeitlimit über E.clockSeats: bei Ablauf zieht der Host für jeden Sitz, auf den gewartet wird
  *   - Bots bei mehreren wartenden Sitzen, Strichliste „wie oft Durak“, Speichern/Fortsetzen
  *   - Aushang meldet das Spiel
- *   - Naurang und Tartib (DESIGN.md 14): Spielwechsel, Stufe und Grenze, Decks je Stufe, reihum nach Spielern,
+ *   - Naurang (DESIGN.md 14): Spielwechsel, Stufe und Grenze, Decks je Stufe, reihum nach Spielern,
  *     Uhr je Zug bzw. Fertig-Uhr, Strichliste und Markierung (Rosette, Drachen), Bot-Takt, Speichern, Aushang
  *
  * Durak: bevorzugt der echte Regelkern (src/durak.js); fehlt er, springt ein kleiner Ersatz ein, der dieselbe
@@ -23,7 +23,6 @@ const N = require(path.join(__dirname, '..', 'src', 'net.js'));
 let REAL = null;
 try { REAL = require(path.join(__dirname, '..', 'src', 'durak.js')); } catch (e) { REAL = null; }
 const NE = require(path.join(__dirname, '..', 'src', 'naurang.js'));
-const TE = require(path.join(__dirname, '..', 'src', 'tartib.js'));
 if (process.env.KARMA_FAKE_DURAK) REAL = null;   // zum Prüfen der Tests mit dem Ersatz: KARMA_FAKE_DURAK=1 node --test …
 
 function mulberry32(a) {
@@ -125,10 +124,9 @@ function world(t, o) {
   w.karma = wrap(E);
   w.durak = wrap(o.durak || D);
   w.naurang = wrap(NE);
-  w.tartib = wrap(TE);
   w.emos = [];
   w.session = (store) => {
-    const s = N.createSession({ engine: w.karma, engines: { durak: w.durak, naurang: w.naurang, tartib: w.tartib }, transport: 'mem', storage: store || null,
+    const s = N.createSession({ engine: w.karma, engines: { durak: w.durak, naurang: w.naurang }, transport: 'mem', storage: store || null,
       onUpdate() { s.updates++; }, onEmo(e) { w.emos.push(e); } });
     s.updates = 0;
     return s;
@@ -650,9 +648,16 @@ test('Durak über das Netz bis zum Ende: Bots, Gast und Zeitlimit; Strich für d
 
 /* ================================================================== Designs je Spiel */
 
-test('Designs je Spiel: Vorgaben, nur Designs des Spiels wählbar, Wechsel merkt sich das Design je Spiel', (t) => {
-  assert.deepEqual(N.DESIGNS.karma, { table: ['stahl', 'hof', 'nacht', 'boss', 'ruhig', 'dunkel'], cards: ['stift', 'schwarz', 'tattoo', 'hood', 'klassik', 'onyx'] });
-  assert.deepEqual(N.DESIGNS.durak, { table: ['datscha', 'teehaus', 'ruhig', 'dunkel'], cards: ['lubok', 'miniatur', 'klassik', 'onyx'] });
+test('Designs: je Spiel eine Vorgabe, alle Tische und Karten in jedem Spiel wählbar, die Wahl bleibt beim Spielwechsel', (t) => {
+  // jedes Design genau einmal; die Listen je Spiel sind dieselben, nur mit der Vorgabe des Spiels vorn
+  for (const k of ['table', 'cards']) {
+    assert.equal(new Set(N.DESIGN_ALL[k]).size, 10, k + ': zehn verschiedene');
+    for (const g of ['karma', 'durak', 'naurang']) assert.deepEqual(N.DESIGNS[g][k].slice().sort(), N.DESIGN_ALL[k].slice().sort());
+  }
+  assert.deepEqual(['karma', 'durak', 'naurang'].map((g) => [N.DESIGNS[g].table[0], N.DESIGNS[g].cards[0]]),
+    [['stahl', 'stift'], ['datscha', 'lubok'], ['suzani', 'lapis']]);
+  assert.equal(N.DESIGNS.tartib, undefined, 'das Spiel Tartib gibt es nicht mehr');
+  assert.ok(N.DESIGN_ALL.table.includes('drachen') && N.DESIGN_ALL.cards.includes('kaschi'), 'sein Tisch und seine Karten bleiben');
   const w = world(t);
   const host = w.host('Sio', 1);
   const anna = w.session();
@@ -660,55 +665,50 @@ test('Designs je Spiel: Vorgaben, nur Designs des Spiels wählbar, Wechsel merkt
   w.until(() => anna.snap.stage === 'lobby' && anna.snap.room, 500, 'Anna in der Lobby');
   const td = (s) => [s.snap.room.table, s.snap.room.cards];
   assert.deepEqual(td(host), ['stahl', 'stift'], 'KARMA-Vorgabe');
-  // KARMA: allgemeine Designs ja, Durak-Designs nein (der ganze Befehl wird abgelehnt)
-  assert.equal(host.lobby({ op: 'design', table: 'ruhig', cards: 'onyx' }), true);
-  assert.deepEqual(td(host), ['ruhig', 'onyx']);
-  assert.equal(host.lobby({ op: 'design', table: 'datscha' }), false);
-  assert.equal(host.lobby({ op: 'design', cards: 'lubok' }), false);
-  assert.equal(host.lobby({ op: 'design', table: 'hof', cards: 'miniatur' }), false);
-  assert.deepEqual(td(host), ['ruhig', 'onyx'], 'abgelehnt: nichts geändert');
-  // Wechsel zu Durak: dessen Vorgabe Datscha + Lubok, auch der Gast sieht sie
+  // ohne Wahl folgt das Design dem Spiel
   assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
   assert.deepEqual(td(host), ['datscha', 'lubok']);
   w.until(() => anna.snap.room.game === 'durak', 500, 'Gast sieht Durak');
   assert.deepEqual(td(anna), ['datscha', 'lubok']);
-  // Durak: KARMA-Designs nein, eigene und allgemeine ja
-  assert.equal(host.lobby({ op: 'design', table: 'stahl' }), false);
-  assert.equal(host.lobby({ op: 'design', cards: 'hood' }), false);
-  assert.equal(host.lobby({ op: 'design', table: 'teehaus', cards: 'miniatur' }), true);
-  assert.deepEqual(td(host), ['teehaus', 'miniatur']);
-  assert.equal(host.lobby({ op: 'design', cards: 'klassik' }), true);
-  assert.deepEqual(td(host), ['teehaus', 'klassik']);
-  // zurück zu KARMA: das dort gewählte Design kommt wieder, und wieder zu Durak: dessen Wahl
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true);
-  assert.deepEqual(td(host), ['ruhig', 'onyx']);
-  assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
-  assert.deepEqual(td(host), ['teehaus', 'klassik']);
-  w.until(() => anna.snap.room.table === 'teehaus', 500, 'Gast sieht das Design');
-  assert.deepEqual(td(anna), ['teehaus', 'klassik']);
+  assert.deepEqual(td(host), ['stahl', 'stift']);
+  // KARMA: jeder Tisch und jeder Kartensatz geht, auch die der anderen Spiele und die des früheren Tartib
+  for (const n of N.DESIGN_ALL.table) { assert.equal(host.lobby({ op: 'design', table: n }), true, n); assert.equal(host.snap.room.table, n); }
+  for (const n of N.DESIGN_ALL.cards) { assert.equal(host.lobby({ op: 'design', cards: n }), true, n); assert.equal(host.snap.room.cards, n); }
+  assert.equal(host.lobby({ op: 'design', table: 'drachen', cards: 'kaschi' }), true);
+  assert.equal(host.lobby({ op: 'design', table: 'quatsch' }), false);
+  assert.equal(host.lobby({ op: 'design', table: 'hof', cards: 'quatsch' }), false);
+  assert.deepEqual(td(host), ['drachen', 'kaschi'], 'abgelehnt: nichts geändert');
+  // die Wahl gehört zum Raum: sie bleibt beim Spielwechsel, der Gast sieht sie
+  for (const g of ['durak', 'naurang', 'karma']) {
+    assert.equal(host.lobby({ op: 'opts', game: g }), true);
+    assert.deepEqual(td(host), ['drachen', 'kaschi'], g);
+  }
+  w.until(() => anna.snap.room.table === 'drachen' && anna.snap.room.game === 'karma', 500, 'Gast sieht das Design');
+  assert.deepEqual(td(anna), ['drachen', 'kaschi']);
   anna.leave(); host.leave();
 });
 
-test('Designs je Spiel: ein unpassendes gespeichertes Design fällt auf die Vorgabe des Spiels; cleanRoom kennt alle Namen', (t) => {
+test('Designs: nur der gewählte Teil wird gemerkt; ein unbekanntes gespeichertes Design fällt auf die Vorgabe des Spiels; cleanRoom kennt alle Namen', (t) => {
   const w = world(t);
   const data = {};
   const store = { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
   const host = w.session(store);
   host.host('Sio'); host.lobby({ op: 'addBot' });
-  assert.equal(host.lobby({ op: 'design', table: 'nacht', cards: 'tattoo' }), true);
+  assert.equal(host.lobby({ op: 'design', table: 'dunkel' }), true);   // nur der Tisch: die Karten folgen weiter dem Spiel
+  assert.deepEqual([host.snap.room.table, host.snap.room.cards], ['dunkel', 'stift']);
   assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
-  assert.equal(host.lobby({ op: 'design', table: 'dunkel' }), true);   // nur der Tisch: Karten bleiben bei der Vorgabe
   assert.deepEqual([host.snap.room.table, host.snap.room.cards], ['dunkel', 'lubok']);
-  // ein gespeicherter Stand mit einem KARMA-Design im Durak-Raum (z. B. von Hand verändert): Vorgabe des Spiels
+  // ein gespeicherter Stand mit einem unbekannten Tisch (z. B. von Hand verändert): Vorgabe des Spiels; die Karten bleiben
   const saved = JSON.parse(data[N.STORE_KEY]);
-  saved.H.design = { table: 'stahl', cards: 'hood' };
+  saved.H.design = { table: 'quatsch', cards: 'hood' };
   host.leave(true);
   const copy = { [N.STORE_KEY]: JSON.stringify(saved) };
   const h2 = w.session({ getItem: (k) => (k in copy ? copy[k] : null), setItem: (k, v) => { copy[k] = String(v); }, removeItem: (k) => { delete copy[k]; } });
   assert.equal(h2.resume(), true);
-  assert.deepEqual([h2.snap.room.game, h2.snap.room.table, h2.snap.room.cards], ['durak', 'datscha', 'lubok']);
+  assert.deepEqual([h2.snap.room.game, h2.snap.room.table, h2.snap.room.cards], ['durak', 'datscha', 'hood']);
   assert.equal(h2.lobby({ op: 'opts', game: 'karma' }), true);
-  assert.deepEqual([h2.snap.room.table, h2.snap.room.cards], ['nacht', 'tattoo'], 'KARMA-Wahl hat das Neuladen überstanden');
+  assert.deepEqual([h2.snap.room.table, h2.snap.room.cards], ['stahl', 'hood'], 'die Kartenwahl hat das Neuladen überstanden');
   h2.leave();
   // jeder bekannte Name kommt beim Gast an, Unbekanntes wird zur Vorgabe des Spiels im Raum
   N.DESIGN_ALL.table.forEach((n) => assert.equal(N.cleanRoom({ game: 'durak', table: n }).table, n));
@@ -782,9 +782,9 @@ test('Aushang: der Host meldet das Spiel; alte Hosts ohne Angabe gelten als KARM
   Object.assign(N.T, saved);
 });
 
-/* ================================================================== Naurang und Tartib (DESIGN.md 14) */
+/* ================================================================== Naurang (DESIGN.md 14) */
 
-test('Naurang/Tartib: Spielwechsel – Vorgaben (Start, Design, Strichliste, Höchstzahl, Zugzeit), der Gast sieht dasselbe', (t) => {
+test('Naurang: Spielwechsel – Vorgaben (Start, Design, Strichliste, Höchstzahl, Zugzeit), der Gast sieht dasselbe', (t) => {
   const w = world(t, { T: { turn: 50000, bot: 1e9 } });
   const host = w.host('Sio', 2);
   const anna = w.session();
@@ -800,28 +800,19 @@ test('Naurang/Tartib: Spielwechsel – Vorgaben (Start, Design, Strichliste, Hö
   // Naurang kennt kein „Verlierer“ und keinen Trumpf
   assert.equal(host.lobby({ op: 'opts', start: 'loser' }), false);
   assert.equal(host.lobby({ op: 'opts', start: 'trump' }), false);
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
-  r = host.snap.room;
-  assert.deepEqual([r.game, r.start, r.table, r.cards, r.tallyKind, r.max, r.turn, r.decksNow],
-    ['tartib', 'loser', 'drachen', 'kaschi', 'loss', 8, 20, 1], 'reihum (Vorgabe Naurang) → Verlierer (Vorgabe Tartib)');
-  assert.equal(host.lobby({ op: 'design', table: 'suzani' }), false, 'Suzani gehört zu Naurang');
+  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), false, 'Tartib gibt es nicht mehr');
   assert.equal(host.lobby({ op: 'design', table: 'teehaus', cards: 'miniatur' }), true);
-  w.until(() => anna.snap.room && anna.snap.room.game === 'tartib' && anna.snap.room.table === 'teehaus', 500, 'Gast sieht Tartib');
+  w.until(() => anna.snap.room && anna.snap.room.table === 'teehaus', 500, 'Gast sieht das Design');
   assert.deepEqual(anna.snap.room, host.snap.room);
-  // Zugzeit je Spiel: Tartib 10/20/30 s je Aktion, sonst 20/30/50 s je Zug
-  assert.equal(host.lobby({ op: 'opts', turn: 50 }), false);
-  assert.equal(host.lobby({ op: 'opts', turn: 10 }), true);
-  assert.equal(host.snap.room.turn, 10);
+  // Zugzeit: 20/30/50 s je Zug in jedem Spiel
+  assert.equal(host.lobby({ op: 'opts', turn: 10 }), false);
   assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
-  assert.deepEqual([host.snap.room.turn, host.snap.room.start], [50, 'loser'], 'Tartib 10 s → Durak: Vorgabe 50 s');
-  assert.equal(host.lobby({ op: 'opts', turn: 10 }), false, '10 s nur bei Tartib');
+  assert.deepEqual([host.snap.room.turn, host.snap.room.start], [50, 'loser'], 'reihum (Vorgabe Naurang) → Verlierer (Vorgabe Durak)');
   assert.equal(host.lobby({ op: 'opts', turn: 30, start: 'random' }), true);
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true);
   assert.deepEqual([host.snap.room.turn, host.snap.room.start], [30, 'random'], 'KARMA ↔ Durak: 30 s und Zufall bleiben');
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
-  assert.deepEqual([host.snap.room.turn, host.snap.room.start], [20, 'random'], 'zu Tartib: Vorgabe 20 s; Zufall wird mitgenommen');
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
-  assert.deepEqual([host.snap.room.turn, host.snap.room.start], [50, 'random'], 'Naurang mit Zufall');
+  assert.deepEqual([host.snap.room.turn, host.snap.room.start], [30, 'random'], 'Naurang: 30 s und Zufall bleiben');
   assert.equal(host.lobby({ op: 'opts', start: 'after' }), true);
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true);
   assert.equal(host.snap.room.start, 'loser', 'reihum war die Vorgabe von Naurang → KARMA: Verlierer');
@@ -872,15 +863,15 @@ test('Naurang-Stufe: Grenze 7/6/5 für Stufe, Bots, Beitritt (mit Grenze in der 
   assert.equal(host.lobby({ op: 'opts', level: 'normal' }), false, 'nur in der Lobby');
   assert.equal(host.lobby({ op: 'toLobby' }), true);
   // Wechsel weg und zurück: die Stufe bleibt gespeichert, passt sie nicht mehr zur Spielerzahl, gilt Normal
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
-  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['normal', 8], 'Tartib kennt keine Stufe');
+  assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
+  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['normal', 8], 'Durak kennt keine Stufe');
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   assert.deepEqual([host.snap.room.level, host.snap.room.max], ['sehr', 5]);
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
   host.lobby({ op: 'addBot' });   // 6 Spieler
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   assert.deepEqual([host.snap.room.level, host.snap.room.max], ['normal', 7], 'Sehr schwer erlaubt keine 6: Normal');
-  host.lobby({ op: 'addBot' }); host.lobby({ op: 'opts', game: 'tartib' }); host.lobby({ op: 'addBot' });   // 8 Spieler
+  host.lobby({ op: 'addBot' }); host.lobby({ op: 'opts', game: 'durak' }); host.lobby({ op: 'addBot' });   // 8 Spieler
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), false, 'Naurang höchstens 7');
   gast.leave(); ben.leave(); host.leave();
 });
@@ -1015,138 +1006,16 @@ test('Naurang: Uhr je Zug (turnSeq) – Ziehen startet sie nicht neu; Ablauf spi
   host.leave();
 });
 
-test('Tartib: Uhr je Aktion (seq), „nach dem Verlierer“ schickt den Verlierer, Strich und Drachen für den Letzten bis zum nächsten', (t) => {
-  const w = world(t, { T: { turn: 0, bot: 1e9, mix: false } });
-  const host = w.host('Sio', 2);
-  const anna = w.session();
-  anna.join(host.snap.code, 'Anna');
-  w.until(() => anna.snap.stage === 'lobby', 500);
-  host.lobby({ op: 'opts', game: 'tartib' });
-  assert.equal(host.lobby({ op: 'start' }), true);
-  assert.equal(w.game.game, 'tartib');
-  assert.deepEqual([lastOpts(w).decks, lastOpts(w).startBy], [1, undefined], 'erste Runde: ausgelost');
-  // Runde 1: Sitz 2 verliert
-  w.game.phase = 'over'; w.game.loser = 2; w.game.winner = 0;
-  host.lobby({ op: 'design', table: 'teehaus' });
-  let r = host.snap.room;
-  assert.deepEqual([r.wins, r.tallyKind, r.lastDurak, r.history, r.lastWin], [[0, 0, 1, 0], 'loss', 2, [2], -1]);
-  w.until(() => anna.snap.room && anna.snap.room.lastDurak === 2, 500, 'Gast sieht den Drachen');
-  assert.equal(anna.snap.room.tallyKind, 'loss');
-  assert.equal(host.lobby({ op: 'rematch' }), true);
-  assert.deepEqual([w.game.startSeat, w.game.startBy], [2, 'loser'], 'der Letzte beginnt (Vorgabe)');
-  assert.equal(host.snap.room.lastDurak, 2, 'der Drachen bleibt, bis es einen neuen Letzten gibt');
-  w.game.phase = 'over'; w.game.loser = 1; w.game.winner = 0;
-  host.lobby({ op: 'opts', start: 'after' });
-  r = host.snap.room;
-  assert.deepEqual([r.wins, r.lastDurak, r.history], [[0, 1, 1, 0], 1, [2, 1]]);
-  assert.equal(host.lobby({ op: 'rematch' }), true);
-  assert.deepEqual([lastOpts(w).startSeat, lastOpts(w).startBy, w.game.startSeat], [1, 'after', 2], 'Regelkern rechnet +1 selbst');
-  assert.equal(host.lobby({ op: 'toLobby' }), true);
-  assert.equal(host.snap.room.lastDurak, 1, 'Drachen bleibt in der Lobby');
-  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
-  assert.deepEqual([host.snap.room.lastDurak, host.snap.room.history, host.snap.room.wins], [-1, [], [0, 0, 0, 0]], 'neues Spiel, neue Liste');
-  anna.leave(); host.leave();
-});
-
-test('Tartib-Uhr je Aktion: jede Aktion startet sie neu; Ablauf spielt genau eine Aktion', (t) => {
-  const w = world(t, { T: { turn: 0, bot: 1e9 } });
-  const host = w.host('Sio', 1);
-  host.lobby({ op: 'opts', game: 'tartib', start: 'set', startSeat: 0, turn: 10 });
-  N.T.turn = 50000;   // Limit an: es gilt die Wahl des Hosts (10 s je Aktion)
-  host.lobby({ op: 'start' });
-  w.tick(1);
-  assert.deepEqual([host.clock().kind, host.clock().total], ['turn', 10000]);
-  const n = w.applied.length, seq = w.game.seq;
-  w.tick(10000);
-  assert.equal(w.applied.length, n + 1, 'eine Aktion');
-  assert.equal(w.game.seq, seq + 1);
-  assert.equal(w.game.ev.auto, true);
-  // N6: Bleibt derselbe Spieler am Zug, läuft der Rest dieses Zugs mit der Kurz-Uhr (DESIGN.md 13.3 „Abwesend“ 1)
-  if (w.game.turn === 0 && w.game.phase === 'play') assert.deepEqual([host.clock().kind, host.clock().end - Date.now()], ['rush', 1500], 'neue Aktion, Kurz-Uhr');
-  host.leave();
-});
-
-/* Tartib-Zustand für die Abwesend-Prüfung: der Spieler am Zug bekommt 2, 3, 4 einer Farbe, die noch nicht auf dem
- * Tisch liegt, oben auf seinen offenen Stapel (die 2 zuoberst) – jede Automatik-Aktion legt eine davon auf den Tisch,
- * und er bleibt am Zug */
-function rigRun(g, seat) {
-  const su = ['S', 'H', 'D', 'C'].find((x) => !g.table.some((t) => t.s === x));
-  const want = [su + '4', su + '3', su + '2'];
-  g.players.forEach((p) => { p.down = p.down.filter((c) => !want.includes(c)); p.up = p.up.filter((c) => !want.includes(c)); });
-  g.players[seat].up = g.players[seat].up.concat(want);
-  return want;
-}
-
-test('Tartib abwesend (N6): Kurz-Uhr nach dem ersten Zeitablauf eines Zugs, Ende mit eigener Aktion; nach zwei Zügen mit Zeitablauf spielt ein Bot', (t) => {
-  const w = world(t, { T: { turn: 0, bot: 30, rush: 1500 } });
+test('Abwesend nach Spielwechsel (N6): „idle“ aus Naurang endet mit dem Wechsel zu KARMA – kein Bot spielt unbemerkt für den Spieler', (t) => {
+  const w = world(t, { T: { turn: 0, bot: 30 } });
   const host = w.host('Sio', 0);
   const anna = w.session();
   anna.join(host.snap.code, 'Anna');
   w.until(() => anna.snap.stage === 'lobby', 500);
-  host.lobby({ op: 'opts', game: 'tartib', start: 'set', startSeat: 0, turn: 10 });
-  N.T.turn = 50000;   // Limit an: 10 s je Aktion (Wahl des Hosts)
-  host.lobby({ op: 'start' });
-  w.until(() => anna.snap.view && anna.snap.view.game === 'tartib', 500);
-  const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
-  const g = w.game;
-  rigRun(g, 0);
-  w.tick(1);
-  assert.deepEqual([g.turn, host.clock().kind, host.clock().total], [0, 'turn', 10000]);
-  // erster Zeitablauf: eine Aktion (♠2 auf den Tisch), Sio bleibt am Zug → Kurz-Uhr
-  w.tick(10000);
-  assert.deepEqual([g.turn, g.ev.t, g.ev.card, g.ev.auto], [0, 'up', 'S2', true]);
-  assert.deepEqual([host.clock().kind, host.clock().total], ['rush', 1500]);
-  w.until(() => anna.clock() && anna.clock().kind === 'rush', 200, 'der Gast sieht die Kurz-Uhr');
-  // nächste Automatik-Aktion schon nach 1,5 s
-  w.tick(1500);
-  assert.deepEqual([g.turn, g.ev.card, g.ev.auto, host.clock().kind], [0, 'S3', true, 'rush']);
-  // eine eigene Aktion beendet die Kurz-Uhr: die nächste Aktion hat wieder die volle Zeit
-  assert.equal(host.act({ t: 'up', to: 'T', card: 'S4' }), true);
-  assert.equal(g.ev.auto, undefined);
-  if (g.turn === 0) assert.deepEqual([host.clock().kind, host.clock().total], ['turn', 10000], 'eigene Aktion: wieder volle Zeit');
-  assert.equal(idle(host, 0), false);
-  // Sio lässt den Rest des Zugs ablaufen: viele Zeitabläufe in EINEM Zug zählen einmal
-  w.until(() => g.turn === 1, 200000, 'Sios Zug endet', 50);
-  assert.equal(idle(host, 0), false, 'ein Zug mit Zeitablauf: noch nicht abwesend');
-  assert.deepEqual([host.clock().kind, host.clock().total], ['turn', 10000], 'neuer Zug beginnt ohne Kurz-Uhr');
-  // Anna: Zeitablauf, dann {t:'idle', on:false} (Tipp aufs Band) beendet ihre Kurz-Uhr
-  rigRun(g, 1);
-  w.tick(10000);
-  assert.deepEqual([g.turn, host.clock().kind], [1, 'rush']);
-  assert.equal(anna.act({ t: 'idle', on: false }), true);
-  w.until(() => host.clock() && host.clock().kind === 'turn', 300, 'Band-Tipp beendet die Kurz-Uhr');
-  assert.equal(host.clock().total, 10000);
-  w.until(() => g.turn === 0, 300000, 'Annas Zug endet', 50);
-  // Sio: zweiter Zug in Folge mit Zeitablauf → abwesend; der Gast sieht es
-  rigRun(g, 0);
-  w.tick(10000);
-  assert.equal(idle(host, 0), true, 'zwei Züge in Folge mit Zeitablauf');
-  w.until(() => idle(anna, 0), 200, 'der Gast sieht „abwesend“');
-  assert.equal(host.snap.lobby.players[1].idle, undefined, 'Anna nicht (ihr Zähler begann neu)');
-  // ab jetzt spielt der Bot für Sio im Bot-Takt, nicht im Takt der Kurz-Uhr
-  assert.deepEqual([g.phase, g.turn], ['play', 0]);
-  const n = w.applied.length;
-  w.until(() => w.applied.length > n, 400, 'Bot spielt für den Abwesenden (Bot-Takt, lange vor der Kurz-Uhr von 1,5 s)');
-  assert.equal(w.applied[n].seat, 0);
-  w.tick(300);
-  assert.equal(idle(host, 0), true, 'ping beendet „abwesend“ nicht');
-  // Tipp aufs Band beendet es; selbst abwesend setzen geht nicht
-  assert.equal(host.act({ t: 'idle', on: false }), true);
-  assert.equal(idle(host, 0), false);
-  assert.equal(host.act({ t: 'idle', on: true }), false);
-  anna.leave(); host.leave();
-});
-
-test('Abwesend nach Spielwechsel (N6): „idle“ aus Tartib endet mit dem Wechsel zu KARMA – kein Bot spielt unbemerkt für den Spieler', (t) => {
-  const w = world(t, { T: { turn: 0, bot: 30, rush: 1500 } });
-  const host = w.host('Sio', 0);
-  const anna = w.session();
-  anna.join(host.snap.code, 'Anna');
-  w.until(() => anna.snap.stage === 'lobby', 500);
-  host.lobby({ op: 'opts', game: 'tartib', start: 'set', startSeat: 0, turn: 10 });
+  host.lobby({ op: 'opts', game: 'naurang', start: 'set', startSeat: 0, turn: 20 });
   N.T.turn = 50000;
   host.lobby({ op: 'start' });
-  w.until(() => anna.snap.view && anna.snap.view.game === 'tartib', 500);
+  w.until(() => anna.snap.view && anna.snap.view.game === 'naurang', 500);
   const idle = (s, seat) => !!(s.snap.lobby.players[seat].idle);
   // niemand tippt: nach zwei Zügen mit Zeitablauf sind beide abwesend
   w.until(() => idle(host, 0) && idle(host, 1), 2000000, 'beide abwesend', 250);
@@ -1166,24 +1035,16 @@ test('Abwesend nach Spielwechsel (N6): „idle“ aus Tartib endet mit dem Wechs
   w.tick(8000);
   assert.deepEqual(w.game.players.map((p) => !!p.ready), [false, false], 'keiner automatisch bereit');
   assert.equal(w.applied.length, n, 'keine Aktion ohne Eingabe');
-  // zurück zu Tartib: auch dort beginnt es neu (der Wechsel hat den Zähler gelöscht)
+  // zurück zu Naurang: auch dort beginnt es neu (der Wechsel hat den Zähler gelöscht)
   assert.equal(host.lobby({ op: 'toLobby' }), true);
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   assert.deepEqual(host.snap.lobby.players.map((p) => p.idle), [undefined, undefined]);
   anna.leave(); host.leave();
 });
 
-test('Bot-Takt: Tartib-Ketten werden schneller (≥ 350 ms), Wahl/Zugende/Raus eigene Zeiten; Naurang menschlich; KARMA/Durak wie bisher', () => {
+test('Bot-Takt: Naurang menschlich; KARMA/Durak wie bisher; skaliert mit T.bot', () => {
   const saved = N.T.bot;
   N.T.bot = 900;
-  const chain = [1, 2, 3, 5, 8, 12, 20].map((k) => N.botDelay('tartib', { t: 'up', seat: 1, to: 'T' }, k));
-  assert.equal(chain[0], 560);
-  for (let i = 1; i < chain.length; i++) assert.ok(chain[i] <= chain[i - 1] && chain[i] >= 350, chain.join(' '));
-  assert.equal(chain[chain.length - 1], 350);
-  assert.equal(N.botDelay('tartib', { t: 'flip', seat: 1, card: 'H5', to: 'T', forced: true }, 2), 528);
-  assert.equal(N.botDelay('tartib', { t: 'flip', seat: 1, card: 'H5', choose: ['T', 2] }, 0), 600);
-  assert.equal(N.botDelay('tartib', { t: 'flip', seat: 1, card: 'H5', to: null, end: true, next: 2 }, 3), 750);
-  assert.equal(N.botDelay('tartib', { t: 'out', act: 'up', seat: 1 }, 3), 1100);
   assert.equal(N.botDelay('naurang', { t: 'draw', seat: 1 }), 900);
   assert.equal(N.botDelay('naurang', { t: 'discard', seat: 1, next: 2 }), 1080);
   assert.equal(N.botDelay('naurang', { t: 'discard', seat: 1, complete: true }), 1440);
@@ -1192,39 +1053,8 @@ test('Bot-Takt: Tartib-Ketten werden schneller (≥ 350 ms), Wahl/Zugende/Raus e
   assert.equal(N.botDelay('durak', { t: 'bita' }), 1530);
   assert.equal(N.botDelay('durak', { t: 'attack' }), 900);
   N.T.bot = 100;
-  assert.equal(N.botDelay('tartib', { t: 'up', seat: 1, to: 'T' }, 1), 62, 'skaliert mit T.bot');
+  assert.equal(N.botDelay('karma', { t: 'pickup' }), 170, 'skaliert mit T.bot');
   N.T.bot = saved;
-});
-
-test('Tartib über das Netz bis zum Ende: Bots, Gast (Zeitlimit je Aktion), Strich für den Letzten, Bots lachen über ihn', (t) => {
-  const w = world(t, { T: { bot: 4, turn: 30, emo: 1, botEmo: 1 }, seed: 7 });
-  const realR = N.emoRandom;
-  N.emoRandom = () => 0;   // Bots reagieren immer, wo sie dürfen
-  t.after(() => { N.emoRandom = realR; });
-  const host = w.host('Sio', 2);
-  const anna = w.session();
-  anna.join(host.snap.code, 'Anna');
-  w.until(() => anna.snap.stage === 'lobby', 500);
-  host.lobby({ op: 'opts', game: 'tartib' });
-  host.lobby({ op: 'start' });
-  w.until(() => w.game.phase === 'over', 2000000, 'Partie endet', 20);
-  w.until(() => anna.snap.view && anna.snap.view.seq === w.game.seq, 500, 'Gast hat den Endstand');
-  const g = w.game, wins = host.snap.room.wins;
-  assert.ok(w.applied.filter((x) => x.ok).length > 60, 'eine ganze Partie: ' + w.applied.length + ' Aktionen');
-  assert.ok(w.applied.some((x) => x.seat === 3), 'Anna (abwesend) wurde vom Zeitlimit gespielt');
-  assert.equal(wins[g.loser], 1);
-  assert.equal(wins.reduce((a, b) => a + b, 0), 1);
-  assert.deepEqual(anna.snap.room.wins, wins);
-  assert.deepEqual([anna.snap.room.lastDurak, anna.snap.room.tallyKind], [g.loser, 'loss']);
-  w.tick(50);
-  const laugh = w.emos.filter((e) => e.k === 0 && e.to === g.loser);
-  assert.ok(laugh.length >= 1 && laugh.length <= 2, 'Bots lachen über den Letzten (höchstens zwei): ' + JSON.stringify(w.emos));
-  // N5T: Raus → ein anderer Bot klatscht; 8. Glied einer Kette → ein anderer Bot zeigt Feuer (nie auf sich selbst)
-  const bots = host.snap.lobby.players.map((p, i) => (p.bot ? i : -1)).filter((i) => i >= 0);
-  const claps = w.emos.filter((e) => e.k === 1), fire = w.emos.filter((e) => e.k === 2);
-  assert.ok(claps.length >= 1, 'Bots klatschen, wenn jemand rausgeht: ' + JSON.stringify(w.emos));
-  claps.concat(fire).forEach((e) => { assert.ok(bots.includes(e.from) && e.from !== e.to, 'von einem anderen Bot: ' + JSON.stringify(e)); });
-  anna.leave(); host.leave();
 });
 
 test('Naurang über das Netz bis zum Ende: Bots und Gast, Strich und Rosette für den Sieger', (t) => {
@@ -1477,7 +1307,7 @@ test('Naurang: Bots klatschen für den Sieger erst, wenn der Stempel sitzt (frü
   host.leave();
 });
 
-test('Naurang/Tartib: Speichern/Fortsetzen mit Stufe, reihum (Starter) und laufender Partie; cleanRoom für die neuen Felder', (t) => {
+test('Naurang: Speichern/Fortsetzen mit Stufe, reihum (Starter) und laufender Partie; cleanRoom für die neuen Felder', (t) => {
   const w = world(t, { T: { bot: 1e9 } });
   const data = {};
   const store = { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
@@ -1502,12 +1332,11 @@ test('Naurang/Tartib: Speichern/Fortsetzen mit Stufe, reihum (Starter) und laufe
   assert.deepEqual([n.game, n.level, n.max, n.lastWin, n.start, n.turn, n.tallyKind, n.table, n.cards], ['naurang', 'sehr', 5, 2, 'after', 50, 'loss', 'suzani', 'lapis']);
   const bad = N.cleanRoom({ game: 'naurang', level: 'hart', max: 9, lastWin: 7 });
   assert.deepEqual([bad.level, bad.max, bad.lastWin], ['normal', 7, -1]);
-  const tt = N.cleanRoom({ game: 'tartib', decks: 1.5, decksNow: 1.5, start: 'trump', lastDurak: 7 });
-  assert.deepEqual([tt.decks, tt.decksNow, tt.start, tt.turn, tt.lastDurak, tt.max], [1.5, 1.5, 'loser', 20, 7, 8]);
+  assert.equal(N.cleanRoom({ game: 'tartib' }).game, 'karma', 'ein unbekanntes Spiel (früher Tartib) gilt als KARMA');
   assert.equal(N.cleanRoom({ game: 'durak', max: 12 }).max, 8);
 });
 
-test('Aushang: Naurang meldet die Grenze der Stufe (und die Stufe), Tartib 8; Einträge über der gemeldeten Grenze fallen weg', async () => {
+test('Aushang: Naurang meldet die Grenze der Stufe (und die Stufe), Durak 8; Einträge über der gemeldeten Grenze fallen weg', async () => {
   const saved = Object.assign({}, N.T);
   Object.assign(N.T, { dirBeat: 5000, dirGone: 11000, dirWait: 200, start: 0, swap: 0, turn: 0 });
   N.memBus.rooms = {}; N.memBus.drop = 0; N.memBus.delay = 0;
@@ -1519,27 +1348,27 @@ test('Aushang: Naurang meldet die Grenze der Stufe (und die Stufe), Tartib 8; Ei
   }
   let last = { rooms: [] };
   const watch = N.watchRooms({ transport: 'mem', onChange: (o) => { last = o; } });
-  const s = N.createSession({ engine: E, engines: { durak: D, naurang: NE, tartib: TE }, transport: 'mem', announce: true });
+  const s = N.createSession({ engine: E, engines: { durak: D, naurang: NE }, transport: 'mem', announce: true });
   const code = s.host('Sio');
   assert.equal(s.lobby({ op: 'opts', game: 'naurang', level: 'schwer' }), true);
   await until(() => last.rooms[0] && last.rooms[0].game === 'naurang', 1000, 'Naurang im Aushang');
   assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 6, state: 'lobby', game: 'naurang', level: 'schwer' });
-  assert.equal(s.lobby({ op: 'opts', game: 'tartib' }), true);
-  await until(() => last.rooms[0] && last.rooms[0].game === 'tartib', 1000, 'Tartib im Aushang');
-  assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 8, state: 'lobby', game: 'tartib' });
+  assert.equal(s.lobby({ op: 'opts', game: 'durak' }), true);
+  await until(() => last.rooms[0] && last.rooms[0].game === 'durak', 1000, 'Durak im Aushang');
+  assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 8, state: 'lobby', game: 'durak' });
   const raw = N.transports.mem('#karma-aushang-1');
   raw.start();
   raw.publish('r', { code: 'QRSTU', host: 'Alt', n: 3, game: 'naurang' });
   raw.publish('r', { code: 'QRSTV', host: 'Voll', n: 6, game: 'naurang', max: 5, level: 'sehr' });
   raw.publish('r', { code: 'QRSTW', host: 'Hart', n: 5, game: 'naurang', max: 6, level: 'schwer' });
-  raw.publish('r', { code: 'QRSTX', host: 'Komisch', n: 2, game: 'tartib', max: 40, level: 'sehr' });
+  raw.publish('r', { code: 'QRSTX', host: 'Komisch', n: 2, game: 'durak', max: 40, level: 'sehr' });
   await until(() => last.rooms.length === 4, 1000, 'drei fremde Einträge');
   const by = {};
   last.rooms.forEach((r) => { by[r.code] = r; });
   assert.deepEqual(by.QRSTU, { code: 'QRSTU', host: 'Alt', n: 3, max: 7, state: 'lobby', game: 'naurang', level: 'normal' });
   assert.equal(by.QRSTV, undefined, '6 Spieler bei Grenze 5 gibt es nicht');
   assert.deepEqual(by.QRSTW, { code: 'QRSTW', host: 'Hart', n: 5, max: 6, state: 'lobby', game: 'naurang', level: 'schwer' });
-  assert.deepEqual(by.QRSTX, { code: 'QRSTX', host: 'Komisch', n: 2, max: 8, state: 'lobby', game: 'tartib' });
+  assert.deepEqual(by.QRSTX, { code: 'QRSTX', host: 'Komisch', n: 2, max: 8, state: 'lobby', game: 'durak' });
   raw.close(); s.leave(); watch.close();
   await sleep(350);
   Object.assign(N.T, saved);
@@ -1562,11 +1391,11 @@ test('Ältere App ohne hello.games: kommt nur in KARMA-Räume ("update" sonst), 
   assert.deepEqual(got.map((m) => m.t + ':' + m.why), ['deny:update']);
   /* Der neue Gast bekommt den Fehler sauber gemeldet */
   const neu = w.session();
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
   neu.join(code, 'Neu');
-  w.until(() => neu.snap.stage === 'lobby', 800, 'neue App kommt in den Tartib-Raum');
+  w.until(() => neu.snap.stage === 'lobby', 800, 'neue App kommt in den Durak-Raum');
   assert.equal(neu.snap.lobby.players[neu.snap.seat].old, undefined, 'neue App kennt alle Spiele');
-  /* 2. KARMA-Raum: die alte App darf rein, ist als "old" markiert, und der Wechsel zu Durak/Naurang/Tartib wird abgelehnt */
+  /* 2. KARMA-Raum: die alte App darf rein, ist als "old" markiert, und der Wechsel zu Durak/Naurang wird abgelehnt */
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true);
   old.publish('h', { pid: 'alt-1', t: 'hello', name: 'Opa' });
   w.tick(20);
@@ -1574,13 +1403,13 @@ test('Ältere App ohne hello.games: kommt nur in KARMA-Räume ("update" sonst), 
   assert.equal(ps.length, 4);
   assert.equal(ps[3].name, 'Opa');
   assert.equal(ps[3].old, true);
-  for (const g of ['durak', 'naurang', 'tartib']) assert.equal(host.lobby({ op: 'opts', game: g }), false, g + ' abgelehnt');
+  for (const g of ['durak', 'naurang']) assert.equal(host.lobby({ op: 'opts', game: g }), false, g + ' abgelehnt');
   assert.equal(host.snap.room.game, 'karma');
   /* Lädt das Gerät neu (hello mit games), geht der Wechsel wieder */
-  old.publish('h', { pid: 'alt-1', t: 'hello', name: 'Opa', games: ['karma', 'durak', 'naurang', 'tartib'] });
+  old.publish('h', { pid: 'alt-1', t: 'hello', name: 'Opa', games: ['karma', 'durak', 'naurang'] });
   w.tick(20);
   assert.equal(host.snap.lobby.players[3].old, undefined);
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   old.close(); neu.leave(); host.leave();
 });
 
@@ -1603,7 +1432,7 @@ test('Gerät ohne ein Spiel in hello.games (Zwischenversion): Fehler "update" an
   assert.equal(host.snap.lobby.players.length, 3);
   assert.equal(host.snap.lobby.players[2].old, true, 'kennt nicht alle Spiele');
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true, 'KARMA kennt es');
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), false, 'Tartib nicht');
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), false, 'Naurang nicht');
   raw.close(); host.leave();
 });
 
@@ -1626,11 +1455,11 @@ test('Fortsetzen eines alten Stands ohne games-Liste: der verbundene Gast meldet
   const h2 = w.session({ getItem: (k) => (k in copy ? copy[k] : null), setItem: (k, v) => { copy[k] = String(v); }, removeItem: (k) => { delete copy[k]; } });
   assert.equal(h2.resume(), true);
   assert.equal(h2.snap.lobby.players[1].old, true, 'direkt nach dem Fortsetzen: unbekannt, gilt als KARMA-only');
-  assert.equal(h2.lobby({ op: 'opts', game: 'tartib' }), false);
+  assert.equal(h2.lobby({ op: 'opts', game: 'naurang' }), false);
   /* Der Gast bleibt verbunden und schickt nur pings (kein neues hello) – der ping trägt die Spiele */
   w.until(() => h2.snap.lobby.players[1].old === undefined, 400, 'ping mit games hebt "old" auf');
-  assert.equal(h2.lobby({ op: 'opts', game: 'tartib' }), true);
-  w.until(() => guest.snap.room && guest.snap.room.game === 'tartib', 400, 'Gast sieht Tartib');
+  assert.equal(h2.lobby({ op: 'opts', game: 'naurang' }), true);
+  w.until(() => guest.snap.room && guest.snap.room.game === 'naurang', 400, 'Gast sieht Naurang');
   /* Ein ping ohne games (ältere App) lässt die bekannte Liste unverändert */
   const raw = N.transports.mem(h2.snap.code);
   raw.start();

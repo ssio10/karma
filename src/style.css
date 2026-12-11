@@ -1256,7 +1256,7 @@ html[data-table="suzani"] body:not([data-screen="game"]):not([data-screen="swap"
 html[data-table="suzani"] .topbar .icon-btn { background: rgba(28, 28, 60, .55); border-radius: 50%; }
 html[data-table="suzani"] .actions .btn.quiet, html[data-table="suzani"] .actions .btn:disabled, html[data-table="suzani"] .foot .btn.sec:disabled { opacity: 1; color: var(--mute); background: rgba(28, 28, 60, .78); box-shadow: inset 0 0 0 1px rgba(242, 190, 88, .35); }
 
-/* ---------- Tisch „Drachen“ (Tartib): Kabuler Lehmdach im späten Licht, Drachenspule oben rechts, Kelim unten links ----------
+/* ---------- Tisch „Drachen“: Kabuler Lehmdach im späten Licht, Drachenspule oben rechts, Kelim unten links ----------
    Abseits des Spieltischs dämmert es über dem Dach: ein Türkis-Schleier in der Mitte (Lesbarkeit der Panels), zum Rand hin
    warm und dünner – Lehm, Spule und Kelim rahmen die Panels wie die Suzani-Bordüre. */
 html[data-table="drachen"] {
@@ -1277,6 +1277,10 @@ html[data-table="drachen"] body:not([data-screen="game"]):not([data-screen="swap
 }
 html[data-table="drachen"] .topbar .icon-btn { background: rgba(16, 38, 48, .55); border-radius: 50%; }
 html[data-table="drachen"] .actions .btn.quiet, html[data-table="drachen"] .actions .btn:disabled, html[data-table="drachen"] .foot .btn.sec:disabled { opacity: 1; color: var(--mute); background: rgba(16, 38, 48, .78); box-shadow: inset 0 0 0 1px rgba(120, 220, 208, .35); }
+/* KARMA auf den hellen Tischen Suzani und Drachen: Richtungs-Hinweis und „Ablage“ dunkel statt weiß */
+html[data-table="suzani"] .tinfo { color: #4A3A5E; font-weight: 600; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+html[data-table="drachen"] .tinfo { color: #5A3414; font-weight: 600; text-shadow: 0 1px 0 rgba(255, 240, 220, .5); }
+html[data-table="suzani"] .pile.empty::after, html[data-table="drachen"] .pile.empty::after { color: rgba(50, 30, 14, .55); }
 @media (display-mode: standalone) {
   html[data-table="suzani"] body::before, html[data-table="drachen"] body::before { content: ""; position: fixed; z-index: 50; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 10px); pointer-events: none; background: linear-gradient(rgba(20, 18, 30, .5), rgba(20, 18, 30, 0)); }
 }
@@ -1374,7 +1378,7 @@ html[data-cards="lapis"] .card .big svg { stroke: #C9A24A; stroke-width: 1.4; st
 html[data-cards="lapis"] .card .fig { left: calc(var(--w) * .085); right: calc(var(--w) * .085); bottom: calc(var(--w) * .085); height: calc(var(--w) * 1.0); }
 html[data-cards="lapis"] .card.mini { --face-in: inset 0 0 0 1px rgba(34, 53, 122, .55); }
 
-/* ---------- Karten „Kaschi“ (Tartib): glasierte Kachel aus Istalif – Glasur-Weiß mit Craquelé, Türkis-Linie, fester Glanz oben links ---------- */
+/* ---------- Karten „Kaschi“: glasierte Kachel aus Istalif – Glasur-Weiß mit Craquelé, Türkis-Linie, fester Glanz oben links ---------- */
 html[data-cards="kaschi"] .card { border-radius: calc(var(--w) * .12); color: #17306E;
   background: linear-gradient(140deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 40%), var(--n-paper-6), linear-gradient(168deg, #FDFCF8 0%, #F4F1E7 100%);
   --face-in: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 calc(var(--w) * .045) #FBF9F3, inset 0 0 0 calc(var(--w) * .045 + 1.5px) #1FA6A0; }
@@ -1388,6 +1392,10 @@ html[data-cards="kaschi"] .card.mini { --face-in: inset 0 0 0 1.5px rgba(31, 166
 /* Vorschau-Kacheln der neuen Designs; 6 Kacheln in drei Spalten */
 .dz.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dz.n6 button i { padding-bottom: 58%; }
+/* alle zehn Tische bzw. Kartensätze: fünf je Reihe, kleinere Schrift */
+.dz.n10 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.dz.n10 button { font-size: 11px; padding: 3px 2px 4px; letter-spacing: 0; }
+.dz.n10 button i { padding-bottom: 72%; }
 /* Ersatzfarbe je Tisch, bis das Vorschaubild geladen ist (app.js lädt die Vorschauen des Spiels vor) */
 .dz [data-table="ruhig"] i { background-color: #E9E4D8; background-image: url("img/s-t-ruhig.jpg"); }
 .dz [data-table="dunkel"] i { background-color: #16181D; background-image: url("img/s-t-dunkel.jpg"); }
@@ -1780,7 +1788,7 @@ html[data-table="ruhig"] .btn-count { background: rgba(255, 255, 255, .16); }
 /* Schloss vor dem Wort, in der Zeile (nicht über dem Text) */
 .seg-lock { display: inline-flex; vertical-align: -1px; margin-right: 4px; }
 .seg-lock svg { width: 12px; height: 12px; }
-/* zweizeilige Beschriftung („Zeit / je Karte“ bei Tartib) */
+/* zweizeilige Beschriftung */
 .set-row > span small { display: block; font-size: 11px; font-weight: 600; line-height: 1.15; opacity: .85; }
 .set-note.warn { color: var(--bad); font-weight: 600; }
 html[data-table="ruhig"] .set-note.warn { color: #B4232A; }
@@ -2035,8 +2043,8 @@ html[data-table="datscha"] .dkc.pen .dkc-pen.wig { animation: dkearsW 1.8s ease-
 .av-pen { position: absolute; display: none; pointer-events: none; background: var(--pen-img) center / contain no-repeat; z-index: 4; }
 html[data-table="datscha"] .seat.pen .av-pen { display: block; width: 38px; height: 40px; left: -14px; top: -26px; rotate: -16deg; }
 html[data-table="teehaus"] .seat.pen .av-pen { display: block; width: 44px; height: 33px; right: -30px; bottom: -12px; }
-/* Naurang-Sieger auf dem Suzani-Tisch: Rosette links oben am Avatar (rechts oben sitzt beim Host das ×); Tartib-Letzter auf dem Drachen-Tisch: zerrissener
-   Drachen links oben (c-kaschi-kite-s.png: nur Körper und Risse, damit er in 40 pt lesbar bleibt; DESIGN.md 13.7). Trägt der Host
+/* Naurang-Sieger auf dem Suzani-Tisch: Rosette links oben am Avatar (rechts oben sitzt beim Host das ×); der Letzte auf dem Drachen-Tisch (Durak): zerrissener
+   Drachen links oben (c-kaschi-kite-s.png: nur Körper und Risse, damit er in 40 pt lesbar bleibt). Trägt der Host
    das Motiv, rückt seine Krone nach rechts oben (dort sitzt bei ihm kein ×), sonst deckt das Motiv sie halb zu. */
 html[data-table="suzani"] .seat.pen .av-pen { display: block; width: 33px; height: 40px; left: -11px; top: -18px; rotate: -12deg; transform-origin: 50% 10%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 html[data-table="drachen"] .seat.pen .av-pen { display: block; width: 40px; height: 42px; left: -14px; top: -17px; rotate: -10deg; transform-origin: 70% 90%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)) drop-shadow(0 0 3px rgba(6, 20, 24, .5)); }
@@ -2044,6 +2052,8 @@ html[data-table="suzani"] .seat.pen .av-crown, html[data-table="drachen"] .seat.
 @keyframes dkears { 0%, 100% { rotate: 12deg; } 50% { rotate: 8deg; } }
 @keyframes dkearsW { 0%, 100% { rotate: 12deg; } 25% { rotate: 6deg; } 50% { rotate: 14deg; } 75% { rotate: 9deg; } }
 html.calm .dkc.pen .dkc-pen, html.calm .dkc.pen .dkc-pen.wig, html.calm .dkc.low .dkc-av { animation: none; }
+/* Durak auf dem Drachen-Tisch: der Durak trägt den zerrissenen Drachen links oben am Avatar */
+html[data-table="drachen"] .dkc.pen .dkc-pen { display: block; width: 36px; height: 38px; left: -18px; top: -18px; rotate: -10deg; transform-origin: 70% 10%; filter: drop-shadow(0 0 2px rgba(255, 248, 236, .95)) drop-shadow(0 0 5px rgba(255, 248, 236, .6)) drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 
 /* Angriffspfeil: Strich 2 pt + Spitze, nur translate/rotate/scaleX (juice.js) – liegt unter Chips und Feld */
 .dk-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; opacity: 0; transition: opacity .25s; pointer-events: none; transform-origin: 0 0; }
@@ -2174,6 +2184,9 @@ html[data-table="datscha"] .dk-band.pen .dk-mypen.wig { animation: dkearsW 1.8s 
 /* Teehaus: das umgekippte Glas liegt rechts unten am Plättchen (links wäre der Bildschirmrand) */
 html[data-table="teehaus"] .dk-band.pen .dk-mypen { display: block; width: 40px; height: 30px; left: 20px; bottom: -11px; transform-origin: 30% 80%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7)) drop-shadow(0 0 4px rgba(20, 8, 0, .55)); }
 html.calm .dk-band.pen .dk-mypen, html.calm .dk-band.pen .dk-mypen.wig { animation: none; }
+/* Drachen-Tisch: der zerrissene Drachen hängt links oben am Plättchen */
+html[data-table="drachen"] .dk-band.pen .dk-me { display: flex; }
+html[data-table="drachen"] .dk-band.pen .dk-mypen { display: block; width: 30px; height: 32px; left: -12px; top: -20px; rotate: -10deg; transform-origin: 70% 10%; filter: drop-shadow(0 0 2px rgba(255, 248, 236, .95)) drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 /* Hand: Trümpfe mit goldener Eckmarke, Schieben-Karten mit blauem Pfeil-Eckzeichen */
 .dk-tm, .dk-sv { position: absolute; display: none; pointer-events: none; z-index: 3; }
 /* Trumpf: nur die goldene linke Kante (bleibt im überlappenden Blatt sichtbar) und ein kleines Gold-Abzeichen mit
@@ -2268,6 +2281,7 @@ html.calm .dk-acts .btn.dk-pop, html.calm .dkp.next .dkg, html.calm .dkp .card.t
 html[data-table="datscha"] .dk-hpen { display: block; width: 46px; height: 49px; right: -16px; top: -28px; rotate: 14deg; transform-origin: 50% 90%; animation: dkears3 1.8s ease-in-out 3; }
 @keyframes dkears3 { 0%, 100% { rotate: 14deg; } 50% { rotate: 9deg; } }
 html.calm .dk-hpen { animation: none; }
+html[data-table="drachen"] .dk-hpen { display: block; width: 46px; height: 48px; left: -18px; top: -24px; rotate: -10deg; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 html[data-table="teehaus"] .dk-hpen { display: block; width: 50px; height: 38px; right: -34px; bottom: -14px; }
 html[data-table="teehaus"] .dk-hero .dk-hname { padding-left: 30px; }
 .dk-hname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-family: var(--f-word); font-weight: 800; font-size: 22px; color: var(--ink); padding-left: 6px; }
@@ -2688,7 +2702,7 @@ html.calm .nrc.pen .dkc-pen.swing, html.calm .nr-myros.swing, html.calm .nrc.fin
 .nr-band.away .dk-tag::before { content: ""; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: -4px; right: -4px; }
 .nr-band.away .dk-tag:active { scale: .96; }
 /* Gold auch außerhalb meines Zugs (die Goldlinie nur in meinem Zug über .on); Trefferfläche in jeder Lage 44 pt hoch.
-   Hochkant sitzt der Emoji-Knopf rechts am Band: das lange Schild rückt links neben ihn (N6, wie Tartib) */
+   Hochkant sitzt der Emoji-Knopf rechts am Band: das lange Schild rückt links neben ihn (N6) */
 .nr-band.away .dk-tag { font-size: 13px; padding: 0 11px; background: var(--hi); color: #2A1A06; box-shadow: 0 3px 10px rgba(var(--hi-c), .4); }
 @media (orientation: portrait) { .nr-band.away .dk-tag { margin-right: 54px; } }
 .nr-band.miss .dk-tag { background: rgba(var(--dk), .86); color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(var(--hi-c), .55), 0 3px 8px rgba(0, 0, 0, .3); }
@@ -2929,458 +2943,3 @@ html.calm #naurang .nr-over.open .nr-obox, html.calm .over.open .nr-hero.drop-in
 /* Ruhig (heller Tisch): Schilder bleiben dunkel, damit Zahl und Ziel lesbar sind */
 html[data-table="ruhig"] .nr-n, html[data-table="ruhig"] .nr-back, html[data-table="ruhig"] .nr-flips { background: rgba(34, 30, 24, .82); color: #fff; }
 html[data-table="ruhig"] .nr-gp { background: rgba(40, 36, 30, .8); }
-
-/* ====================================================================
-   Tartib-Tisch (DESIGN.md 13) – eigener Bildschirm #tartib im Spiel (body[data-game="tartib"], tartib-ui.js).
-   Kopfleiste, Gegner-Chips mit ihrer offenen Karte daneben (Mini-Karte, darauf wird abgeladen), Tischmitte mit festen
-   Plätzen je Farbe (♠ ♥ ♣ ♦; 1½ Decks: zweite Reihe ♥ ♦, 2 Decks: zwei Reihen), Band, meine drei Felder
-   (verdeckt · Aufdeck-Feld · offen). Chips, Band, Stempel, Endkarte und Revanche teilen die Klassen des Durak-Tischs.
-   Größen: --tw Tischkarte, --mw meine Felder, --ow Mini-Karte. Bewegt wird nur transform und opacity.
-   Alle Regeln dieses Blocks tragen die Vorsilbe tt- bzw. #tartib.
-   ==================================================================== */
-body[data-screen="game"][data-game="tartib"] #game { display: none; }
-body[data-screen="game"][data-game="tartib"] #tartib { display: flex; }
-#tartib { --av: 42px; --tw0: clamp(58px, min(19.5vw, calc(var(--vh) * 10)), 84px); --tw: var(--tw0); --mw: clamp(84px, min(28vw, calc(var(--vh) * 13)), 112px); --ow: clamp(30px, 9vw, 40px); }
-#tartib[data-decks="1.5"] { --tw0: calc(clamp(58px, min(19.5vw, calc(var(--vh) * 10)), 84px) * .92); }
-#tartib[data-decks="2"] { --tw0: clamp(50px, min(16.5vw, calc(var(--vh) * 8)), 72px); }
-/* Seiten-Chips im Hufeisen: die Mitte muss zwischen sie passen (4 Plätze + 3 Lücken = 4,66 · tw) */
-#tartib.sided { --tw: max(44px, min(var(--tw0), calc((100vw - 132px) / 4.66))); }
-#tartib > .tt-top, #tartib > .tt-table, #tartib > .tt-mine { position: relative; z-index: 1; }
-#tartib > .tt-top { z-index: 2; }
-.tt-top { gap: 6px; padding: 0 8px 0 6px; }
-.tt-top .tbar { font-size: 15px; }
-.tt-top .tbar.me { font-size: 16px; }
-.tt-top .tbar.low .tfill { background: var(--bad); opacity: 1; }
-.tt-top .tbar.low .tsec { color: var(--bad); opacity: 1; }
-.tt-top .tbar.me.low .tsec { color: #8c0f0f; }
-html:not(.prison) #ttCode { font-family: var(--f-num); font-weight: 800; font-variant-numeric: lining-nums tabular-nums; width: auto; min-width: 0; padding: 4px 8px 3px; text-align: center; line-height: 1.1; font-size: 13px; letter-spacing: .06em; color: var(--ink); background: rgba(var(--dk), .72); border-radius: var(--r-chip); box-shadow: inset 0 0 0 1px var(--line); position: relative; }
-#ttCode:empty { visibility: hidden; }
-#ttCode::before { content: ""; position: absolute; top: -12px; bottom: -12px; left: -4px; right: -6px; }
-
-/* ---------- Tisch: Gegner oben (ab 4 als Hufeisen), Mitte mit festen Plätzen ---------- */
-.tt-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tt-row { gap: 2px; }
-.tt-midrow { flex: 1; min-height: 0; display: flex; align-items: stretch; }
-.tt-side { justify-content: flex-start; padding: 6px 8px 0; gap: 12px; }
-.tt-center { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 2%; }
-.tt-mid { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--tw) * .22); }
-/* Sockel der Mitte: ein weicher Lichthof mit feiner Kante unter den Plätzen – die Mitte ist der Ort, auf den alles zuläuft */
-.tt-mid::before { content: ""; position: absolute; pointer-events: none; top: calc(var(--tw) * -.24); bottom: calc(var(--tw) * -.24); left: calc(var(--tw) * -.12); right: calc(var(--tw) * -.12); border-radius: calc(var(--tw) * .26);
-  background: radial-gradient(ellipse at 50% 45%, rgba(255, 244, 220, .13), rgba(255, 244, 220, .04) 62%, rgba(255, 244, 220, 0) 100%); box-shadow: inset 0 0 0 1px rgba(var(--hi-c), .14), 0 10px 30px -12px rgba(0, 0, 0, .25); }
-html[data-table="drachen"] .tt-mid::before, html[data-table="ruhig"] .tt-mid::before { background: radial-gradient(ellipse at 50% 45%, rgba(255, 250, 238, .28), rgba(255, 250, 238, .1) 62%, rgba(255, 250, 238, .02) 100%); box-shadow: inset 0 0 0 1px rgba(90, 50, 20, .16), 0 10px 30px -14px rgba(60, 30, 8, .3); }
-.tt-trow { display: flex; gap: calc(var(--tw) * .22); }
-.tt-pile { position: relative; flex: none; width: var(--tw); height: calc(var(--tw) * 1.4); border-radius: calc(var(--tw) * .1); cursor: pointer; isolation: isolate; -webkit-touch-callout: none; }
-.tt-pile.none { visibility: hidden; cursor: default; }
-/* Trefferfläche ≥ 44 pt auch zwischen den Plätzen */
-.tt-pile::before { content: ""; position: absolute; top: -6px; bottom: -6px; left: calc(var(--tw) * -.11); right: calc(var(--tw) * -.11); }
-.tt-pile .card { --w: var(--tw); position: absolute; left: 0; top: 0; }
-/* noch nicht eröffnet: gestrichelter Umriss, Farbsymbol mittig 40 %, blasse „2“ oben links */
-.tt-ph { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; display: flex; align-items: center; justify-content: center; color: rgba(var(--hi-c), .5); border: 2px dashed rgba(var(--hi-c), .35); background: rgba(var(--dk), .16); transition: opacity .15s; }
-.tt-ph svg { width: 40%; height: 40%; opacity: .55; }
-.tt-ph .u-p { display: none; }
-.tt-ph b { position: absolute; left: 8%; top: 5%; font-family: var(--f-num); font-weight: 800; font-size: calc(var(--tw) * .24); line-height: 1; opacity: .55; }
-.tt-pile.open .tt-ph { opacity: 0; }
-.tt-pile.soon .tt-ph { border-style: solid; border-color: var(--hi); color: var(--hi); background: rgba(var(--hi-c), .12); }
-/* Dicke: je 2 Karten eine Kante (höchstens 6) – wie weit die Farbe gebaut ist */
-.tt-lay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.tt-l { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(165deg, #fffdf7, #e6dcc4); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 1px 2px rgba(0, 0, 0, .2); }
-.tt-pile .tt-lay .tt-l { border-radius: calc(var(--tw) * .1); }
-.tt-tc { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-/* voll (Ass liegt): Siegel des Kartensatzes auf der Karte, Schleier .15 */
-/* CSS-Siegel (Kartensätze ohne Siegelbild): goldener Ring mit Stern, wie eingeprägt */
-.tt-seal { position: absolute; z-index: 3; left: 27%; top: 32%; width: 46%; height: 33%; border-radius: 50%; display: none; align-items: center; justify-content: center; pointer-events: none;
-  border: 2px solid var(--hi); background: rgba(var(--dk), .72); color: var(--hi); box-shadow: 0 0 0 2px rgba(var(--dk), .4), 0 2px 6px rgba(0, 0, 0, .4); rotate: -12deg; }
-.tt-seal::after { content: "✦"; font-size: calc(var(--tw) * .2); line-height: 1; }
-html[data-cards="kaschi"] .tt-seal, html[data-cards="miniatur"] .tt-seal, html[data-cards="lubok"] .tt-seal, html[data-cards="lapis"] .tt-seal {
-  height: 46%; top: 30%; border: 0; rotate: 0deg; box-shadow: none; background: var(--seal-img) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
-html[data-cards="kaschi"] .tt-seal::after, html[data-cards="miniatur"] .tt-seal::after, html[data-cards="lubok"] .tt-seal::after, html[data-cards="lapis"] .tt-seal::after { content: none; }
-.tt-pile.full .tt-seal { display: flex; }
-.tt-pile.full .tt-tc .card::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .15); }
-.tt-pile.stamped .tt-seal { animation: ttstamp .45s cubic-bezier(.3, 1.5, .5, 1) both; }
-@keyframes ttstamp { from { transform: scale(2.4) rotate(-14deg); opacity: 0; } }
-/* Goldring: fest gemalt, nur die Deckkraft wechselt (2.10) */
-.tt-ring { position: absolute; top: -3px; left: -3px; right: -3px; bottom: -3px; z-index: 5; border-radius: calc(var(--tw) * .13); pointer-events: none; opacity: 0; transition: opacity .15s;
-  box-shadow: 0 0 0 2.5px var(--hi), 0 0 16px rgba(var(--hi-c), .6); }
-.tt-pile.tgt .tt-ring, .ttc.tgt .ttc-m .tt-ring { opacity: 1; }
-/* Ziel: die Ringlinie steht immer voll, nur der Hof (::after) pulst – so bleibt das Ziel auch im Tief klar */
-.tt-ring::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 14px 5px rgba(var(--hi-c), .75); }
-.tt-pile.tgt .tt-ring::after, .ttc.tgt .ttc-m .tt-ring::after { animation: ttglow 1.2s ease-in-out infinite; }
-.tt-pile.tgt { animation: ttlift 1.4s ease-in-out infinite; }
-/* während ich wähle: alles, was kein Ziel ist, tritt zurück */
-#tartib.choosing .tt-pile:not(.tgt):not(.weak):not(.none), #tartib.choosing .ttc:not(.tgt) .ttc-m { opacity: .62; transition: opacity .15s; }
-.tt-pile.weak .tt-ring { opacity: .3; }
-.tt-pile.hover .tt-ring { opacity: 1; animation: none; box-shadow: 0 0 0 3px var(--hi), 0 0 26px rgba(var(--hi-c), .85); }
-.tt-pile.blink .tt-ring, .ttc-m.blink .tt-ring { opacity: 1; animation: none; transition: none; box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255, 255, 255, .8); }
-@keyframes ttglow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-@keyframes ttlift { 50% { translate: 0 -3px; } }
-html.calm .tt-pile.tgt, html.calm .tt-pile.tgt .tt-ring { animation: none; }
-html.calm .tt-pile.tgt .tt-ring, html.calm .ttc.tgt .ttc-m .tt-ring { opacity: 1; }
-html.calm .tt-pile.tgt .tt-ring::after, html.calm .ttc.tgt .ttc-m .tt-ring::after { animation: none; opacity: .8; }
-html.calm .ttc.weak .ttc-m .tt-ring { opacity: .3; }
-
-/* ---------- Chips: Avatar, Zahl, Zugzeit-Ring; daneben die offene Karte (Mini-Karte) ---------- */
-.ttc.dkc { width: auto; display: grid; grid-template-columns: auto auto; grid-template-areas: "av m" "nm m"; column-gap: 5px; justify-items: center; align-items: start; padding-top: 12px; cursor: pointer; }
-.ttc.ml { grid-template-areas: "m av" "m nm"; }
-.ttc .dkc-av { grid-area: av; }
-.ttc .dkc-name { grid-area: nm; max-width: 64px; }
-.ttc-m { grid-area: m; position: relative; width: var(--ow); height: calc(var(--ow) * 1.4); margin-top: 1px; }
-.ttc-m .card { --w: var(--ow); position: absolute; left: 0; top: 0; rotate: 4deg; border-radius: calc(var(--ow) * .12); box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .28), 0 2px 5px rgba(0, 0, 0, .4); }
-.ttc.ml .ttc-m .card { rotate: -4deg; }
-/* Index groß (0,46 · ow): Wert + Farbe, ohne Figur */
-#tartib .card.ttc-mini .ci { justify-content: center; gap: 0; }
-#tartib .card.ttc-mini .rk { font-size: calc(var(--w) * .46); letter-spacing: -.06em; }
-#tartib .card.ttc-mini .rk.ten { font-size: calc(var(--w) * .4); letter-spacing: -.12em; margin-left: 0; }
-#tartib .card.ttc-mini .ci svg { width: calc(var(--w) * .42); height: calc(var(--w) * .42); margin-top: calc(var(--w) * .02); }
-.ttc-m.none::before { content: ""; position: absolute; inset: 0; rotate: 4deg; border-radius: calc(var(--ow) * .12); border: 1.5px dashed rgba(255, 255, 255, .35); }
-.ttc-m .tt-ring { border-radius: calc(var(--ow) * .16); rotate: 4deg; }
-.ttc.ml .ttc-m .tt-ring { rotate: -4deg; }
-/* Platz-Marke statt der Karte, wenn raus: „1.“ Gold, sonst Tinte auf hellem Schild */
-.ttc-m.plc { display: flex; align-items: center; justify-content: center; }
-.ttc-plc { padding: 3px 6px 2px; border-radius: 7px; font-family: var(--f-word); font-weight: 900; font-size: 17px; line-height: 1; color: #2A1D10; background: #F6EEDC; rotate: -6deg; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-.ttc-m.gold .ttc-plc { background: var(--hi); color: #2A1A06; }
-/* als Ziel: die Mini-Karte wächst, wippt und trägt den Goldring; die ganze Chip-Fläche nimmt den Tipp */
-.ttc.tgt .ttc-m { scale: 1.12; animation: ttlift 1.4s ease-in-out infinite; }
-.ttc.tgt .ttc-m .tt-ring { box-shadow: 0 0 0 3px var(--hi), 0 0 0 4.5px rgba(40, 22, 6, .45), 0 0 16px rgba(var(--hi-c), .7); }
-.ttc.weak .ttc-m .tt-ring { opacity: .3; }
-.ttc-m.hover .tt-ring { opacity: 1; animation: none; box-shadow: 0 0 0 3px var(--hi), 0 0 22px rgba(var(--hi-c), .85); }
-.ttc.tgt::after { content: ""; position: absolute; top: 4px; bottom: -6px; left: -6px; right: -6px; }
-html.calm .ttc.tgt .ttc-m, html.calm .ttc.tgt .ttc-m .tt-ring { animation: none; }
-.ttc.turn .dkc-av { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 0 2.5px var(--hi), 0 0 14px rgba(var(--hi-c), .45), 0 4px 10px rgba(0, 0, 0, .3); }
-.ttc.turn .dkc-name { color: var(--hi); }
-.ttc.lost .dkc-av { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 0 0 3px var(--bad), 0 0 18px rgba(229, 72, 77, .55), 0 4px 10px rgba(0, 0, 0, .3); }
-.ttc.dkc.out { opacity: 1; }
-.ttc.out .dkc-av { opacity: .55; }
-.ttc.out .dkc-name { opacity: .85; }
-/* Zugzeit-Ring erst, wenn eine Aktion länger als 5 s dauert (tartib-ui.js setzt .clk) */
-.ttc .dkc-clk { display: none; }
-.ttc.clk .dkc-clk { display: block; animation: fadein .2s both; }
-/* Verdeckter Stapel leer (dreht beim nächsten Aufdecken um): kleines ↻ unten links am Avatar */
-.ttc-rc, .ttc-idle { position: absolute; left: -5px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: none; align-items: center; justify-content: center; z-index: 3; color: var(--mute); background: rgba(var(--dk), .9); box-shadow: 0 0 0 1px var(--line); }
-.ttc-rc svg, .ttc-idle svg { width: 12px; height: 12px; display: block; }
-.ttc.rcy .ttc-rc { display: flex; }
-.ttc.idle .ttc-idle { display: flex; color: var(--ink); }
-.ttc.idle.rcy .ttc-rc { left: 14px; }
-/* Kette des Gegners (klein, ab 3) */
-.ttc-ch { position: absolute; z-index: 6; left: 50%; top: 0; translate: -50% -40%; padding: 2px 6px 1px; border-radius: 9px; font-family: var(--f-num); font-weight: 800; font-size: 12px; line-height: 1.1; color: var(--hi); background: rgba(var(--dk), .9); box-shadow: inset 0 0 0 1px rgba(var(--hi-c), .5); pointer-events: none; }
-.ttc-ch:empty { display: none; }
-.ttc:not(.side) .ttc-ch { left: calc(var(--av) / 2); }
-.ttc.ml:not(.side) .ttc-ch { left: auto; right: calc(var(--av) / 2); translate: 50% -40%; }
-/* Seitenplätze im Hufeisen: stehender Chip (Avatar, Name, darunter die Mini-Karte), 50 pt breit */
-.ttc.side { width: 50px; grid-template-columns: auto; grid-template-areas: "av" "nm" "m"; row-gap: 2px; padding-top: 10px; }
-.ttc.side .dkc-name { max-width: 56px; font-size: 11.5px; padding: 1px 5px; margin-top: 3px; }
-.ttc.side .ttc-m { margin-top: 2px; }
-/* als Ziel wächst die Mini-Karte eines Seiten-Chips nach unten; ihr Ring läuft unter dem Namensschild durch */
-.ttc.side.tgt .ttc-m { transform-origin: 50% 0; }
-.ttc.side .dkc-name { position: relative; z-index: 3; }
-.tt-table[data-k="1"], .tt-table[data-k="2"], .tt-table[data-k="3"] { --av: 50px; }
-.tt-table[data-k="1"] .dkc-av, .tt-table[data-k="2"] .dkc-av, .tt-table[data-k="3"] .dkc-av { font-size: 22px; }
-.tt-table[data-k="1"] .dkc-name, .tt-table[data-k="2"] .dkc-name, .tt-table[data-k="3"] .dkc-name { font-size: 13.5px; max-width: 80px; }
-.tt-table[data-k="1"] .dkc-n, .tt-table[data-k="2"] .dkc-n, .tt-table[data-k="3"] .dkc-n { font-size: 14px; height: 21px; min-width: 23px; left: calc(var(--av) - 16px); }
-.tt-table[data-k="1"] .ttc, .tt-table[data-k="2"] .ttc, .tt-table[data-k="3"] .ttc { --ow: clamp(34px, 10vw, 42px); }
-/* Zeitablauf: Uhr klappt auf den Avatar (Muster Naurang) */
-.ttc.to .nrc-to { display: flex; animation: nrto 2.7s cubic-bezier(.3, 1.4, .5, 1) both; }
-html.calm .ttc.to .nrc-to { animation: none; }
-/* Zerrissener Drachen des letzten Verlierers (nur Tisch Drachen): auf der Seite gegenüber der Mini-Karte, oben (−10°) */
-html[data-table="drachen"] .ttc.pen .dkc-pen { display: block; width: 40px; height: 42px; left: -22px; top: -20px; rotate: -10deg; transform-origin: 70% 10%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)) drop-shadow(0 0 3px rgba(6, 20, 24, .5)); }
-html[data-table="drachen"] .ttc.ml.pen .dkc-pen { left: auto; right: -22px; rotate: 10deg; transform-origin: 30% 10%; }
-html[data-table="drachen"] .ttc.side.pen .dkc-pen { left: -16px; top: -18px; width: 34px; height: 36px; }
-html[data-table="drachen"] .ttc.pen .dkc-pen.swing, html[data-table="drachen"] .tt-band.pen .tt-mykite.swing { animation: nrswing 1.2s ease-in-out 3; }
-html.calm .ttc.pen .dkc-pen.swing, html.calm .tt-mykite.swing { animation: none; }
-.fx .tt-kitefall { position: absolute; left: 0; top: 0; z-index: 10; background: url("img/c-kaschi-kite.png") center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); }
-
-/* ---------- Band über meinen Stapeln: Gold im eigenen Zug, Ketten-Pille, „Wohin?“ ---------- */
-.tt-mine { flex: none; position: relative; padding-bottom: max(10px, var(--sab)); }
-.tt-band { height: 30px; z-index: 6; }
-/* Schritt place: die schwebende Karte liegt über Band und Schild (13.5), das Schild rückt etwas hoch – nie unter die Karte */
-.tt-slot.full { z-index: 7; }
-.tt-band.place .dk-tag { translate: 0 -15px; }
-.tt-band.on::before { opacity: 1; background: linear-gradient(90deg, rgba(var(--hi-c), 0), var(--hi) 22%, var(--hi) 78%, rgba(var(--hi-c), 0)); }
-.tt-band .dk-tag { height: 28px; padding: 0 13px; border-radius: 14px; font-size: 14px; }
-.tt-band.on .dk-tag { background: var(--hi); color: #2A1A06; box-shadow: 0 3px 10px rgba(var(--hi-c), .4); }
-.tt-band.watch .dk-tag { background: rgba(var(--dk), .82); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-/* Kurz-Uhr nach einem Zeitablauf (13.3 „Abwesend“ 1): Band rot, Schild „Tippen!“ */
-.tt-band.rush::before { background: linear-gradient(90deg, rgba(229, 72, 77, 0), rgba(229, 72, 77, .6) 22%, rgba(229, 72, 77, .6) 78%, rgba(229, 72, 77, 0)); }
-.tt-band.rush .dk-tag { background: var(--bad); color: #fff; box-shadow: 0 3px 10px rgba(229, 72, 77, .45); }
-/* Abwesend: goldenes Schild (auch außerhalb meines Zugs; die Goldlinie nur in meinem Zug über .on), antippbar – die
-   Trefferfläche (::before) ist in jeder Lage 44 pt hoch – „Du warst weg – tippen zum Weiterspielen“ */
-.tt-band.away .dk-tag { cursor: pointer; pointer-events: auto; background: var(--hi); color: #2A1A06; box-shadow: 0 3px 10px rgba(var(--hi-c), .4); font-size: 13px; padding: 0 11px; }
-.tt-band.away .dk-tag::before { content: ""; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: -4px; right: -4px; }
-.tt-band.away .dk-tag:active { scale: .96; }
-/* Hochkant sitzt der Emoji-Knopf rechts am Band: das lange Schild rückt links neben ihn (quer sitzt er unten rechts) */
-@media (orientation: portrait) { .tt-band.away .dk-tag { margin-right: 54px; } }
-/* Der einzige Aufruf in diesem Zustand liegt über fliegenden Karten und „+1“ (#fx 55), unter Emoji-Fächer und Blättern:
-   Band und mein Bereich bilden dafür keine eigene Ebene */
-.tt-band.away, #tartib > .tt-mine:has(.tt-band.away) { z-index: auto; }
-.tt-band.away .dk-tag { z-index: 56; }
-.tt-band .dk-tag:has(.tt-pill) { padding: 0; background: none; box-shadow: none; }
-.tt-pill { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 15px; font-family: var(--f-num); font-weight: 800; font-size: 20px; letter-spacing: .02em; font-variant-numeric: lining-nums tabular-nums;
-  color: var(--hi); background: rgba(var(--dk), .9); box-shadow: inset 0 0 0 1.5px rgba(var(--hi-c), .7), 0 3px 10px rgba(0, 0, 0, .3); }
-html[data-table="drachen"] .tt-band.pen .tt-me { display: flex; }
-.tt-mykite { position: absolute; display: none; pointer-events: none; z-index: 1; width: 30px; height: 32px; left: -12px; top: -20px; rotate: -10deg; transform-origin: 70% 10%; background: var(--pen-img) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
-html[data-table="drachen"] .tt-band.pen .tt-mykite { display: block; }
-#ttEmo { right: 10px; top: -8px; }
-#tartib.ended #ttEmo { display: none; }
-
-/* ---------- Meine drei Felder: verdeckt · Aufdeck-Feld · offen ---------- */
-.tt-piles { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--mw) * .08); padding: 6px 0 18px; }
-.tt-f { position: relative; flex: none; width: var(--mw); height: calc(var(--mw) * 1.4); padding: 0; border-radius: calc(var(--mw) * .1); isolation: isolate; -webkit-touch-callout: none; touch-action: none; }
-.tt-f::after { content: ""; position: absolute; z-index: -1; top: -6px; bottom: -8px; left: -6px; right: -8px; border-radius: 14px; background: rgba(var(--dk), .26); box-shadow: 0 0 14px 4px rgba(var(--dk), .16); pointer-events: none; }
-.tt-f .card { --w: var(--mw); position: absolute; left: 0; top: 0; }
-.tt-f .tt-ring { border-radius: calc(var(--mw) * .12); }
-.tt-stk { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.tt-dn { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; min-width: 40px; height: 34px; padding: 0 9px; border-radius: 17px; display: flex; align-items: center; justify-content: center; pointer-events: none;
-  font-family: var(--f-num); font-weight: 800; font-size: 24px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: #fff; background: rgba(var(--dk), .82); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 2px 6px rgba(0, 0, 0, .35); }
-.tt-dn:empty { display: none; }
-.tt-down.glow .tt-ring { animation: ttglow 1.6s ease-in-out infinite; }
-.tt-down.glow > .tt-stk { animation: ttbreathe 2.4s ease-in-out infinite; }
-/* Kurz-Uhr (13.3 „Abwesend“ 1): roter Ring, Linie fest, nur der Hof pulst (Deckkraft) – tippen spielt selbst weiter */
-.tt-down.rush .tt-ring { opacity: 1; animation: none; box-shadow: 0 0 0 3px var(--bad), 0 0 16px rgba(229, 72, 77, .7); }
-.tt-down.rush .tt-ring::after { box-shadow: 0 0 14px 5px rgba(229, 72, 77, .8); animation: ttglow .7s ease-in-out infinite; }
-html.calm .tt-down.rush .tt-ring::after { animation: none; opacity: .8; }
-@keyframes ttbreathe { 50% { scale: 1.02; } }
-/* leer: gestrichelt; mit offenem Stapel (umdrehbar) atmet und leuchtet das Feld wie ein voller Stapel */
-.tt-dempty { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: inherit; pointer-events: none;
-  border: 2px dashed rgba(255, 255, 255, .28); color: rgba(255, 255, 255, .55); }
-.tt-down.empty .tt-dempty { display: flex; }
-.tt-down.empty .tt-dempty svg { display: none; }
-.tt-down.empty .tt-dempty b { display: none; }
-.tt-down.rcy .tt-dempty { border-color: rgba(var(--hi-c), .6); color: rgba(var(--hi-c), .95); }
-.tt-down.rcy .tt-dempty svg, .tt-down.rcy .tt-dempty b { display: block; }
-.tt-dempty svg { width: 28px; height: 28px; }
-.tt-dempty b { font-family: var(--f-num); font-weight: 800; font-size: 13px; line-height: 1; opacity: .8; }
-.tt-down.rcy.glow > .tt-dempty { animation: ttbreathe 2.4s ease-in-out infinite; }
-/* Aufdeck-Feld: eingeprägte Mulde; im Schritt place schwebt die Karte darüber (−0,12 · mw, ×1,04) und wippt */
-.tt-slot { box-shadow: inset 0 2px 7px rgba(0, 0, 0, .32), inset 0 0 0 1.5px rgba(255, 255, 255, .12); background: rgba(var(--dk), .12); }
-.tt-slot::after { display: none; }
-.tt-slotc { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: transform .2s; }
-.tt-slot.full .tt-slotc { transform: translateY(calc(var(--mw) * -.12)) scale(1.04); }
-.tt-slot.full .tt-slotc .card { animation: ttbob 1.4s ease-in-out infinite; box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .22), 0 12px 22px rgba(0, 0, 0, .42); }
-.tt-slot.full .tt-slotc .tt-gl { opacity: 1; }
-@keyframes ttbob { 50% { translate: 0 -2px; } }
-html.calm .tt-slot.full .tt-slotc .card { animation: none; }
-/* Goldkante in der Karte (gewählt, schwebend): fest gemalt, nur Deckkraft */
-.tt-gl { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 4; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .15s;
-  box-shadow: inset 0 0 0 calc(var(--w) * .05) var(--hi), inset 0 0 calc(var(--w) * .2) rgba(var(--hi-c), .5); }
-/* offener Stapel: oberste Karte, Lagen darunter, kleine Zahl darunter */
-.tt-utop { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
-.tt-un { position: absolute; left: 50%; bottom: -17px; translate: -50% 0; z-index: 3; min-width: 22px; height: 17px; padding: 0 6px; border-radius: 9px; pointer-events: none; text-align: center;
-  font-family: var(--f-num); font-weight: 800; font-size: 13px; line-height: 17px; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); background: rgba(var(--dk), .85); box-shadow: 0 0 0 1px var(--line); }
-.tt-un:empty { display: none; }
-.tt-up.big .tt-un { font-size: 16px; height: 20px; line-height: 20px; bottom: -19px; color: var(--hi); }
-.tt-up.empty::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; border: 2px dashed rgba(255, 255, 255, .26); }
-.tt-up.sel .tt-gl { opacity: 1; }
-.tt-up.help:not(.sel) .tt-gl { animation: ttglow 1.6s ease-in-out infinite; }
-.tt-up .card.shine .tt-gl { animation: ttshine .4s ease-out 2; }
-@keyframes ttshine { 50% { opacity: 1; } }
-/* Bin ich ein mögliches Ziel einer fremden Wahl: meine offene Karte wippt und trägt ein „?“ */
-.tt-q { position: absolute; right: 6%; top: 4%; z-index: 5; display: none; font-family: var(--f-word); font-weight: 900; font-size: 16px; line-height: 1; color: var(--hi); text-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 0 6px rgba(0, 0, 0, .5); }
-.tt-up.asked .tt-q { display: block; }
-.tt-up.asked .tt-utop { animation: ttask 1.2s ease-in-out infinite; }
-@keyframes ttask { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
-html.calm .tt-up.asked .tt-utop, html.calm .tt-up.help .tt-gl, html.calm .tt-down.glow > .tt-stk, html.calm .tt-down.glow .tt-ring { animation: none; }
-html.calm .tt-down.glow .tt-ring { opacity: .8; }
-/* raus: groß meine Platz-Marke, wo die Stapel waren */
-.tt-mine.out .tt-f { visibility: hidden; }
-/* ≤ 3 Karten: meine Zahl pulst; letzte Karte: zweimal Goldschein */
-.tt-mine.low .tt-dn, .tt-mine.low .tt-un { animation: ttlow 1.2s ease-in-out infinite; }
-@keyframes ttlow { 50% { scale: 1.08; } }
-.tt-piles.lastc .tt-f:not(.empty) .tt-ring { animation: dklast .8s ease-in-out 2 both; }
-html.calm .tt-mine.low .tt-dn, html.calm .tt-mine.low .tt-un, html.calm .tt-piles.lastc .tt-ring { animation: none; }
-.tt-place { position: absolute; left: 0; right: 0; top: 0; bottom: 12px; display: none; align-items: center; justify-content: center; pointer-events: none; }
-.tt-place.on { display: flex; }
-.tt-place b { padding: 6px 22px 2px; border-radius: 14px; font-family: var(--f-word); font-weight: 900; font-size: 56px; line-height: 1; color: #2A1D10; background: #F6EEDC; rotate: -6deg; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-.tt-place.gold b { background: var(--hi); color: #2A1A06; }
-
-/* ---------- Schwebekarte eines Gegners (Schritt place), wartende eigene Aufdeckkarte ---------- */
-.tt-hover { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none; }
-.tt-hover .card.tt-hc { position: absolute; animation: ttbob 1.4s ease-in-out infinite; box-shadow: var(--face-in), 0 0 0 1px rgba(0, 0, 0, .25), 0 10px 18px rgba(0, 0, 0, .4), 0 0 0 2px rgba(var(--hi-c), .35); }
-html.calm .tt-hover .card.tt-hc { animation: none; }
-.fx .jb.tt-wait .jb-in { animation: ttwait .5s ease-in-out infinite; }
-@keyframes ttwait { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
-html.calm .fx .jb.tt-wait .jb-in { animation: none; }
-.fx .jb .card.back.tt-last { box-shadow: var(--face-in), 0 0 0 2px var(--hi), 0 0 18px rgba(var(--hi-c), .8); }
-/* „+1“, „Voll!“: steigt auf und verblasst */
-.fx .tt-pop { position: absolute; width: 0; height: 0; z-index: 9; }
-.fx .tt-pop span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; padding: 3px 7px 2px; border-radius: 10px; font-family: var(--f-num); font-weight: 800; font-size: 16px; line-height: 1; color: #fff;
-  background: var(--atk); box-shadow: 0 0 0 1.5px rgba(var(--dk), .55), 0 4px 10px rgba(0, 0, 0, .35); }
-.fx .tt-pop.me span { font-size: 22px; padding: 4px 10px 3px; border-radius: 13px; }
-.fx .tt-pop.full span, .fx .tt-pop.word span { font-family: var(--f-word); font-weight: 900; font-size: 15px; letter-spacing: .04em; color: #2A1A06; background: var(--hi); }
-.turn-glow.tt-hit { animation: turnglow .5s ease-out; box-shadow: inset 0 0 0 3px rgba(255, 122, 61, .6), inset 0 0 34px 6px rgba(255, 122, 61, .25); }
-body[data-screen="game"][data-game="tartib"] .toast, body[data-screen="game"][data-game="tartib"].net-warn .toast { top: var(--tttt, calc(var(--sat) + 50px)); bottom: auto; }
-
-/* ---------- Großer Moment: Stempel „LETZTER“ ---------- */
-.fx .dk-stamp.tt-stamp span { letter-spacing: .1em; }
-/* „LETZTER“ hat 7 Buchstaben (DURAK 5): der große Stempel bei mir passt in jede Breite */
-.fx .dk-stamp.tt-stamp .pp span { font-size: clamp(30px, 10.5vw, 48px); letter-spacing: .06em; padding: 5px 14px 3px; }
-
-/* ---------- Endkarte (13.7): Blatt von unten wie Durak – der Chip des Letzten bleibt oben sichtbar ---------- */
-#tartib .tt-over { align-items: flex-end; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: linear-gradient(to top, rgba(var(--dk), .82) 0%, rgba(var(--dk), .5) 45%, rgba(var(--dk), 0) 75%); }
-#tartib .tt-over.open { animation: fadein .2s forwards; }
-#tartib .tt-over.open .tt-obox { animation: dksheet .38s cubic-bezier(.2, 1, .3, 1) backwards; }
-.tt-obox { max-height: min(62%, 520px); }
-.tt-hero .dk-hav { margin-left: 4px; }
-.tt-hero .dk-hstamp { font-size: 18px; letter-spacing: .1em; padding: 3px 8px 2px; }
-.tt-hkite { position: absolute; display: none; pointer-events: none; background: url("img/c-kaschi-kite.png") center / contain no-repeat; width: 46px; height: 49px; left: -20px; top: -24px; rotate: -10deg; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
-html[data-table="drachen"] .tt-hkite { display: block; }
-.tt-obox .dk-pn { flex: none; min-width: 22px; font-family: var(--f-num); font-weight: 800; font-size: 15px; color: var(--mute); }
-.tt-obox .dk-place.first .dk-pn { color: var(--gold); }
-html.calm #tartib .tt-over.open .tt-obox { animation: none; }
-/* Name des Letzten bricht nie auf einen Buchstaben zusammen; Stempel und Strichliste geben zuerst nach */
-.tt-hero .dk-hname { min-width: 3.2em; }
-.tt-hero .dk-hstamp { flex-shrink: 1; min-width: 0; }
-/* bis 8 Spieler: kompakte Platz-Zeilen; scrollt die Liste, verblasst ihr unterer Rand (sieht man, dass mehr kommt) */
-#tartib .dk-place { min-height: 36px; padding: 3px 8px; }
-#tartib .dk-places .dk-pav { width: 26px; height: 26px; font-size: 13px; }
-#tartib .dk-oscroll { padding-bottom: 12px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); }
-/* Bereit-Chips immer in einer Zeile (bei 8 Spielern leicht überlappend) */
-#tartib .dk-ready { flex-wrap: nowrap; gap: 4px; }
-#tartib .dk-ready .dk-rc { flex: none; }
-
-/* ---------- Helle Tische (Drachen: Lehm, Ruhig): Umrisse holzbraun, Schilder dunkel, leere Felder auf Platten ---------- */
-html[data-table="drachen"] .tt-ph, html[data-table="ruhig"] .tt-ph { border-color: rgba(90, 50, 20, .5); color: rgba(80, 44, 16, .75); background: rgba(255, 240, 215, .16); }
-html[data-table="drachen"] .tt-slot, html[data-table="ruhig"] .tt-slot { background: rgba(var(--dk), .28); box-shadow: inset 0 2px 7px rgba(0, 0, 0, .3), inset 0 0 0 1.5px rgba(70, 36, 12, .45); }
-html[data-table="drachen"] .tt-down.empty .tt-dempty, html[data-table="drachen"] .tt-up.empty::before,
-html[data-table="ruhig"] .tt-down.empty .tt-dempty, html[data-table="ruhig"] .tt-up.empty::before { background: rgba(var(--dk), .28); border: 1.5px dashed rgba(70, 36, 12, .55); color: rgba(251, 243, 226, .85); }
-html[data-table="drachen"] .tt-down.rcy .tt-dempty, html[data-table="ruhig"] .tt-down.rcy .tt-dempty { border: 2px dashed rgba(var(--hi-c), .9); color: #FFE3A3; background: rgba(var(--dk), .45); }
-html[data-table="drachen"] .tt-f::after { background: rgba(var(--dk), .34); }
-html[data-table="ruhig"] .tt-f::after { background: rgba(120, 100, 60, .14); box-shadow: none; }
-html[data-table="ruhig"] .tt-dn, html[data-table="ruhig"] .tt-un, html[data-table="ruhig"] .ttc-ch { background: rgba(34, 30, 24, .82); color: #fff; }
-html[data-table="drachen"] .ttc-m.none::before, html[data-table="ruhig"] .ttc-m.none::before { border-color: rgba(70, 36, 12, .55); background: rgba(var(--dk), .16); }
-html[data-table="drachen"] .tt-pile.tgt .tt-ring, html[data-table="ruhig"] .tt-pile.tgt .tt-ring { box-shadow: 0 0 0 2.5px var(--hi), 0 0 0 4px rgba(40, 22, 6, .4), 0 0 16px rgba(var(--hi-c), .6); }
-/* Namen auf dem Drachen-Tisch liegen teils über Spule und Drachen: dunkleres Schild; wer raus ist, verblasst nur am Avatar */
-html[data-table="drachen"] #tartib .dkc-name { background: rgba(var(--dk), .78); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-
-/* ---------- Kleine Bildschirme (Safari mit Leisten, 375 × 548): Schrumpf-Reihenfolge 13.3 ---------- */
-@media (orientation: portrait) and (max-height: 600px) {
-  #tartib { --mw: clamp(76px, min(26vw, calc(var(--vh) * 13)), 84px); }
-  .tt-table .ttc { padding-top: 8px; }
-  .tt-band { height: 28px; }
-  .tt-piles { padding: 4px 0 16px; }
-  /* Endkarte: kompakter Kopf und Zeilen, damit bis 8 Plätze ohne Scrollen passen */
-  #tartib .tt-obox { gap: 8px; padding-top: 10px; }
-  #tartib .tt-hero { padding: 3px 8px 4px 4px; gap: 10px; }
-  #tartib .tt-hero .dk-hav { width: 42px; height: 42px; font-size: 19px; }
-  #tartib .tt-hero .dk-hstamp { font-size: 17px; }
-  #tartib .tt-hero .dk-hname { font-size: 19px; }
-  #tartib .dk-place { min-height: 32px; padding: 2px 8px; }
-  #tartib .dk-places { gap: 5px; }
-}
-@media (orientation: portrait) and (max-height: 560px) {
-  .ttc.side .dkc-name { display: none; }
-  #tartib .tt-row { --av: 36px; }
-}
-/* ---------- Hohe Bildschirme: die Mitte etwas tiefer, größere Felder ---------- */
-@media (orientation: portrait) and (min-height: 760px) {
-  #tartib .tt-center { padding-bottom: 0; }
-}
-
-/* ---------- Querformat (13.4): eine Reihe Gegner, Mitte in einer Reihe, meine Felder unten mittig ---------- */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
-  #tartib { --av: 34px; --tw0: clamp(40px, calc(var(--vh) * 14), 60px); --mw: clamp(56px, calc(var(--vh) * 20), 76px); --ow: 28px; padding-left: max(var(--sal), 6px); padding-right: max(var(--sar), 6px); }
-  #tartib.sided { --tw: var(--tw0); }
-  #tartib .g-top { height: 40px; }
-  #tartib .tt-table[data-k] { --av: 34px; }
-  #tartib .tt-table[data-k] .ttc { --ow: 28px; }
-  #tartib .tt-row { padding-top: 0; }
-  #tartib .ttc.dkc { padding-top: 8px; }
-  #tartib .dkc-name, #tartib .tt-table[data-k] .dkc-name { font-size: 11px; margin-top: 3px; max-width: 60px; }
-  #tartib .ttc.side .ttc-m { margin-top: 6px; }
-  #tartib .dkc-av, #tartib .tt-table[data-k] .dkc-av { font-size: 16px; }
-  #tartib .dkc-av > svg { width: 20px; height: 20px; }
-  #tartib .dkc-n, #tartib .tt-table[data-k] .dkc-n { font-size: 12px; height: 18px; min-width: 19px; left: calc(var(--av) - 10px); bottom: -3px; }
-  #tartib .tt-mid { flex-direction: row; }
-  #tartib .tt-pile.none { display: none; }
-  #tartib .tt-center { padding-bottom: 0; }
-  .tt-band { height: 22px; }
-  .tt-band .dk-tag { height: 22px; font-size: 12.5px; }
-  .tt-pill { height: 24px; font-size: 16px; }
-  .tt-piles { padding: 2px 0 14px; }
-  .tt-dn { font-size: 18px; height: 26px; min-width: 30px; }
-  #ttEmo { top: auto; bottom: max(10px, var(--sab)); right: max(10px, var(--sar)); }
-  .tt-place b { font-size: 40px; }
-  #tartib .tt-over { justify-content: flex-end; align-items: stretch; background: linear-gradient(to left, rgba(var(--dk), .7) 0%, rgba(var(--dk), 0) 40%); }
-  #tartib .tt-over.open .tt-obox { animation-name: dksheetq; }
-  #tartib .tt-obox { width: 300px; max-width: none; max-height: none; height: 100%; margin: 0; gap: 6px; padding: 8px 12px max(8px, var(--sab)) 12px; border-radius: var(--r-panel) 0 0 var(--r-panel); }
-  #tartib .dk-place { min-height: 32px; padding: 3px 8px; }
-  #tartib .dk-pname, #tartib .dk-places.two .dk-pname { font-size: 14px; }
-  #tartib .dk-pav { width: 24px; height: 24px; font-size: 12px; }
-  #tartib .tt-obox .over-btns .btn { min-height: 44px; }
-  #tartib .tt-obox .over-btns .btn.sec { padding: 0 12px; font-size: 15px; white-space: nowrap; }
-  #tartib .tt-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av st st" "av nm tl"; column-gap: 8px; row-gap: 2px; align-items: center; justify-items: start; padding: 6px 8px 6px 6px; }
-  #tartib .tt-hero .dk-hav { grid-area: av; width: 42px; height: 42px; font-size: 19px; margin-left: 6px; }
-  #tartib .tt-hero .dk-hstamp { grid-area: st; font-size: 14px; padding: 2px 6px 1px; border-width: 2.5px; rotate: -5deg; margin-left: 2px; }
-  #tartib .tt-hero .dk-hname { grid-area: nm; font-size: 17px; padding-left: 2px; max-width: 100%; }
-  #tartib .tt-hero .dk-tl { grid-area: tl; margin-right: 0; }
-  #tartib .tt-hero .tally svg { height: 18px; }
-  #tartib .dk-ready { gap: 2px; }
-  #tartib .dk-ready .dk-rc { width: 28px; height: 28px; }
-  body[data-screen="game"][data-game="tartib"] .toast, body[data-screen="game"][data-game="tartib"].net-warn .toast { top: auto; bottom: var(--ttt, 200px); left: auto; right: max(16px, var(--sar)); max-width: 44%; }
-}
-/* Querformat in Safari (unter 380 pt Höhe): die Chips sitzen in der Kopfleiste (eine Zeile 54 pt), das Band wird zur Pille
-   links neben meinen Feldern */
-@media (orientation: landscape) and (max-height: 380px) and (min-width: 520px) {
-  #tartib > .tt-top { position: absolute; top: var(--sat); left: max(var(--sal), 6px); right: max(var(--sar), 6px); height: 54px; padding: 0; pointer-events: none; z-index: 3; }
-  #tartib > .tt-top > * { pointer-events: auto; }
-  #tartib .tt-top .tbar { flex: 0 0 auto; width: 190px; margin-left: auto; }
-  #tartib .tt-row { height: 54px; min-height: 54px; padding: 0 260px 0 56px; align-items: center; }
-  #tartib .tt-row .ttc.dkc { padding-top: 4px; grid-template-areas: "av m"; }
-  #tartib .tt-row .ttc.ml { grid-template-areas: "m av"; }
-  #tartib .tt-row .dkc-name { display: none; }
-  .tt-band { position: absolute; left: max(8px, var(--sal)); right: auto; bottom: calc(max(10px, var(--sab)) + 14px); z-index: 3; height: 30px; }
-  .tt-band::before { display: none; }
-  .tt-me { left: 0; }
-  .tt-band.pen .dk-tag { margin-left: 40px; }
-  .tt-band.place .dk-tag { translate: none; }
-  /* Endkarte in 340 pt Höhe: Platz-Zeilen 28 pt, damit 8 Spieler ohne Scrollen passen */
-  #tartib .dk-place { min-height: 28px; padding: 1px 8px; }
-  #tartib .dk-places { gap: 4px; }
-  #tartib .dk-places .dk-pav { width: 22px; height: 22px; font-size: 11px; }
-  #tartib .dk-places .dk-pav svg { width: 14px; height: 14px; }
-}
-/* Tartib – Spaß und Feinschliff (N5T): Spannung 2+ lässt die Zahl des Knappsten pulsen; Lupe auf Chips und Tischplätzen
-   (langes Drücken) ohne Textauswahl und Kontextmenü */
-#tartib[data-tension="2"] .ttc.lo .dkc-n, #tartib[data-tension="3"] .ttc.lo .dkc-n { animation: tnspulse 1.2s ease-in-out infinite; }
-html.calm #tartib .ttc.lo .dkc-n { animation: none; }
-#tartib .ttc, #tartib .tt-pile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.fx .spot.lupe-dim.tt-lupe { background: rgba(0, 0, 0, .5); }
-/* N5T-Nachschliff: Fingerlupe darf gleiten (iOS bricht sonst mit pointercancel ab, sobald der Finger sich bewegt – hier
-   scrollt nichts); die Lupe liegt über allem anderen in #fx (Dunkel 20, Inhalt 21, Blase 22) */
-#tartib .ttc, #tartib #ttMid, #tartib .tt-pile { touch-action: none; }
-.fx .spot.lupe-dim.tt-lupe { z-index: 20; }
-.fx .tt-lz { z-index: 21; }
-.fx .dk-bub.tt-lz { z-index: 22; }
-.fx .dk-bub .tt-lbub { display: inline-flex; align-items: center; gap: 6px; }
-.fx .tt-lcnt { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 11px; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); color: #fff; font-family: var(--f-num); font-size: 14px; }
-.fx .tt-lrcy { font-style: normal; font-size: 18px; color: var(--hi); }
-/* „Als Nächstes“ in der Lupe: gestrichelte Geisterkarte */
-.fx .tt-lnext { position: absolute; left: 0; top: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border: 2px dashed rgba(255, 248, 236, .85); border-radius: calc(var(--w) * .1); background: rgba(var(--dk), .55); color: rgba(255, 248, 236, .92); opacity: .7;
-  font-family: var(--f-num); font-weight: 800; line-height: 1; pointer-events: none; }
-.fx .tt-lnext b { font-size: calc(var(--w) * .36); }
-.fx .tt-lnext i { font-style: normal; font-size: calc(var(--w) * .3); }
-.fx .tt-lnext.red { color: #FFB3AE; }
-/* am Fächerende liegt die Geisterkarte halb unter der obersten: Rang und Farbe im sichtbaren rechten Teil */
-.fx .tt-lnext.nx { align-items: flex-end; padding-right: calc(var(--w) * .1); }
-/* die Geisterkarte liegt immer unter den echten Karten der Lupe (über dem Dunkel) */
-.fx .tt-lnext.tt-lz { z-index: 20; }
-/* Stempel „LETZTER“ auf unruhigen bzw. roten Tischen (Teehaus-Teppich, Drachen-Stoffe): helles Papier darunter */
-html[data-table="teehaus"] .fx .dk-stamp.tt-stamp > span, html[data-table="drachen"] .fx .dk-stamp.tt-stamp > span { background: rgba(255, 248, 236, .92); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
-/* Drachen am Chip: heller Hof, damit er auf den bunten Stoffen des Tischbilds lesbar bleibt */
-html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(255, 248, 236, .95)) drop-shadow(0 0 5px rgba(255, 248, 236, .6)) drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
-/* Endkarte: der Chip des Letzten bleibt frei (13.7) – hochkant über max-height bzw. seitlich schmaler (tartib-ui.js
-   overFit), quer so hoch wie nötig und von links, wenn der Letzte rechts sitzt */
-#tartib .tt-over.sl .tt-obox { margin: 0 0 0 var(--ob-m, 0px); width: calc(100% - var(--ob-m, 0px)); border-top-left-radius: 14px; }
-#tartib .tt-over.sr .tt-obox { margin: 0 var(--ob-m, 0px) 0 0; width: calc(100% - var(--ob-m, 0px)); border-top-right-radius: 14px; }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
-  #tartib .tt-over { align-items: flex-end; }
-  #tartib .tt-obox { height: auto; max-height: 100%; border-radius: var(--r-panel) 0 0 0; }
-  #tartib .tt-over.lft { justify-content: flex-start; background: linear-gradient(to right, rgba(var(--dk), .7) 0%, rgba(var(--dk), 0) 40%); }
-  #tartib .tt-over.lft.open .tt-obox { animation-name: dksheetl; border-radius: 0 var(--r-panel) 0 0; }
-}
-/* Hohe Bildschirme, 1 Deck, ohne Seiten-Chips: Plätze etwas enger, dafür größer (die Reihe füllt die Breite; 76 → 81 pt
-   bei 390 pt) */
-@media (orientation: portrait) and (min-height: 760px) {
-  #tartib:not(.sided)[data-decks="1"] { --tw0: clamp(58px, min(20.8vw, calc(var(--vh) * 10.5)), 88px); }
-  #tartib:not(.sided)[data-decks="1"] .tt-trow { gap: calc(var(--tw) * .16); }
-}
