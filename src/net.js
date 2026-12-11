@@ -27,6 +27,9 @@
   var MAX_AGE = 12 * 3600 * 1000;
   var BOT_NAMES = ['Bot Ada', 'Bot Ben', 'Bot Cleo', 'Bot Dino', 'Bot Elli', 'Bot Finn', 'Bot Gina', 'Bot Hugo', 'Bot Ida', 'Bot Jo', 'Bot Kim'];
   var MAX_PLAYERS = 12;
+  var AI_LEVELS = ['schwach', 'mittel', 'stark'];   // Stärke der Bots (src/bots.js), wählt der Host
+  var AI_DEFAULT = 'mittel';
+  function aiOf(x) { return AI_LEVELS.indexOf(x) >= 0 ? x : AI_DEFAULT; }
   var TURN_SECS = [20, 30, 50];       // Zugzeit, die der Host wählen kann
   var DECK_OPTS = ['auto', 1, 1.5, 2];
   /* Spiele im Raum: Höchstzahl Spieler, Deck-Wahl des Hosts und wer anfangen kann ("Wer fängt an?", der erste Eintrag
@@ -222,6 +225,7 @@
       startSeat: typeof ss === 'number' && ss % 1 === 0 && ss >= 0 && ss < G.max ? ss : -1,
       startNow: START_NOW.indexOf(r.startNow) >= 0 ? r.startNow : '',
       level: levelOf(r.level),
+      ai: AI_LEVELS.indexOf(r.ai) >= 0 ? r.ai : 'schwach',   // ältere Hosts kennen nur den einfachen Bot
       max: typeof mx === 'number' && mx % 1 === 0 && mx >= 2 && mx <= G.max ? mx : G.max,
       mix: r.mix !== false,
       turn: typeof r.turn === 'number' && r.turn >= 0 && r.turn <= 600 ? r.turn : G.turn,
@@ -570,6 +574,7 @@
         startSeat: how === 'set' ? seatOfPid(H.players, o.startPid) : -1,
         startNow: H.game ? '' : resolveStart(H.players).by,
         level: levelNow(),
+        ai: aiNow(),
         max: maxNow(),
         mix: mixOn(),
         turn: Math.round(turnMs() / 1000),
@@ -591,6 +596,12 @@
       var kn = Array.isArray(p.games) ? p.games : ['karma'];
       if (game) return kn.indexOf(game) < 0;
       return Object.keys(GAMES).some(function (g) { return kn.indexOf(g) < 0; });
+    }
+    function aiNow() { return aiOf(H && H.opts && H.opts.ai); }
+    /* Zug eines Bots (auch für Abwesende): in der Stärke, die der Host gewählt hat. Fehlt bots.js, spielt der einfache Bot. */
+    function botMove(g, i) {
+      var B = root.KarmaBots;
+      return B && typeof B.action === 'function' ? B.action(gameId(), E, g, i, aiNow()) : E.botAction(g, i);
     }
     function levelNow() { return GAMES[gameId()].levels ? levelOf(H && H.opts && H.opts.level) : 'normal'; }
     function maxNow() { return maxOf(gameId(), levelNow()); }
@@ -990,7 +1001,7 @@
         var changed = false;
         for (var i = 0; i < g.players.length; i++) {
           if (isAuto(i) && !g.players[i].ready) {
-            var a = E.botAction(g, i);
+            var a = botMove(g, i);
             if (a && E.applyAction(g, i, a).ok) changed = true;
           }
         }
@@ -1006,7 +1017,7 @@
           var seats = waitSeats(H.game);
           for (var k = 0; k < seats.length; k++) {
             if (!isAuto(seats[k])) continue;
-            var act = E.botAction(H.game, seats[k]);
+            var act = botMove(H.game, seats[k]);
             if (act && E.applyAction(H.game, seats[k], act).ok) return bump();
           }
         }, botDelay(gameId(), g.ev, H.chain));
@@ -1195,6 +1206,8 @@
      *  {op:'opts', decks, mix, turn}               Spiel-Einstellungen (jederzeit; fehlt ein Wert, bleibt er): decks (Durak 'auto'|36|52,
      *                                              sonst 'auto'|1|1.5|2) und mix (Plätze mischen) gelten ab der nächsten Runde, turn
      *                                              (GAMES[game].turns: 20|30|50 s je Zug, Tartib 10|20|30 s je Aktion) ab dem nächsten Zug
+     *  {op:'opts', ai}                             Stärke der Bots 'schwach'|'mittel'|'stark' (jederzeit, gilt ab dem nächsten Bot-Zug,
+     *                                              auch für Bots, die für Abwesende spielen)
      *  {op:'opts', level}                          Naurang-Stufe 'normal'|'schwer'|'sehr' – nur in der Lobby; abgelehnt, wenn schon mehr
      *                                              Spieler im Raum sind, als die Stufe erlaubt (7/6/5). Die Grenze gilt dann für Beitritt,
      *                                              Bots, Aushang und Start.
@@ -1267,7 +1280,7 @@
         case 'opts':
           var o = H.opts || {}, cur = gameId(), np = H.players.length;
           var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, turn: o.turn,
-            start: startOpt(), startPid: o.startPid || null, level: levelOf(o.level) };
+            start: startOpt(), startPid: o.startPid || null, level: levelOf(o.level), ai: aiOf(o.ai) };
           var switched = op.game != null && op.game !== cur;
           if (switched) {
             if (!Object.prototype.hasOwnProperty.call(GAMES, op.game)) return false;
@@ -1286,6 +1299,7 @@
           var G = GAMES[no.game];
           if (op.decks != null) { if (G.decks.indexOf(op.decks) < 0) return false; no.decks = op.decks; }
           if (op.mix != null) no.mix = !!op.mix;
+          if (op.ai != null) { if (AI_LEVELS.indexOf(op.ai) < 0) return false; no.ai = op.ai; }
           if (op.turn != null) { if (G.turns.indexOf(op.turn) < 0) return false; no.turn = op.turn; }
           if (op.level != null) {
             /* Stufe (nur Naurang, nur in der Lobby): nicht, wenn schon mehr Spieler da sind, als sie erlaubt */
@@ -1529,7 +1543,7 @@
     createSession: createSession, watchRooms: watchRooms, transports: transports, memBus: memBus, T: T,
     normalizeCode: normalizeCode, cleanName: cleanName, randId: randId,
     CODE_ALPHA: CODE_ALPHA, STORE_KEY: STORE_KEY, DESIGNS: DESIGNS, DESIGN_ALL: DESIGN_ALL,
-    MAX_PLAYERS: MAX_PLAYERS, TURN_SECS: TURN_SECS, DECK_OPTS: DECK_OPTS, GAMES: GAMES, DECKS_NOW: DECKS_NOW,
+    MAX_PLAYERS: MAX_PLAYERS, TURN_SECS: TURN_SECS, AI_LEVELS: AI_LEVELS, DECK_OPTS: DECK_OPTS, GAMES: GAMES, DECKS_NOW: DECKS_NOW,
     LEVELS: LEVELS, LEVEL_MAX: LEVEL_MAX, maxOf: maxOf, botDelay: botDelay,
     ENGINES: ENGINES,   // Regelkerne je Spiel überschreiben (Tests); sonst gelten root.KarmaEngine, DurakEngine, NaurangEngine, TartibEngine
     cleanRoom: cleanRoom,

@@ -403,6 +403,8 @@
       var c = s.pile[i];
       if (isJoker(c)) { s.burned.push(c); gone.push(c); } else { p.hand.push(c); n++; }
     }
+    // Gedächtnis für starke Bots (src/bots.js): Karten, die jeder offen auf diese Hand gehen sah. Steht nicht in viewFor.
+    p.known = (p.known || []).filter(function (c) { return p.hand.indexOf(c) >= 0; }).concat(p.hand.slice(p.hand.length - n));
     if (extraCard) p.hand.push(extraCard);
     s.pile = [];
     s.freePlay = true;
@@ -561,6 +563,7 @@
         if (left.length === 1 && !canPlayOn(left[0], top)) { lastUp = left[0]; lastSlot = p.up.indexOf(lastUp); p.up[lastSlot] = null; }
       }
       var tk = takePile(s, seat, lastUp);
+      if (lastUp) p.known.push(lastUp);   // lag offen: alle wissen, dass sie jetzt auf der Hand ist
       var pev = { t: 'pickup', seat: seat, n: tk.n, joker: isJoker(top), vol: !o.forced, gone: tk.gone, drew: refill(s, p) };
       if (lastUp) { pev.upCard = lastUp; pev.slot = lastSlot; }
       setEv(s, pev);
