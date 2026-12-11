@@ -63,6 +63,7 @@ function custom(o) {
   s.table = (o.table || []).map((x) => ({ a: x.a, d: x.d || null, by: x.by === undefined ? s.attacker : x.by }));
   s.firstBout = !!o.firstBout;
   s.taking = !!o.taking;
+  s.joinIn = !!o.joinIn;
   s.done = o.done || {};
   s.winner = s.finished.length ? s.finished[0] : null;
   const cl = E.clockSeats(s);
@@ -106,6 +107,7 @@ function refIsLegal(s, seat, a) {
         a.cards.length <= cap && a.cards.length <= defHand;
     case 'throw': {
       if (!tbl.length || seat === def || !own(a.cards)) return false;
+      if (!(s.joinIn || seat === s.attacker || s.taking || open === 0)) return false;   // ohne „Mitangreifen“ warten die anderen
       const ranks = new Set();
       tbl.forEach((x) => { ranks.add(R(x.a)); if (x.d) ranks.add(R(x.d)); });
       return a.cards.every((c) => ranks.has(R(c))) && tbl.length + a.cards.length <= cap && open + a.cards.length <= defHand;
@@ -476,7 +478,7 @@ test('Unbeantwortete Karten nie mehr als die Hand des Verteidigers (auch beim Au
 test('Nachlegen durch jeden Nicht-Verteidiger, „fertig“ wird beim Nachlegen zurückgesetzt, Bita, Nachziehreihenfolge', () => {
   const stock = ['C14', 'C13', 'C12', 'S8', 'D8', 'H8', 'S10', 'D10', 'S11', 'D11', 'S12', 'D12'];
   const s = custom({
-    trump: 'C', stock,
+    trump: 'C', stock, joinIn: true,
     hands: [['H6', 'S9'], ['H7', 'S7', 'D7', 'C10', 'H10', 'H11'], ['S6', 'D9'], ['D6', 'C7']]
   });
   assert.deepEqual(E.clockSeats(s), [0]);
@@ -882,7 +884,7 @@ test('Ungültige Aktionen verändern nie den Zustand', () => {
 
 test('Durchgangsende-ev: Nachziehen auch für den Verteidiger, raus beim Nachziehen, winner, Abwurf in Tischreihenfolge', () => {
   // a) Platz 2 wird beim Nachziehen raus (nicht durch die eigene Aktion) → steht in ev.out und wird winner
-  const a = custom({ trump: 'C', stock: ['C14'], hands: [['H6', 'S9'], ['H7', 'S8', 'D14'], ['D6']] });
+  const a = custom({ trump: 'C', stock: ['C14'], joinIn: true, hands: [['H6', 'S9'], ['H7', 'S8', 'D14'], ['D6']] });
   act(a, 0, { t: 'attack', cards: ['H6'] });
   const t1 = act(a, 2, { t: 'throw', cards: ['D6'] });
   assert.deepEqual(t1.out, [], 'Stapel noch nicht leer → nicht raus');
@@ -1250,12 +1252,16 @@ function checkView(g, seat, legal) {
   assert.deepEqual(engMap, beatMap, 'my.canBeat');
   if (m.canTransfer.length) assert.equal(m.transferTo, refTransfer(g).to, 'my.transferTo');
 }
+let randomGames = 0;
 function randomGame(n, deck, rng, opts) {
   const startBy = ['trump', 'random', 'set', 'loser', 'after'][Math.floor(rng() * 5)];
   const startSeat = Math.floor(rng() * n);
   // Namen und Bot-Marken verschieden je Platz, mixed je Spielerzahl (ohne rng: Zufallsfolge bleibt gleich)
   const ps = Array.from({ length: n }, (_, i) => ({ name: 'Spieler ' + i + '/' + n, bot: (i + n) % 3 === 0 }));
-  const g = E.createGame(ps, { rng, deck, startBy, startSeat, mixed: n % 2 === 0 });
+  // „Mitangreifen“ abwechselnd an und aus (Zähler statt rng: die Zufallsfolge bleibt gleich)
+  const joinIn = randomGames++ % 2 === 0;
+  const g = E.createGame(ps, { rng, deck, startBy, startSeat, mixed: n % 2 === 0, joinIn });
+  assert.equal(g.joinIn, joinIn);
   assert.equal(g.deck, E.deckFor(n, deck));
   assert.equal(g.mixed, n % 2 === 0);
   g.players.forEach((p, i) => { assert.equal(p.name, ps[i].name); assert.equal(p.bot, ps[i].bot); });
@@ -1450,7 +1456,7 @@ test('Zwei Spieler gehen am selben Durchgangsende raus: Reihenfolge wie beim Nac
   // Beim Bita zieht Platz 1 (Hauptangreifer) die letzte Karte; danach sind 3 und 0 leer – in Nachziehreihenfolge
   // 1, 3, 0 (Verteidiger 2 zuletzt) → out [3, 0], nicht nach Platznummer.
   const s = custom({
-    trump: 'C', stock: ['C14'], attacker: 1, defender: 2,
+    trump: 'C', stock: ['C14'], attacker: 1, defender: 2, joinIn: true,
     hands: [['H6'], ['S6', 'D9'], ['H7', 'S7', 'D7', 'H10', 'S10', 'D10'], ['D6']]
   });
   act(s, 1, { t: 'attack', cards: ['S6'] });
@@ -1815,4 +1821,82 @@ test('viewFor gibt Kopien heraus: Änderungen an der Sicht (z. B. durch die Host
     v.players.forEach((p) => { if (p.hand) p.hand.length = 0; });
     assert.equal(JSON.stringify(o), before);
   }
+});
+
+/* ---------- Option „Mitangreifen“ (joinIn) ---------- */
+test('Mitangreifen AUS: die anderen warten, bis der Verteidiger geantwortet hat; der Hauptangreifer darf nachlegen', () => {
+  const mk = (joinIn) => custom({
+    trump: 'C', stock: ['C14', 'C13', 'C12', 'S8', 'D8', 'H8'], joinIn,
+    hands: [['H6', 'C6', 'S9'], ['H7', 'S7', 'D7', 'C10', 'H10', 'H11'], ['S6', 'D9'], ['D6', 'C7']]
+  });
+  const s = mk(false);
+  assert.equal(E.createGame(people(3), { rng: mulberry32(1) }).joinIn, false, 'Vorgabe: aus');
+  assert.equal(E.viewFor(s, 2).joinIn, false);
+  act(s, 0, { t: 'attack', cards: ['H6'] });
+  assert.match(rejects(s, 2, { t: 'throw', cards: ['S6'] }, 'Mitangreifer wartet'), /Verteidiger/);
+  assert.equal(E.options(s, 2).canThrow, false);
+  assert.deepEqual(E.options(s, 2).playable, []);
+  assert.deepEqual(E.legalActions(s, 2), []);
+  assert.equal(E.botAction(s, 2), null, 'Bot wartet auch');
+  assert.deepEqual(E.botSeats(s), [1], 'nur der Verteidiger ist dran');
+  assert.equal(E.options(s, 0).canThrow, true, 'der Hauptangreifer darf seine zweite 6 gleich dazulegen');
+  act(s, 0, { t: 'throw', cards: ['C6'] });
+  act(s, 1, { t: 'beat', card: 'H7', on: 'H6' });
+  rejects(s, 2, { t: 'throw', cards: ['S6'] }, 'noch eine Karte offen');
+  act(s, 1, { t: 'beat', card: 'C10', on: 'C6' });
+  assert.equal(E.options(s, 2).canThrow, true, 'alles geschlagen: jetzt dürfen alle');
+  act(s, 2, { t: 'throw', cards: ['S6'] });
+  rejects(s, 3, { t: 'throw', cards: ['D6'] }, 'wieder offen: warten');
+  act(s, 1, { t: 'take' });
+  act(s, 3, { t: 'throw', cards: ['D6'] });   // der Verteidiger nimmt: alle dürfen dazulegen
+});
+
+test('Mitangreifen AN: alle legen sofort dazu, höchstens so viele offene Karten wie der Verteidiger Handkarten hat', () => {
+  const s = custom({
+    trump: 'C', stock: ['C14', 'C13', 'C12', 'S8', 'D8', 'H8'], joinIn: true,
+    hands: [['H6', 'S9'], ['H7', 'S7', 'C10'], ['S6', 'D9', 'S11'], ['D6', 'C6', 'H12']]
+  });
+  assert.equal(E.viewFor(s, 2).joinIn, true);
+  act(s, 0, { t: 'attack', cards: ['H6'] });
+  assert.deepEqual(E.clockSeats(s), [1], 'die Uhr wartet weiter nur auf den Verteidiger');
+  assert.deepEqual(E.botSeats(s), [0, 2, 3, 1], 'nach dem Angriff: erst die Mitangreifer, dann der Verteidiger');
+  assert.equal(E.options(s, 2).canThrow, true);
+  assert.deepEqual(E.botAction(s, 2), { t: 'throw', cards: ['S6'] }, 'Bot legt sofort dazu');
+  assert.equal(E.botAction(s, 0), null, 'wer nichts Passendes hat, tut nichts (und sagt nicht „fertig“)');
+  act(s, 2, { t: 'throw', cards: ['S6'] });
+  assert.deepEqual(E.botSeats(s), [1, 0, 2, 3], 'nach dem Dazulegen kommt zuerst der Verteidiger');
+  act(s, 3, { t: 'throw', cards: ['D6'] });
+  assert.match(rejects(s, 3, { t: 'throw', cards: ['C6'] }, '3 offen, Verteidiger hat 3 Karten'), /zu wenige/);
+  assert.equal(E.options(s, 3).canThrow, false);
+  assert.equal(E.botAction(s, 3), null);
+  act(s, 1, { t: 'beat', card: 'H7', on: 'H6' });
+  rejects(s, 3, { t: 'throw', cards: ['C6'] }, '2 offen, Verteidiger hat noch 2 Karten');
+  act(s, 1, { t: 'take' });
+  assert.deepEqual(E.botSeats(s), E.clockSeats(s), 'nach „nehmen“ gilt wieder die Uhr');
+});
+
+/* Bots spielen wie in net.js (driveBots): der erste Sitz aus botSeats, dessen Bot etwas tun will. */
+test('Mitangreifen: reine Bot-Partien enden mit und ohne Option, mit Option legen Bots früh dazu', () => {
+  let early = 0;
+  for (const joinIn of [false, true]) {
+    for (let n = 2; n <= 8; n++) for (let seed = 1; seed <= 40; seed++) {
+      const g = E.createGame(people(n), { rng: mulberry32(seed * 31 + n), joinIn });
+      let steps = 0;
+      while (g.phase === 'play') {
+        assert.ok(++steps < 6000, 'Partie endet (n=' + n + ', seed=' + seed + ', joinIn=' + joinIn + ')');
+        const seats = E.botSeats(g), cl = E.clockSeats(g);
+        let moved = false;
+        for (const seat of seats) {
+          const a = E.botAction(g, seat);
+          if (!a) continue;
+          if (cl.indexOf(seat) < 0) { assert.ok(joinIn && a.t === 'throw', 'außerhalb der Uhr nur Dazulegen mit Option'); early++; }
+          assert.ok(E.applyAction(g, seat, a).ok, JSON.stringify(a));
+          moved = true;
+          break;
+        }
+        assert.ok(moved, 'kein Bot bleibt hängen (n=' + n + ', seed=' + seed + ', joinIn=' + joinIn + ')');
+      }
+    }
+  }
+  assert.ok(early > 100, 'frühes Dazulegen kommt vor: ' + early);
 });

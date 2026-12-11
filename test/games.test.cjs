@@ -198,6 +198,10 @@ test('Spiel wechseln: nur in der Lobby, Strichliste und Deck-Wahl werden zurück
   assert.equal(host.snap.room.game, 'karma');
   assert.deepEqual(host.snap.room.wins, [0, 1, 0, 0], 'abgelehnt: nichts geändert');
   assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
+  assert.equal(host.snap.room.joinIn, false);
+  assert.equal(host.lobby({ op: 'opts', joinIn: true }), true);
+  assert.equal(host.snap.room.joinIn, true, 'Mitangreifen steht im Raum');
+  assert.equal(host.lobby({ op: 'opts', joinIn: false }), true);
   const r = host.snap.room;
   assert.deepEqual([r.game, r.tallyKind, r.decks, r.decksNow, r.max, r.start, r.startSeat], ['durak', 'durak', 'auto', 36, 8, 'loser', -1]);
   assert.deepEqual(r.wins, [0, 0, 0, 0], 'neue Strichliste');
@@ -208,6 +212,7 @@ test('Spiel wechseln: nur in der Lobby, Strichliste und Deck-Wahl werden zurück
   assert.equal(w.game.phase, 'play');
   assert.equal(lastOpts(w).deck, 36);
   assert.equal(lastOpts(w).holdStart, undefined, 'Durak hat keine Tauschphase');
+  assert.equal(lastOpts(w).joinIn, false, 'Mitangreifen: Vorgabe aus');
   w.until(() => anna.snap.stage === 'game' && anna.snap.view && anna.snap.view.seq === w.game.seq, 500, 'Durak-Sicht beim Gast');
   assert.equal(anna.snap.room.game, 'durak');
   assert.deepEqual(anna.snap.view, w.durak.viewFor(w.game, 3));
@@ -327,7 +332,7 @@ test('Deck-Wahl je Spiel: KARMA 1/1,5/2, Durak 36/52 (36 nur bis 6 Spieler); roo
 test('cleanRoom: nimmt beide Spiele an, alles Fremde fällt auf sichere Werte (alte Hosts: KARMA)', () => {
   const old = N.cleanRoom({ table: 'hof', cards: 'hood', wins: [1, 2], decks: 2, decksNow: 2, mix: false, turn: 20 });
   assert.deepEqual(old, { game: 'karma', table: 'hof', cards: 'hood', wins: [1, 2], tallyKind: 'wins', decks: 2, decksNow: 2,
-    start: 'loser', startSeat: -1, startNow: '', level: 'normal', max: 12, mix: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
+    start: 'loser', startSeat: -1, startNow: '', level: 'normal', max: 12, mix: false, joinIn: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
   assert.deepEqual(N.cleanRoom({ game: 'durak', history: [0, 7, 8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2] }).history, [8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2].map((x) => (Number.isInteger(x) && x >= 0 && x < 8 ? x : -1)), 'Verlauf: höchstens 10, nur gültige Sitze');
   assert.deepEqual(N.cleanRoom({ game: 'durak', again: [true, 1, 'ja', false] }).again, [true, false, false, false]);
   assert.deepEqual([N.cleanRoom({ game: 'durak', lastDurak: 3 }).lastDurak, N.cleanRoom({ game: 'durak', lastDurak: 8 }).lastDurak, N.cleanRoom({ lastDurak: 1.5 }).lastDurak], [3, -1, -1]);

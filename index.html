@@ -3496,7 +3496,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-06 18:19</div>
+      <div class="build">Version 2026-12-11 00:37</div>
       </div>
     </div>
   </section>
@@ -4893,6 +4893,9 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
  *  - Angriff: Der Hauptangreifer eröffnet mit einer Karte oder mehreren Karten gleichen Werts.
  *  - Nachlegen: ALLE aktiven Spieler außer dem Verteidiger dürfen jederzeit im Durchgang Karten legen, deren
  *    Wert schon auf dem Tisch liegt (Angriffs- oder Verteidigungskarte). Wer zuerst kommt, legt zuerst.
+ *    Host-Option joinIn („Mitangreifen“): AUS (Vorgabe) – solange der Verteidiger noch offene Karten vor sich hat
+ *    und nicht aufnimmt, darf nur der Hauptangreifer nachlegen; die anderen warten, bis er geantwortet hat.
+ *    AN – alle dürfen sofort mit angreifen, auch bevor der Verteidiger geantwortet hat (auch die Bots tun das).
  *  - Grenzen: höchstens 6 Angriffskarten pro Durchgang, im allerersten Durchgang höchstens 5. Unbeantwortete
  *    Angriffskarten dürfen nie mehr sein als der Verteidiger gerade auf der Hand hat.
  *  - Schlagen: höhere Karte derselben Farbe oder (gegen Nicht-Trumpf) irgendein Trumpf; Trumpf nur mit
@@ -5021,7 +5024,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
     return a;
   }
 
-  /* players: [{name, bot}] (2–8). opts: {rng, deck ('auto' | 36 | 52), startSeat, startBy, mixed} */
+  /* players: [{name, bot}] (2–8). opts: {rng, deck ('auto' | 36 | 52), startSeat, startBy, mixed, joinIn} */
   function createGame(players, opts) {
     opts = opts || {};
     var n = players.length;
@@ -5055,6 +5058,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       deck: size,           // 36 oder 52
       decks: size,          // dasselbe, Name wie bei KARMA (net.js)
       mixed: !!opts.mixed,
+      joinIn: !!opts.joinIn, // „Mitangreifen“: alle dürfen sofort nachlegen, ohne auf den Verteidiger zu warten
       holdStart: false,     // keine Tauschphase
       phase: 'play',        // 'play' → 'over'
       turn: att,            // Sitz, auf den die Uhr vor allem wartet (Hervorhebung); -1 wenn vorbei
@@ -5127,6 +5131,12 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
     if (need > cap(s) || s.players[to].hand.length < need) return null;
     return { rank: r, to: to };
   }
+  /* Darf `seat` jetzt nachlegen (vom Zeitpunkt her)? Ohne joinIn warten alle außer dem Hauptangreifer, bis der
+   * Verteidiger geantwortet hat (alles geschlagen oder er nimmt). */
+  function throwOpen(s, seat) {
+    if (seat === s.defender || !s.table.length) return false;
+    return !!s.joinIn || seat === s.attacker || !!s.taking || !unbeaten(s);
+  }
   /* Angreifer, auf deren „fertig“ gewartet wird (ab dem Hauptangreifer in Sitzreihenfolge). */
   function waitingAttackers(s) {
     var n = s.players.length, res = [];
@@ -5195,6 +5205,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
     if (a.t === 'throw') {
       if (!s.table.length) return fail('Noch kein Angriff');
       if (isDef) return fail('Der Verteidiger legt nicht nach');
+      if (!throwOpen(s, seat)) return fail('Erst antwortet der Verteidiger');
       if ((err = checkCards(p.hand, a.cards))) return fail(err);
       var tr = tableRanks(s);
       for (var j = 0; j < a.cards.length; j++) if (!tr[rank(a.cards[j])]) return fail('Wert liegt nicht auf dem Tisch');
@@ -5384,7 +5395,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       o.canAttack = o.maxAttack > 0 && p.hand.length > 0;
       if (o.canAttack) p.hand.forEach(function (c) { play[c] = true; });
     }
-    if (seat !== s.defender && s.table.length && room(s) > 0) {
+    if (throwOpen(s, seat) && room(s) > 0) {
       var tr = tableRanks(s);
       o.throwable = p.hand.filter(function (c) { return tr[rank(c)]; });
       o.canThrow = o.throwable.length > 0;
@@ -5437,6 +5448,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       deck: s.deck,
       decks: s.decks,
       mixed: !!s.mixed,
+      joinIn: !!s.joinIn,
       you: seat,
       turn: s.turn,
       clock: cl,
@@ -5568,7 +5580,9 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       return { t: 'beat', card: plan[0].card, on: plan[0].on };
     }
 
-    if (!inClock) return null;
+    /* Mitangreifen: auch wer nicht auf der Uhr steht, legt sofort dazu, solange der Verteidiger noch antwortet */
+    var early = !inClock && !!s.joinIn && s.table.length > 0 && unbeaten(s) > 0 && !s.taking;
+    if (!inClock && !early) return null;
     if (o.canThrow) {
       var cand = o.throwable.filter(function (x) {
         if (suit(x) !== s.trump) return rank(x) <= 11 || stockEmpty;
@@ -5577,6 +5591,19 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       if (cand.length) return { t: 'throw', cards: [lowest(s, cand)] };
     }
     return o.canDone ? { t: 'done' } : null;
+  }
+  /* Sitze, deren Bot jetzt etwas tun könnte (für net.js): die Sitze auf der Uhr und – mit joinIn – alle, die sofort
+   * mit angreifen dürfen. Nach einem Angriff, Schlagen oder Schieben kommen die Mitangreifer zuerst, nach einem
+   * Nachlegen der Verteidiger: so wechseln sich Bots ab, statt dass einer alles auf einmal erledigt. */
+  function botSeats(s) {
+    var cl = clockSeats(s);
+    if (!s.joinIn || s.phase !== 'play' || !s.table.length || !unbeaten(s) || s.taking || stalled(s)) return cl;
+    var extra = [], n = s.players.length;
+    for (var i = 0; i < n; i++) {
+      var c = (s.attacker + i) % n;
+      if (c !== s.defender && !isOut(s, c) && cl.indexOf(c) < 0) extra.push(c);
+    }
+    return s.ev && s.ev.t === 'throw' ? cl.concat(extra) : extra.concat(cl);
   }
 
   /* Zug bei Zeitablauf: Verteidiger nimmt, Angreifer sind fertig, der Eröffner legt seine niedrigste Karte
@@ -5602,7 +5629,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
     rank: rank, suit: suit, isJoker: isJoker, isRedJoker: isRedJoker, isBlackJoker: isBlackJoker,
     fullDeck: fullDeck, deckFor: deckFor, decksFor: decksFor, maxPlayers: maxPlayers,
     createGame: createGame, applyAction: applyAction, viewFor: viewFor, options: options,
-    legalActions: legalActions, clockSeats: clockSeats, botAction: botAction, autoAction: autoAction,
+    legalActions: legalActions, clockSeats: clockSeats, botSeats: botSeats, botAction: botAction, autoAction: autoAction,
     startPlay: startPlay, beats: beats, cap: cap, room: room, unbeaten: unbeaten, nextActive: nextActive,
     transferInfo: transferInfo, isOut: isOut
   };
@@ -7109,6 +7136,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       level: levelOf(r.level),
       max: typeof mx === 'number' && mx % 1 === 0 && mx >= 2 && mx <= G.max ? mx : G.max,
       mix: r.mix !== false,
+      joinIn: r.joinIn === true,
       turn: typeof r.turn === 'number' && r.turn >= 0 && r.turn <= 600 ? r.turn : G.turn,
       lastDurak: seatOr(r.lastDurak, G.max),
       lastWin: seatOr(r.lastWin, G.max),
@@ -7457,6 +7485,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
         level: levelNow(),
         max: maxNow(),
         mix: mixOn(),
+        joinIn: game === 'durak' && !!o.joinIn,   // Durak „Mitangreifen“: alle dürfen sofort nachlegen
         turn: Math.round(turnMs() / 1000),
         lastDurak: G.loser ? seatOfPid(H.players, H.durakPid) : -1,   // wer zuletzt verloren hat (Mütze, Drachen bis zum nächsten)
         lastWin: G.winMark ? seatOfPid(H.players, H.winPid) : -1,     // Naurang: Rosette des letzten Siegers
@@ -7621,6 +7650,12 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       if (!g || g.phase !== 'play') return [];
       var s = typeof E.clockSeats === 'function' ? E.clockSeats(g) : [g.turn];
       return Array.isArray(s) ? s.filter(function (x) { return typeof x === 'number' && x >= 0 && x < g.players.length; }) : [];
+    }
+    /* Sitze, deren Bot jetzt ziehen könnte: die auf der Uhr; Durak mit „Mitangreifen“ auch alle, die sofort nachlegen dürfen. */
+    function botSeats(g) {
+      if (!g || g.phase !== 'play' || typeof E.botSeats !== 'function') return waitSeats(g);
+      var s = E.botSeats(g);
+      return Array.isArray(s) ? s.filter(function (x) { return typeof x === 'number' && x >= 0 && x < g.players.length; }) : waitSeats(g);
     }
     function sendState(i) {
       var p = H.players[i];
@@ -7884,11 +7919,11 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       }
       // Ein Bot-Zug nach dem anderen: der erste Bot unter den Sitzen, auf die gewartet wird; nach seinem Zug
       // (bump) geht es von vorn los – so kommen bei Durak nacheinander alle Bots dran, die noch etwas tun müssen.
-      if (g.phase === 'play' && !botTimer && waitSeats(g).some(isAuto)) {
+      if (g.phase === 'play' && !botTimer && botSeats(g).some(isAuto)) {
         botTimer = setTimeout(function () {
           botTimer = null;
           if (!H || !H.game || H.game.phase !== 'play') return;
-          var seats = waitSeats(H.game);
+          var seats = botSeats(H.game);
           for (var k = 0; k < seats.length; k++) {
             if (!isAuto(seats[k])) continue;
             var act = E.botAction(H.game, seats[k]);
@@ -7920,7 +7955,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
       var mixed = mixSeats();
       var game = gameId(), G = GAMES[game], ps = H.players, st = resolveStart(ps), opts;
       if (game === 'durak') {
-        opts = { deck: decksNow(ps.length), startBy: st.by };   // ohne startSeat entscheidet der Regelkern (Trumpf bzw. Los)
+        opts = { deck: decksNow(ps.length), startBy: st.by, joinIn: !!(H.opts && H.opts.joinIn) };   // ohne startSeat entscheidet der Regelkern (Trumpf bzw. Los)
       } else {
         opts = { decks: decksNow(ps.length) };
         if (G.levels) opts.level = levelNow();
@@ -8079,6 +8114,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
      *                                              zuletzt für dieses Spiel gewählte Design, sonst seine Vorgabe.
      *  {op:'opts', decks, mix, turn}               Spiel-Einstellungen (jederzeit; fehlt ein Wert, bleibt er): decks (Durak 'auto'|36|52,
      *                                              sonst 'auto'|1|1.5|2) und mix (Plätze mischen) gelten ab der nächsten Runde, turn
+     *                                              joinIn (nur Durak, „Mitangreifen“: alle dürfen sofort nachlegen) ebenso; turn
      *                                              (GAMES[game].turns: 20|30|50 s je Zug, Tartib 10|20|30 s je Aktion) ab dem nächsten Zug
      *  {op:'opts', level}                          Naurang-Stufe 'normal'|'schwer'|'sehr' – nur in der Lobby; abgelehnt, wenn schon mehr
      *                                              Spieler im Raum sind, als die Stufe erlaubt (7/6/5). Die Grenze gilt dann für Beitritt,
@@ -8151,7 +8187,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
           break;
         case 'opts':
           var o = H.opts || {}, cur = gameId(), np = H.players.length;
-          var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, turn: o.turn,
+          var no = { game: cur, decks: GAMES[cur].decks.indexOf(o.decks) >= 0 ? o.decks : 'auto', mix: o.mix, joinIn: !!o.joinIn, turn: o.turn,
             start: startOpt(), startPid: o.startPid || null, level: levelOf(o.level) };
           var switched = op.game != null && op.game !== cur;
           if (switched) {
@@ -8171,6 +8207,7 @@ html[data-table="drachen"] .ttc.pen .dkc-pen { filter: drop-shadow(0 0 2px rgba(
           var G = GAMES[no.game];
           if (op.decks != null) { if (G.decks.indexOf(op.decks) < 0) return false; no.decks = op.decks; }
           if (op.mix != null) no.mix = !!op.mix;
+          if (op.joinIn != null) no.joinIn = !!op.joinIn;
           if (op.turn != null) { if (G.turns.indexOf(op.turn) < 0) return false; no.turn = op.turn; }
           if (op.level != null) {
             /* Stufe (nur Naurang, nur in der Lobby): nicht, wenn schon mehr Spieler da sind, als sie erlaubt */
@@ -19731,6 +19768,11 @@ var KarmaEmo = function (K) {
     blk.appendChild(el('p', 'set-note start-note'));
     box.appendChild(blk);
     box.appendChild(segRow('Plätze', 'data-mix', [[1, 'Mischen'], [0, 'Fest']]));
+    /* Durak „Mitangreifen“: Sofort = alle dürfen gleich dazulegen; Warten = erst wenn der Verteidiger geantwortet hat */
+    if (durak) {
+      box.appendChild(segRow('Mitlegen', 'data-join', [[1, 'Sofort'], [0, 'Warten']]));
+      box.appendChild(el('p', 'set-note join-note'));
+    }
     /* Tartib: die Uhr läuft je Aktion (je aufgedeckter oder gelegter Karte) – das sagt die Beschriftung selbst,
      * zweizeilig „Zeit / je Karte“, ohne eigene Erklärzeile */
     var tr = segRow(G.perAction ? 'Zeit' : 'Zugzeit', 'data-turn', G.turns.map(function (t) { return [t, t + ' s']; }));
@@ -19758,7 +19800,7 @@ var KarmaEmo = function (K) {
       if (host) buildHostOpts(box, G, r.game);
       else {
         var f = el('div', 'facts');
-        for (var j = 0; j < 5; j++) f.appendChild(el('span', 'fact'));
+        for (var j = 0; j < 6; j++) f.appendChild(el('span', 'fact'));
         box.appendChild(f);
       }
     }
@@ -19769,6 +19811,7 @@ var KarmaEmo = function (K) {
       setText(fs[2], startFact(s, r));
       setText(fs[3], afg ? '' : r.mix ? 'Plätze mischen' : 'Feste Plätze');
       setText(fs[4], r.turn > 0 ? r.turn + (G.perAction ? ' s je Karte' : ' s pro Zug') : 'Ohne Zeitlimit');
+      setText(fs[5], durak ? (r.joinIn ? 'Sofort mitangreifen' : 'Mitangreifen nach Antwort') : '');
       return;
     }
     if (G.levels) {
@@ -19809,6 +19852,11 @@ var KarmaEmo = function (K) {
     setText(ne, note);
     ne.hidden = !note;
     pressIn(box, 'data-mix', r.mix ? 1 : 0);
+    if (durak) {
+      pressIn(box, 'data-join', r.joinIn ? 1 : 0);
+      setNote(box, 'join-note', (r.joinIn ? 'Alle dürfen sofort dazulegen, ohne auf den Verteidiger zu warten.'
+        : 'Die anderen legen erst dazu, wenn der Verteidiger geantwortet hat.') + (running ? ' Gilt ab der nächsten Runde.' : ''));
+    }
     var tr = box.querySelector('[data-turn]');
     if (tr) tr.parentNode.parentNode.hidden = !(r.turn > 0);
     pressIn(box, 'data-turn', r.turn);
@@ -19839,6 +19887,7 @@ var KarmaEmo = function (K) {
     else if (b.hasAttribute('data-decks')) { var d = b.getAttribute('data-decks'); op.decks = d === 'auto' ? 'auto' : parseFloat(d); }
     else if (b.hasAttribute('data-turn')) op.turn = parseInt(b.getAttribute('data-turn'), 10);
     else if (b.hasAttribute('data-mix')) op.mix = b.getAttribute('data-mix') === '1';
+    else if (b.hasAttribute('data-join')) op.joinIn = b.getAttribute('data-join') === '1';
     else if (b.hasAttribute('data-start-seat')) { op.start = 'set'; op.startSeat = parseInt(b.getAttribute('data-start-seat'), 10); shut = true; }
     else if (b.hasAttribute('data-start')) {
       op.start = b.getAttribute('data-start');
