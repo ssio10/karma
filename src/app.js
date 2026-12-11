@@ -1808,6 +1808,8 @@
       box.appendChild(segRow('Mitlegen', 'data-join', [[1, 'Sofort'], [0, 'Warten']]));
       box.appendChild(el('p', 'set-note join-note'));
     }
+    /* Wie stark die Bots spielen (auch die, die für Abwesende einspringen) */
+    box.appendChild(segRow('Bots', 'data-ai', [['schwach', 'Schwach'], ['mittel', 'Mittel'], ['stark', 'Stark']]));
     box.appendChild(segRow('Zugzeit', 'data-turn', G.turns.map(function (t) { return [t, t + ' s']; })));
   }
   /* Einstellungen des Spiels (Lobby und Menü). Gebaut wird nur, wenn sich das Gerüst ändert (Spiel, Host/Gast,
@@ -1831,7 +1833,7 @@
       if (host) buildHostOpts(box, G, r.game);
       else {
         var f = el('div', 'facts');
-        for (var j = 0; j < 6; j++) f.appendChild(el('span', 'fact'));
+        for (var j = 0; j < 7; j++) f.appendChild(el('span', 'fact'));
         box.appendChild(f);
       }
     }
@@ -1843,6 +1845,7 @@
       setText(fs[3], afg ? '' : r.mix ? 'Plätze mischen' : 'Feste Plätze');
       setText(fs[4], r.turn > 0 ? r.turn + ' s pro Zug' : 'Ohne Zeitlimit');
       setText(fs[5], durak ? (r.joinIn ? 'Sofort mitangreifen' : 'Mitangreifen nach Antwort') : '');
+      setText(fs[6], players.some(function (p) { return p.bot && !p.left; }) ? 'Bots: ' + ({ schwach: 'schwach', mittel: 'mittel', stark: 'stark' }[r.ai] || 'mittel') : '');
       return;
     }
     if (G.elf) {
@@ -1879,6 +1882,7 @@
       setNote(box, 'join-note', (r.joinIn ? 'Alle dürfen sofort dazulegen, ohne auf den Verteidiger zu warten.'
         : 'Die anderen legen erst dazu, wenn der Verteidiger geantwortet hat.') + (running ? ' Gilt ab der nächsten Runde.' : ''));
     }
+    pressIn(box, 'data-ai', r.ai);
     var tr = box.querySelector('[data-turn]');
     if (tr) tr.parentNode.parentNode.hidden = !(r.turn > 0);
     pressIn(box, 'data-turn', r.turn);
@@ -1899,6 +1903,7 @@
     else if (b.hasAttribute('data-turn')) op.turn = parseInt(b.getAttribute('data-turn'), 10);
     else if (b.hasAttribute('data-mix')) op.mix = b.getAttribute('data-mix') === '1';
     else if (b.hasAttribute('data-join')) op.joinIn = b.getAttribute('data-join') === '1';
+    else if (b.hasAttribute('data-ai')) op.ai = b.getAttribute('data-ai');
     else if (b.hasAttribute('data-start-seat')) { op.start = 'set'; op.startSeat = parseInt(b.getAttribute('data-start-seat'), 10); shut = true; }
     else if (b.hasAttribute('data-start')) {
       op.start = b.getAttribute('data-start');

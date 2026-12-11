@@ -420,6 +420,13 @@
     var pile = [];
     s.table.forEach(function (x) { pile.push(x.a); if (x.d) pile.push(x.d); });
     if (took) Array.prototype.push.apply(s.players[def].hand, pile);
+    // Gedächtnis für starke Bots (src/bots.js): Karten, die jeder offen auf eine Hand gehen sah. Steht nicht in viewFor.
+    var known = s.known || (s.known = {});
+    function note(q, cards) {
+      var h = s.players[q].hand;
+      known[q] = (known[q] || []).filter(function (c) { return h.indexOf(c) >= 0; }).concat(cards);
+    }
+    if (took) note(def, pile);
     else Array.prototype.push.apply(s.discard, pile);
     s.table = [];
     s.taking = false;
@@ -435,6 +442,7 @@
       if (isOut(s, q)) return;
       var h = s.players[q].hand, k = 0;
       while (h.length < HAND_SIZE && s.stock.length) { h.push(s.stock.pop()); k++; }
+      if (k && !s.stock.length && h[h.length - 1] === s.trumpCard) note(q, [s.trumpCard]);   // die offene Trumpfkarte
       if (k) draws.push({ seat: q, n: k });
     });
     order.forEach(function (q) { markOut(s, q, out); });

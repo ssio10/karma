@@ -330,7 +330,7 @@ test('Deck-Wahl je Spiel: KARMA 1/1,5/2, Durak 36/52 (36 nur bis 6 Spieler); roo
 test('cleanRoom: nimmt beide Spiele an, alles Fremde fällt auf sichere Werte (alte Hosts: KARMA)', () => {
   const old = N.cleanRoom({ table: 'hof', cards: 'hood', wins: [1, 2], decks: 2, decksNow: 2, mix: false, turn: 20 });
   assert.deepEqual(old, { game: 'karma', table: 'hof', cards: 'hood', wins: [1, 2], tallyKind: 'wins', decks: 2, decksNow: 2,
-    start: 'loser', startSeat: -1, startNow: '', elf: true, max: 12, mix: false, joinIn: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
+    start: 'loser', startSeat: -1, startNow: '', elf: true, ai: 'schwach', max: 12, mix: false, joinIn: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
   assert.deepEqual(N.cleanRoom({ game: 'durak', history: [0, 7, 8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2] }).history, [8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2].map((x) => (Number.isInteger(x) && x >= 0 && x < 8 ? x : -1)), 'Verlauf: höchstens 10, nur gültige Sitze');
   assert.deepEqual(N.cleanRoom({ game: 'durak', again: [true, 1, 'ja', false] }).again, [true, false, false, false]);
   assert.deepEqual([N.cleanRoom({ game: 'durak', lastDurak: 3 }).lastDurak, N.cleanRoom({ game: 'durak', lastDurak: 8 }).lastDurak, N.cleanRoom({ lastDurak: 1.5 }).lastDurak], [3, -1, -1]);
