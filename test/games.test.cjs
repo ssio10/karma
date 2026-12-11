@@ -6,7 +6,7 @@
  *   - Zeitlimit über E.clockSeats: bei Ablauf zieht der Host für jeden Sitz, auf den gewartet wird
  *   - Bots bei mehreren wartenden Sitzen, Strichliste „wie oft Durak“, Speichern/Fortsetzen
  *   - Aushang meldet das Spiel
- *   - Naurang und Tartib (DESIGN.md 14): Spielwechsel, Stufe und Grenze, Decks je Stufe, reihum nach Spielern,
+ *   - Naurang und Tartib (DESIGN.md 14): Spielwechsel, Grenze 3 Spieler und elfte Karte, reihum nach Spielern,
  *     Uhr je Zug bzw. Fertig-Uhr, Strichliste und Markierung (Rosette, Drachen), Bot-Takt, Speichern, Aushang
  *
  * Durak: bevorzugt der echte Regelkern (src/durak.js); fehlt er, springt ein kleiner Ersatz ein, der dieselbe
@@ -327,7 +327,7 @@ test('Deck-Wahl je Spiel: KARMA 1/1,5/2, Durak 36/52 (36 nur bis 6 Spieler); roo
 test('cleanRoom: nimmt beide Spiele an, alles Fremde fällt auf sichere Werte (alte Hosts: KARMA)', () => {
   const old = N.cleanRoom({ table: 'hof', cards: 'hood', wins: [1, 2], decks: 2, decksNow: 2, mix: false, turn: 20 });
   assert.deepEqual(old, { game: 'karma', table: 'hof', cards: 'hood', wins: [1, 2], tallyKind: 'wins', decks: 2, decksNow: 2,
-    start: 'loser', startSeat: -1, startNow: '', level: 'normal', max: 12, mix: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
+    start: 'loser', startSeat: -1, startNow: '', elf: true, max: 12, mix: false, turn: 20, lastDurak: -1, lastWin: -1, history: [], again: [] });
   assert.deepEqual(N.cleanRoom({ game: 'durak', history: [0, 7, 8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2] }).history, [8, -1, 2.5, 'x', 3, 1, 1, 1, 1, 2].map((x) => (Number.isInteger(x) && x >= 0 && x < 8 ? x : -1)), 'Verlauf: höchstens 10, nur gültige Sitze');
   assert.deepEqual(N.cleanRoom({ game: 'durak', again: [true, 1, 'ja', false] }).again, [true, false, false, false]);
   assert.deepEqual([N.cleanRoom({ game: 'durak', lastDurak: 3 }).lastDurak, N.cleanRoom({ game: 'durak', lastDurak: 8 }).lastDurak, N.cleanRoom({ lastDurak: 1.5 }).lastDurak], [3, -1, -1]);
@@ -786,14 +786,16 @@ test('Aushang: der Host meldet das Spiel; alte Hosts ohne Angabe gelten als KARM
 
 test('Naurang/Tartib: Spielwechsel – Vorgaben (Start, Design, Strichliste, Höchstzahl, Zugzeit), der Gast sieht dasselbe', (t) => {
   const w = world(t, { T: { turn: 50000, bot: 1e9 } });
-  const host = w.host('Sio', 2);
+  const host = w.host('Sio', 1);   // mit Anna 3 Spieler: mehr erlaubt Naurang nicht
   const anna = w.session();
   anna.join(host.snap.code, 'Anna');
   w.until(() => anna.snap.stage === 'lobby' && anna.snap.room, 500, 'Anna in der Lobby');
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   let r = host.snap.room;
-  assert.deepEqual([r.game, r.start, r.table, r.cards, r.tallyKind, r.level, r.max, r.turn, r.decks, r.decksNow],
-    ['naurang', 'after', 'suzani', 'lapis', 'wins', 'normal', 7, 50, 'auto', 1.5]);
+  assert.deepEqual([r.game, r.start, r.table, r.cards, r.tallyKind, r.elf, r.max, r.turn, r.decks, r.decksNow],
+    ['naurang', 'after', 'suzani', 'lapis', 'wins', true, 3, 50, 'auto', 1]);
+  assert.ok(!('level' in r), 'keine Stufen mehr');
+  assert.equal(host.lobby({ op: 'opts', decks: 2 }), false, 'Naurang: immer ein Deck');
   assert.deepEqual([r.lastDurak, r.lastWin, r.history], [-1, -1, []]);
   w.until(() => anna.snap.room && anna.snap.room.game === 'naurang', 500, 'Gast sieht Naurang');
   assert.deepEqual(anna.snap.room, host.snap.room);
@@ -830,92 +832,97 @@ test('Naurang/Tartib: Spielwechsel – Vorgaben (Start, Design, Strichliste, Hö
   assert.equal(host.snap.room.start, 'after', 'KARMA „nach dem Verlierer“ → Durak bleibt');
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
   assert.equal(host.snap.room.start, 'after', 'Durak „nach dem Verlierer“ → Naurang: reihum');
-  // Runde starten: der Regelkern bekommt Stufe und Decks
+  // Runde starten: der Regelkern bekommt den Schalter „elfte Karte“ und ein Deck
   assert.equal(host.lobby({ op: 'start' }), true);
-  assert.deepEqual([lastOpts(w).level, lastOpts(w).decks, w.game.game, w.game.phase], ['normal', 1.5, 'naurang', 'play']);
+  assert.deepEqual([lastOpts(w).elf, lastOpts(w).decks, w.game.game, w.game.phase, w.game.decks], [true, 1, 'naurang', 'play', 1]);
+  assert.ok(!('level' in lastOpts(w)));
   assert.equal(lastOpts(w).holdStart, undefined, 'keine Tauschphase');
   w.until(() => anna.snap.stage === 'game' && anna.snap.view && anna.snap.view.game === 'naurang', 500, 'Gast bekommt die Naurang-Sicht');
   assert.equal(host.lobby({ op: 'opts', game: 'karma' }), false, 'mitten in der Runde: kein Wechsel');
   anna.leave(); host.leave();
 });
 
-test('Naurang-Stufe: Grenze 7/6/5 für Stufe, Bots, Beitritt (mit Grenze in der Absage), Start; Rückfall auf Normal', (t) => {
+test('Naurang: höchstens 3 Spieler für Bots, Beitritt (mit Grenze in der Absage) und Spielwechsel; keine Stufen mehr', (t) => {
   const w = world(t);
-  const host = w.host('Sio', 5);   // 6 Spieler
-  assert.equal(host.lobby({ op: 'level', level: 'schwer' }), false, 'kein eigener Befehl');
-  assert.equal(host.lobby({ op: 'opts', level: 'schwer' }), false, 'KARMA hat keine Stufe');
+  const host = w.host('Sio', 3);   // 4 Spieler
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), false, 'zu viert geht Naurang nicht');
+  host.lobby({ op: 'kick', seat: 3 });
   assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
-  assert.equal(host.lobby({ op: 'opts', level: 'sehr' }), false, 'Sehr schwer: höchstens 5');
-  assert.equal(host.lobby({ op: 'opts', level: 'leicht' }), false);
-  assert.equal(host.lobby({ op: 'opts', level: 'schwer' }), true);
-  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['schwer', 6]);
-  assert.equal(host.lobby({ op: 'addBot' }), false, 'Schwer: voll mit 6');
+  assert.equal(host.snap.room.max, 3);
+  assert.equal(host.lobby({ op: 'opts', level: 'schwer' }) && 'level' in host.snap.room, false, 'Stufen gibt es nicht mehr');
+  assert.equal(host.lobby({ op: 'addBot' }), false, 'voll mit 3');
   const gast = w.session();
   gast.join(host.snap.code, 'Gast');
   w.until(() => gast.snap.stage === 'error', 500, 'Beitritt abgelehnt');
-  assert.deepEqual([gast.snap.error, gast.snap.errInfo], ['full', { max: 6, level: 'schwer' }]);
-  assert.equal(host.lobby({ op: 'opts', level: 'normal' }), true);
-  assert.equal(host.snap.room.max, 7);
+  assert.deepEqual([gast.snap.error, gast.snap.errInfo], ['full', { max: 3 }]);
+  host.lobby({ op: 'kick', seat: 2 });
   const ben = w.session();
   ben.join(host.snap.code, 'Ben');
-  w.until(() => ben.snap.stage === 'lobby' && ben.snap.room, 500, 'siebter Platz frei');
-  assert.deepEqual([ben.snap.room.level, ben.snap.room.max], ['normal', 7], 'der Gast kennt Stufe und Grenze');
-  assert.equal(host.lobby({ op: 'opts', level: 'schwer' }), false, '7 Spieler: nur Normal');
-  assert.equal(host.lobby({ op: 'addBot' }), false);
-  host.lobby({ op: 'kick', seat: 6 });
-  host.lobby({ op: 'kick', seat: 5 });
-  assert.equal(host.lobby({ op: 'opts', level: 'sehr' }), true);
-  w.until(() => ben.snap.stage === 'error', 500, 'Ben wurde entfernt');
+  w.until(() => ben.snap.stage === 'lobby' && ben.snap.room, 500, 'dritter Platz frei');
+  assert.equal(ben.snap.room.max, 3, 'der Gast kennt die Grenze');
   assert.equal(host.lobby({ op: 'start' }), true);
-  assert.equal(lastOpts(w).level, 'sehr', 'der Regelkern bekommt die Stufe');
-  assert.equal(w.game.hand, 14);
-  assert.equal(host.lobby({ op: 'opts', level: 'normal' }), false, 'nur in der Lobby');
-  assert.equal(host.lobby({ op: 'toLobby' }), true);
-  // Wechsel weg und zurück: die Stufe bleibt gespeichert, passt sie nicht mehr zur Spielerzahl, gilt Normal
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
-  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['normal', 8], 'Tartib kennt keine Stufe');
-  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
-  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['sehr', 5]);
-  assert.equal(host.lobby({ op: 'opts', game: 'tartib' }), true);
-  host.lobby({ op: 'addBot' });   // 6 Spieler
-  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
-  assert.deepEqual([host.snap.room.level, host.snap.room.max], ['normal', 7], 'Sehr schwer erlaubt keine 6: Normal');
-  host.lobby({ op: 'addBot' }); host.lobby({ op: 'opts', game: 'tartib' }); host.lobby({ op: 'addBot' });   // 8 Spieler
-  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), false, 'Naurang höchstens 7');
+  assert.equal(w.game.hand, 10);
+  assert.deepEqual(w.game.lens, [4, 3, 3]);
+  assert.equal(w.game.players.length, 3);
   gast.leave(); ben.leave(); host.leave();
 });
 
-test('Naurang-Stufe: ein gespeicherter Raum über der Grenze startet nicht; Decks je Stufe (Handwahl gilt wieder, sobald sie passt)', (t) => {
+test('Naurang „elfte Karte“: Vorgabe an, der Host schaltet um (auch mitten in der Runde, gilt ab der nächsten), Gäste sehen es; andere Spiele kennen den Schalter nicht', (t) => {
+  const w = world(t, { T: { bot: 1e9, turn: 0 } });
+  const host = w.host('Sio', 1);
+  assert.equal(host.lobby({ op: 'opts', elf: false }), false, 'KARMA kennt den Schalter nicht');
+  const anna = w.session();
+  anna.join(host.snap.code, 'Anna');
+  w.until(() => anna.snap.stage === 'lobby' && anna.snap.room, 500, 'Anna in der Lobby');
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang', start: 'set', startSeat: 1 }), true);
+  assert.equal(host.snap.room.elf, true, 'Vorgabe: mit elfter Karte');
+  // Runde 1 mit elfter Karte: der Startspieler (Sitz 1) hat 11 Karten und legt zuerst ab
+  assert.equal(host.lobby({ op: 'start' }), true);
+  assert.equal(lastOpts(w).elf, true);
+  assert.deepEqual(w.game.players.map((p) => p.hand.length), [10, 11, 10]);
+  assert.deepEqual([w.game.turn, w.game.step, w.game.stock.length], [1, 'discard', 52 - 31]);
+  w.until(() => anna.snap.view && anna.snap.view.game === 'naurang', 500, 'Anna am Tisch');
+  assert.deepEqual([anna.snap.view.elf, anna.snap.view.players.map((p) => p.n)], [true, [10, 11, 10]]);
+  // mitten in der Runde umschalten: gilt ab der nächsten
+  assert.equal(host.lobby({ op: 'opts', elf: false }), true);
+  assert.equal(host.snap.room.elf, false);
+  w.until(() => anna.snap.room.elf === false, 500, 'Gast sieht die Wahl');
+  assert.equal(w.game.elf, true, 'die laufende Runde bleibt, wie sie ist');
+  w.game.phase = 'over'; w.game.winner = 0;
+  assert.equal(host.lobby({ op: 'rematch' }), true);
+  assert.equal(lastOpts(w).elf, false);
+  assert.deepEqual(w.game.players.map((p) => p.hand.length), [10, 10, 10]);
+  assert.deepEqual([w.game.turn, w.game.step, w.game.stock.length], [1, 'draw', 22]);
+  // die Wahl überlebt den Wechsel zu einem anderen Spiel und zurück
+  assert.equal(host.lobby({ op: 'toLobby' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'durak' }), true);
+  assert.ok(!('elf' in lastOpts(w)) || lastOpts(w).elf === false);
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
+  assert.equal(host.snap.room.elf, false);
+  assert.equal(host.lobby({ op: 'opts', elf: true }), true);
+  assert.equal(host.snap.room.elf, true);
+  anna.leave(); host.leave();
+});
+
+test('Naurang: ein gespeicherter Raum mit mehr als 3 Spielern (älterer Stand) startet nicht, bis genug gegangen sind', (t) => {
   const w = world(t);
   const data = {};
   const store = { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
   const h1 = w.session(store);
   h1.host('Sio');
   for (let i = 0; i < 3; i++) h1.lobby({ op: 'addBot' });
-  assert.equal(h1.lobby({ op: 'opts', game: 'naurang', decks: 1 }), true);
-  assert.deepEqual([h1.snap.room.decks, h1.snap.room.decksNow], [1, 1], 'Normal, 4 Spieler: 48 Karten reichen für 1 Deck');
-  h1.lobby({ op: 'addBot' });
-  assert.deepEqual([h1.snap.room.decks, h1.snap.room.decksNow], [1, 1.5], '5 Spieler: Automatik, die Wahl bleibt gespeichert');
-  h1.lobby({ op: 'kick', seat: 4 });
-  assert.deepEqual([h1.snap.room.decks, h1.snap.room.decksNow], [1, 1], '4 Spieler: wieder 1 Deck');
-  h1.lobby({ op: 'opts', decks: 'auto' });
-  assert.equal(h1.snap.room.decksNow, 1.5, 'Automatik nach Tabelle: 4 Spieler 1½');
-  h1.lobby({ op: 'opts', level: 'schwer' });
-  assert.equal(h1.snap.room.decksNow, 1.5);
-  h1.lobby({ op: 'addBot' }); h1.lobby({ op: 'addBot' });
-  assert.equal(h1.snap.room.decksNow, 2, 'Schwer, 6 Spieler: 2 Decks');
-  // gespeichert mit zu vielen Spielern für die Stufe (älteres Gerät): kein Start
+  // früher erlaubte Naurang bis 7 Spieler und Stufen: so ein Raum kann noch gespeichert sein
   const saved = JSON.parse(data[N.STORE_KEY]);
-  saved.H.opts.level = 'sehr';
+  saved.H.opts = Object.assign({}, saved.H.opts, { game: 'naurang', level: 'sehr', decks: 2 });
   const copy = { [N.STORE_KEY]: JSON.stringify(saved) };
   h1.leave(true);
   const h2 = w.session({ getItem: (k) => (k in copy ? copy[k] : null), setItem: (k, v) => { copy[k] = String(v); }, removeItem: (k) => { delete copy[k]; } });
   assert.equal(h2.resume(), true);
-  assert.deepEqual([h2.snap.room.game, h2.snap.room.level, h2.snap.room.max, h2.snap.lobby.players.length], ['naurang', 'sehr', 5, 6]);
-  assert.equal(h2.lobby({ op: 'start' }), false, 'über der Grenze der Stufe');
-  h2.lobby({ op: 'kick', seat: 5 });
+  assert.deepEqual([h2.snap.room.game, h2.snap.room.max, h2.snap.room.decks, h2.snap.room.decksNow, h2.snap.lobby.players.length], ['naurang', 3, 'auto', 1, 4]);
+  assert.equal(h2.lobby({ op: 'start' }), false, 'über der Grenze');
+  h2.lobby({ op: 'kick', seat: 3 });
   assert.equal(h2.lobby({ op: 'start' }), true);
-  assert.equal(lastOpts(w).level, 'sehr');
+  assert.deepEqual([w.game.decks, w.game.hand, 'level' in lastOpts(w)], [1, 10, false]);
   h2.leave();
 });
 
@@ -964,9 +971,9 @@ test('Naurang reihum: zu zweit abwechselnd; geht der Starter, beginnt der nach i
   }
   assert.deepEqual(seq.slice(1), seq.slice(1).map((x, i) => (seq[0] + i + 1) % 2), 'abwechselnd: ' + seq.join(''));
   host.lobby({ op: 'toLobby' });
-  for (let i = 0; i < 3; i++) host.lobby({ op: 'addBot' });   // Beitritts-Reihenfolge: Sio, Ada, Ben, Cleo, Dino
+  host.lobby({ op: 'addBot' });   // Beitritts-Reihenfolge: Sio, Ada, Ben
   const names = () => host.snap.lobby.players.map((p) => p.name);
-  assert.deepEqual(names(), ['Sio', 'Bot Ada', 'Bot Ben', 'Bot Cleo', 'Bot Dino']);
+  assert.deepEqual(names(), ['Sio', 'Bot Ada', 'Bot Ben']);
   // Runden spielen, bis ein Bot (nicht der Host) beginnt, dann geht dieser Bot
   let guard = 0;
   do {
@@ -974,7 +981,7 @@ test('Naurang reihum: zu zweit abwechselnd; geht der Starter, beginnt der nach i
     w.game.phase = 'over'; w.game.winner = 0;
     host.lobby({ op: 'toLobby' });
   } while (w.game.startSeat === 0 && ++guard < 10);
-  const order = ['Sio', 'Bot Ada', 'Bot Ben', 'Bot Cleo', 'Bot Dino'];
+  const order = ['Sio', 'Bot Ada', 'Bot Ben'];
   const gone = w.game.players[w.game.startSeat].name;
   const expect = order[(order.indexOf(gone) + 1) % order.length];
   assert.equal(host.lobby({ op: 'kick', seat: names().indexOf(gone) }), true);
@@ -987,7 +994,7 @@ test('Naurang reihum: zu zweit abwechselnd; geht der Starter, beginnt der nach i
 test('Naurang: Uhr je Zug (turnSeq) – Ziehen startet sie nicht neu; Ablauf spielt den ganzen Zug ({t:"auto"}); Fertig-Uhr 7 s', (t) => {
   const w = world(t, { T: { turn: 500, bot: 1e9, finish: 70 } });
   const host = w.host('Sio', 1);
-  host.lobby({ op: 'opts', game: 'naurang', start: 'set', startSeat: 0 });
+  host.lobby({ op: 'opts', game: 'naurang', start: 'set', startSeat: 0, elf: false });
   host.lobby({ op: 'start' });
   assert.deepEqual([w.game.turn, w.game.step], [0, 'draw']);
   w.tick(1);
@@ -1004,7 +1011,7 @@ test('Naurang: Uhr je Zug (turnSeq) – Ziehen startet sie nicht neu; Ablauf spi
   assert.equal(host.clock().end - Date.now(), 500, 'neuer Zug, neue Uhr');
   // Fertig-Uhr: Hand komplett nach dem Ablegen → nur noch „Fertig“, eigene kurze Uhr
   w.game.turn = 0; w.game.step = 'discard'; w.game.taken = null; w.game.drawn = null;
-  w.game.players[0].hand = ['H2', 'H3', 'H4', 'H5', 'S7', 'S8', 'S9', 'D10', 'D11', 'D12', 'C2', 'C9', 'C13'];
+  w.game.players[0].hand = ['H2', 'H3', 'H4', 'H5', 'S7', 'S8', 'S9', 'D10', 'D11', 'D12', 'C13'];
   assert.equal(host.act({ t: 'discard', card: 'C13' }), true);
   assert.equal(w.game.step, 'finish');
   assert.deepEqual([host.clock().kind, host.clock().total], ['rush', 70]);
@@ -1043,7 +1050,8 @@ test('Tartib: Uhr je Aktion (seq), „nach dem Verlierer“ schickt den Verliere
   assert.deepEqual([lastOpts(w).startSeat, lastOpts(w).startBy, w.game.startSeat], [1, 'after', 2], 'Regelkern rechnet +1 selbst');
   assert.equal(host.lobby({ op: 'toLobby' }), true);
   assert.equal(host.snap.room.lastDurak, 1, 'Drachen bleibt in der Lobby');
-  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), true);
+  assert.equal(host.lobby({ op: 'opts', game: 'naurang' }), false, 'Naurang: höchstens 3 Spieler');
+  assert.equal(host.lobby({ op: 'opts', game: 'karma' }), true);
   assert.deepEqual([host.snap.room.lastDurak, host.snap.room.history, host.snap.room.wins], [-1, [], [0, 0, 0, 0]], 'neues Spiel, neue Liste');
   anna.leave(); host.leave();
 });
@@ -1229,7 +1237,7 @@ test('Tartib über das Netz bis zum Ende: Bots, Gast (Zeitlimit je Aktion), Stri
 
 test('Naurang über das Netz bis zum Ende: Bots und Gast, Strich und Rosette für den Sieger', (t) => {
   const w = world(t, { T: { bot: 4, turn: 30, finish: 10 }, seed: 9 });
-  const host = w.host('Sio', 2);
+  const host = w.host('Sio', 1);
   const anna = w.session();
   anna.join(host.snap.code, 'Anna');
   w.until(() => anna.snap.stage === 'lobby', 500);
@@ -1465,7 +1473,7 @@ test('Naurang: Bots klatschen für den Sieger erst, wenn der Stempel sitzt (frü
   const realR = N.emoRandom;
   N.emoRandom = () => 0;   // Bots reagieren immer, wo sie dürfen (Verzögerung dann genau T.botEmo + Zuschlag)
   t.after(() => { N.emoRandom = realR; });
-  const host = w.host('Sio', 3);
+  const host = w.host('Sio', 2);
   host.lobby({ op: 'opts', game: 'naurang' });
   host.lobby({ op: 'start' });
   w.until(() => w.game.phase === 'over', 4000000, 'Partie endet', 20);
@@ -1477,13 +1485,13 @@ test('Naurang: Bots klatschen für den Sieger erst, wenn der Stempel sitzt (frü
   host.leave();
 });
 
-test('Naurang/Tartib: Speichern/Fortsetzen mit Stufe, reihum (Starter) und laufender Partie; cleanRoom für die neuen Felder', (t) => {
+test('Naurang/Tartib: Speichern/Fortsetzen mit elfter Karte, reihum (Starter) und laufender Partie; cleanRoom für die neuen Felder', (t) => {
   const w = world(t, { T: { bot: 1e9 } });
   const data = {};
   const store = { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
   const h1 = w.session(store);
   h1.host('Sio'); h1.lobby({ op: 'addBot' }); h1.lobby({ op: 'addBot' });
-  h1.lobby({ op: 'opts', game: 'naurang', level: 'schwer', decks: 2 });
+  assert.equal(h1.lobby({ op: 'opts', game: 'naurang', elf: false }), true);
   h1.lobby({ op: 'start' });
   const starter = w.game.players[w.game.startSeat].name, seq = w.game.seq;
   const copy = Object.assign({}, data);
@@ -1491,23 +1499,23 @@ test('Naurang/Tartib: Speichern/Fortsetzen mit Stufe, reihum (Starter) und laufe
   const h2 = w.session({ getItem: (k) => (k in copy ? copy[k] : null), setItem: (k, v) => { copy[k] = String(v); }, removeItem: (k) => { delete copy[k]; } });
   assert.equal(h2.resume(), true);
   const r = h2.snap.room;
-  assert.deepEqual([h2.snap.stage, r.game, r.level, r.max, r.decks, r.decksNow, r.start, r.table, r.cards], ['game', 'naurang', 'schwer', 6, 2, 2, 'after', 'suzani', 'lapis']);
+  assert.deepEqual([h2.snap.stage, r.game, r.elf, r.max, r.decks, r.decksNow, r.start, r.table, r.cards], ['game', 'naurang', false, 3, 'auto', 1, 'after', 'suzani', 'lapis']);
   assert.equal(h2.snap.view.seq, seq);
   const H = JSON.parse(copy[N.STORE_KEY]).H;
   assert.equal(H.players.find((p) => p.pid === H.starterPid).name, starter, 'der Starter ist gespeichert');
   assert.equal(H.turnOrder.length, 3);
   h2.leave();
-  // cleanRoom: Stufe, Grenze, Siegermarke, Strichliste „loss“; Fremdes fällt auf sichere Werte
-  const n = N.cleanRoom({ game: 'naurang', level: 'sehr', max: 5, lastWin: 2, start: 'loser', turn: 'x', tallyKind: 'loss' });
-  assert.deepEqual([n.game, n.level, n.max, n.lastWin, n.start, n.turn, n.tallyKind, n.table, n.cards], ['naurang', 'sehr', 5, 2, 'after', 50, 'loss', 'suzani', 'lapis']);
-  const bad = N.cleanRoom({ game: 'naurang', level: 'hart', max: 9, lastWin: 7 });
-  assert.deepEqual([bad.level, bad.max, bad.lastWin], ['normal', 7, -1]);
+  // cleanRoom: elfte Karte, Grenze, Siegermarke, Strichliste „loss“; Fremdes fällt auf sichere Werte
+  const n = N.cleanRoom({ game: 'naurang', elf: false, max: 2, lastWin: 2, start: 'loser', turn: 'x', tallyKind: 'loss', decks: 2, decksNow: 2 });
+  assert.deepEqual([n.game, n.elf, n.max, n.lastWin, n.start, n.turn, n.tallyKind, n.table, n.cards, n.decks, n.decksNow], ['naurang', false, 2, 2, 'after', 50, 'loss', 'suzani', 'lapis', 'auto', 1]);
+  const bad = N.cleanRoom({ game: 'naurang', level: 'hart', elf: 'x', max: 9, lastWin: 7 });
+  assert.deepEqual(['level' in bad, bad.elf, bad.max, bad.lastWin], [false, true, 3, -1]);
   const tt = N.cleanRoom({ game: 'tartib', decks: 1.5, decksNow: 1.5, start: 'trump', lastDurak: 7 });
   assert.deepEqual([tt.decks, tt.decksNow, tt.start, tt.turn, tt.lastDurak, tt.max], [1.5, 1.5, 'loser', 20, 7, 8]);
   assert.equal(N.cleanRoom({ game: 'durak', max: 12 }).max, 8);
 });
 
-test('Aushang: Naurang meldet die Grenze der Stufe (und die Stufe), Tartib 8; Einträge über der gemeldeten Grenze fallen weg', async () => {
+test('Aushang: Naurang meldet die Grenze 3, Tartib 8; Einträge über der gemeldeten Grenze fallen weg', async () => {
   const saved = Object.assign({}, N.T);
   Object.assign(N.T, { dirBeat: 5000, dirGone: 11000, dirWait: 200, start: 0, swap: 0, turn: 0 });
   N.memBus.rooms = {}; N.memBus.drop = 0; N.memBus.delay = 0;
@@ -1521,24 +1529,24 @@ test('Aushang: Naurang meldet die Grenze der Stufe (und die Stufe), Tartib 8; Ei
   const watch = N.watchRooms({ transport: 'mem', onChange: (o) => { last = o; } });
   const s = N.createSession({ engine: E, engines: { durak: D, naurang: NE, tartib: TE }, transport: 'mem', announce: true });
   const code = s.host('Sio');
-  assert.equal(s.lobby({ op: 'opts', game: 'naurang', level: 'schwer' }), true);
+  assert.equal(s.lobby({ op: 'opts', game: 'naurang' }), true);
   await until(() => last.rooms[0] && last.rooms[0].game === 'naurang', 1000, 'Naurang im Aushang');
-  assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 6, state: 'lobby', game: 'naurang', level: 'schwer' });
+  assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 3, state: 'lobby', game: 'naurang' });
   assert.equal(s.lobby({ op: 'opts', game: 'tartib' }), true);
   await until(() => last.rooms[0] && last.rooms[0].game === 'tartib', 1000, 'Tartib im Aushang');
   assert.deepEqual(last.rooms[0], { code, host: 'Sio', n: 1, max: 8, state: 'lobby', game: 'tartib' });
   const raw = N.transports.mem('#karma-aushang-1');
   raw.start();
   raw.publish('r', { code: 'QRSTU', host: 'Alt', n: 3, game: 'naurang' });
-  raw.publish('r', { code: 'QRSTV', host: 'Voll', n: 6, game: 'naurang', max: 5, level: 'sehr' });
-  raw.publish('r', { code: 'QRSTW', host: 'Hart', n: 5, game: 'naurang', max: 6, level: 'schwer' });
+  raw.publish('r', { code: 'QRSTV', host: 'Voll', n: 4, game: 'naurang', max: 3, level: 'sehr' });
+  raw.publish('r', { code: 'QRSTW', host: 'Hart', n: 2, game: 'naurang', max: 6, level: 'schwer' });
   raw.publish('r', { code: 'QRSTX', host: 'Komisch', n: 2, game: 'tartib', max: 40, level: 'sehr' });
   await until(() => last.rooms.length === 4, 1000, 'drei fremde Einträge');
   const by = {};
   last.rooms.forEach((r) => { by[r.code] = r; });
-  assert.deepEqual(by.QRSTU, { code: 'QRSTU', host: 'Alt', n: 3, max: 7, state: 'lobby', game: 'naurang', level: 'normal' });
-  assert.equal(by.QRSTV, undefined, '6 Spieler bei Grenze 5 gibt es nicht');
-  assert.deepEqual(by.QRSTW, { code: 'QRSTW', host: 'Hart', n: 5, max: 6, state: 'lobby', game: 'naurang', level: 'schwer' });
+  assert.deepEqual(by.QRSTU, { code: 'QRSTU', host: 'Alt', n: 3, max: 3, state: 'lobby', game: 'naurang' });
+  assert.equal(by.QRSTV, undefined, '4 Spieler bei Grenze 3 gibt es nicht');
+  assert.deepEqual(by.QRSTW, { code: 'QRSTW', host: 'Hart', n: 2, max: 3, state: 'lobby', game: 'naurang' }, 'ältere Hosts: Stufe fällt weg, Grenze höchstens 3');
   assert.deepEqual(by.QRSTX, { code: 'QRSTX', host: 'Komisch', n: 2, max: 8, state: 'lobby', game: 'tartib' });
   raw.close(); s.leave(); watch.close();
   await sleep(350);
