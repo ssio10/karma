@@ -3143,10 +3143,7 @@ html[data-table="stahl"] .menu-btns .btn { font-size: 14px; letter-spacing: .04e
 }
 #k body[data-screen="lobby"]:has(#lobbyOpts[data-game="durak"]) #app { --ds-acc-rgb: var(--ds-durak); }
 #k body[data-screen="lobby"]:has(#lobbyOpts[data-game="naurang"]) #app { --ds-acc-rgb: var(--ds-naurang); }
-/* Der Farbwirbel (fx-atmo) liegt hier nur als Lichtspiel über der Nacht, nicht als deckende Fläche */
-html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-gl { opacity: .55; mix-blend-mode: screen; filter: grayscale(1) contrast(2.1) brightness(.5); }
-html#k:not(.fx-0) .fxa-back.fxa-light:not(.fxa-play) .fxa-gl { filter: grayscale(1) invert(1) contrast(2.1) brightness(.5); }
-html#k:not(.fx-0) .fxa-back:not(.fxa-play) .fxa-nogl { opacity: .3; mix-blend-mode: screen; }
+/* Der Farbwirbel (fx-atmo) nimmt hier selbst --ds-bg und --ds-acc-rgb (siehe fx-atmo.js) */
 
 /* ---------- Schrift: Wörter und Zahlen in der Display-Schrift, nie versal gesperrt ---------- */
 #k :is(#start, #connect, #lobby, .sheet-wrap, .over-box, .won-box) :is(.btn, .logo, .tb-title, .sheet-head h2, .mini-title, .cbx, .dialog h2, h2, .rank b, .rank-name, .dk-hstamp, .dk-hname, .dk-hav, .dk-pn, .dk-pav, .dk-pname, .dk-tn, .dk-rc, .wall-row, .con-box h2, .seg button, .pick button, .dz button,
@@ -3972,7 +3969,7 @@ html:not(.fx-0) .over.open.shown .over-btns > .btn, html:not(.fx-0) .over.open.s
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 05:41</div>
+      <div class="build">Version 2026-12-11 05:59</div>
       </div>
     </div>
   </section>
