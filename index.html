@@ -3649,25 +3649,26 @@ html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
   .menu-fold > summary { min-height: 46px; }
 }
 
-/* Mac / Desktop: Dialoge, Rundenende und Meldungen im Spiel sind größer (vorher 340 px breit auf einem 1440er-Bildschirm) */
+/* Mac / Desktop: Dialoge, Rundenende und Meldungen im Spiel sind größer (vorher 340 px breit auf einem 1440er-Bildschirm).
+   „#k …“ steht daneben, weil skin.css (Design) dieselben Größen mit dem Präfix #k setzt. */
 @media (min-width: 900px) and (min-height: 600px) {
-  html .dialog { max-width: 460px; padding: 28px; gap: 14px; }
-  html .dialog h2 { font-size: 24px; }
-  html .dialog p { font-size: 17px; line-height: 1.45; }
-  html .dialog-btns { gap: 14px; margin-top: 12px; }
-  html .dialog-btns .btn { min-height: 54px; font-size: 18px; }
-  html .over { top: calc(var(--sat) + 56px); }
-  html #over .over-box { max-width: 560px; padding: 30px 30px 26px; gap: 16px; }
-  html #over .over-box h2 { font-size: 34px; }
-  html #over .over-note { font-size: 17px; }
-  html #over .rank { min-height: 48px; padding: 8px 16px; font-size: 18px; }
-  html #over .wall-row { min-height: 30px; font-size: 16px; }
-  html #over .over-btns { flex-direction: row; gap: 12px; }
-  html #over .over-btns .btn { flex: 1; min-height: 56px; font-size: 18px; }
-  html .won-box { max-width: 460px; padding: 24px 26px; gap: 12px; }
-  html .won-box h2 { font-size: 28px; }
-  html .won-box p { font-size: 17px; }
-  html .won-btns .btn { min-height: 52px; font-size: 17px; }
+  html .dialog, #k .dialog { max-width: 460px; padding: 28px; gap: 14px; }
+  html .dialog h2, #k .dialog h2 { font-size: 24px; }
+  html .dialog p, #k .dialog p { font-size: 17px; line-height: 1.45; }
+  html .dialog-btns, #k .dialog-btns { gap: 14px; margin-top: 12px; }
+  html .dialog-btns .btn, #k .dialog-btns .btn { min-height: 54px; font-size: 18px; }
+  html .over, #k .over { top: calc(var(--sat) + 56px); }
+  html #over .over-box, #k #over .over-box { max-width: 560px; padding: 30px 30px 26px; gap: 16px; }
+  html #over .over-box h2, #k #over .over-box h2 { font-size: 34px; }
+  html #over .over-note, #k #over .over-note { font-size: 17px; }
+  html #over .rank, #k #over .rank { min-height: 48px; padding: 8px 16px; font-size: 18px; }
+  html #over .wall-row, #k #over .wall-row { min-height: 30px; font-size: 16px; }
+  html #over .over-btns, #k #over .over-btns { flex-direction: row; gap: 12px; }
+  html #over .over-btns .btn, #k #over .over-btns .btn { flex: 1; min-height: 56px; font-size: 18px; }
+  html .won-box, #k .won-box { max-width: 460px; padding: 24px 26px; gap: 12px; }
+  html .won-box h2, #k .won-box h2 { font-size: 28px; }
+  html .won-box p, #k .won-box p { font-size: 17px; }
+  html .won-btns .btn, #k .won-btns .btn { min-height: 52px; font-size: 17px; }
   #sheetMenu .sheet { max-width: 560px; }
 }
 
@@ -3779,7 +3780,7 @@ html[data-table="ruhig"] .menu-fold { background: rgba(110, 90, 50, .07); }
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 06:29</div>
+      <div class="build">Version 2026-12-11 06:39</div>
       </div>
     </div>
   </section>
