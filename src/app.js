@@ -4673,5 +4673,5 @@
     }
   })();
 
-  window.KarmaApp = { session: session, snap: function () { return cur; }, net: netKind, debug: function () { return session.debug(); } };
+  window.KarmaApp = { session: session, snap: function () { return cur; }, net: netKind, Snd: Snd, Hap: Hap, debug: function () { return session.debug(); } };
 })();

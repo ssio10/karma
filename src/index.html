@@ -18,6 +18,10 @@
 <title>Karma</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2226'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ff7a1a' font-family='sans-serif' font-weight='700'%3EK%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fx-atmo.css">
+<link rel="stylesheet" href="fx-cards.css">
+<link rel="stylesheet" href="fx-impact.css">
+<link rel="stylesheet" href="fx-ui.css">
 </head>
 <body data-screen="start">
 
@@ -654,6 +658,8 @@
         <h3 class="set-head">Anzeige</h3>
         <div class="set-row wide"><span>Bewegung</span><div id="segMotion" class="seg n2" role="group" aria-label="Bewegung"><button data-motion="voll">Voll</button><button data-motion="ruhig">Ruhig</button></div></div>
         <p id="motionNote" class="set-note"></p>
+        <div class="set-row wide"><span>Effekte</span><div id="segFx" class="seg n3" role="group" aria-label="Effekte"><button data-fx="aus">Aus</button><button data-fx="normal">Normal</button><button data-fx="voll">Voll</button></div></div>
+        <p id="fxNote" class="set-note"></p>
         <div class="set-row wide"><span>Rand leuchtet, wenn du dran bist</span><button id="btnGlow" class="btn sec small" aria-pressed="true">Randleuchten: an</button></div>
         <div class="set-row wide"><span>Zeigt, welche Karten passen</span><button id="btnHelp" class="btn sec small" aria-pressed="true">Spielhilfe: an</button></div>
         <div class="set-row wide"><span>Emojis der anderen</span><button id="btnEmo" class="btn sec small" aria-pressed="true">Reaktionen: an</button></div>
@@ -710,5 +716,10 @@
 <script src="naurang-ui.js"></script>
 <script src="emo.js"></script>
 <script src="app.js"></script>
+<script src="fx-core.js"></script>
+<script src="fx-atmo.js"></script>
+<script src="fx-cards.js"></script>
+<script src="fx-impact.js"></script>
+<script src="fx-ui.js"></script>
 </body>
 </html>

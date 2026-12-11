@@ -1,0 +1,148 @@
+/* fx-ui – Bewegung und Saft für die Oberfläche außerhalb der Karten: Knöpfe, Startseite, Blätter, Hinweise, große
+ * Wörter, Zähler, Plätze, Ergebnis. Alles hängt an html.fx-1 / html.fx-2 (Effekte: Aus und Ruhig = fx-0 → nichts).
+ * Bewegung auf fremden Knoten nur über die Einzel-Eigenschaften translate / rotate / scale (Juice schreibt transform). */
+
+/* ---------- Eigene Ebene (Wellen, Glanz, Schieber, Wisch, Spotlight) ---------- */
+.fxu-layer { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 96; pointer-events: none; overflow: hidden; contain: strict; }
+html.fx-0 .fxu-layer { display: none; }
+.fxu-layer > * { position: absolute; pointer-events: none; }
+.fxu-rip { overflow: hidden; }
+.fxu-rip i { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .5); will-change: transform, opacity; }
+.fxu-rip.soft i { background: rgba(var(--hi-c), .42); }
+.fxu-sheen { overflow: hidden; }
+.fxu-sheen i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%; transform: skewX(-20deg); will-change: translate;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .78) 55%, rgba(255, 255, 255, 0)); }
+.fxu-thumb { background: rgba(var(--hi-c), .26); box-shadow: inset 0 0 0 2px var(--hi), 0 0 18px rgba(var(--hi-c), .55); will-change: translate, opacity; }
+.fxu-wipe { top: 0; left: 0; right: 0; bottom: 0; }
+.fxu-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 70%; transform: skewX(-14deg); will-change: translate, opacity; }
+.fxu-wipe .a { background: linear-gradient(90deg, rgba(var(--acc), 0), rgba(var(--acc), .16) 35%, rgba(var(--acc), .5) 86%, rgba(255, 255, 255, .7) 97%, rgba(255, 255, 255, 0)); }
+.fxu-wipe .b { width: 34%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .22) 80%, rgba(255, 255, 255, 0)); }
+.fxu-wipe .d { top: 0; bottom: 0; width: 100%; transform: none; background: radial-gradient(ellipse at 50% 50%, rgba(var(--dk), 0) 30%, rgba(var(--dk), .5)); }
+.fxu-spot { opacity: 0; transition: opacity .22s ease-out; --x: 50%; --y: 50%;
+  background: radial-gradient(170px circle at var(--x) var(--y), rgba(var(--hi-c), .13), rgba(var(--hi-c), 0) 70%); }
+.fxu-spot.on { opacity: 1; }
+.fxu-spot::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; padding: 1.5px;
+  background: radial-gradient(130px circle at var(--x) var(--y), rgba(255, 255, 255, .9), rgba(var(--hi-c), .6) 38%, rgba(var(--hi-c), 0) 78%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+
+/* ---------- 1. Knöpfe mit Gewicht ---------- */
+html:not(.fx-0) .btn { transition: transform .08s, opacity .15s, translate .2s cubic-bezier(.3, 1.6, .5, 1), scale .3s cubic-bezier(.3, 1.7, .5, 1), filter .15s; }
+html:not(.fx-0) .btn:active { scale: .975 .93; transition-duration: .06s; }
+html:not(.fx-0) .icon-btn, html:not(.fx-0) .seg button, html:not(.fx-0) .dz button, html:not(.fx-0) .name-chip { transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), translate .2s cubic-bezier(.3, 1.6, .5, 1), filter .15s; }
+html:not(.fx-0) .seg button:active, html:not(.fx-0) .name-chip:active { scale: .94; transition-duration: .06s; }
+@media (hover: hover) and (pointer: fine) {
+  html:not(.fx-0) .btn:hover:not(:active) { translate: 0 -2px; filter: brightness(1.07); }
+  html:not(.fx-0) .icon-btn:hover:not(:active) { scale: 1.1; }
+  html:not(.fx-0) .seg button:hover:not(:active):not([aria-pressed="true"]), html:not(.fx-0) .dz button:hover:not(:active) { translate: 0 -1.5px; filter: brightness(1.12); }
+  html:not(.fx-0) .name-chip:hover:not(:active) { scale: 1.04; }
+}
+/* Hauptknopf atmet (Startseite, Fuß der Lobby, Ergebnis) – nur Stufe 2, sehr klein */
+html.fx-2 .btn.big:not(.sec):not(.ghost):not(.danger):not(:disabled),
+html.fx-2 .foot > .btn:not(.sec):not(.ghost):not(.danger):not(:disabled) { animation: fxu-breathe 3.4s ease-in-out infinite; }
+/* nur Helligkeit: die Größe bleibt ruhig (Rechtecke stabil für Flüge und Tests) */
+@keyframes fxu-breathe { 50% { filter: brightness(1.12) saturate(1.08); } }
+
+/* ---------- 2. Startseite ---------- */
+html:not(.fx-0) .logo .fxu-ll { display: inline-block; transform-origin: 50% 80%;
+  animation: fxu-ll-in .62s cubic-bezier(.25, 1.7, .45, 1) calc(.12s + var(--i) * .07s) backwards, fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite; }
+html.fx-1 .logo .fxu-ll { animation-iteration-count: 1, 2; }
+@keyframes fxu-ll-in { 0% { opacity: 0; translate: 0 -.9em; rotate: -22deg; scale: .4; } 55% { opacity: 1; } }
+@keyframes fxu-ll-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.055em; rotate: 2.6deg; } 75% { translate: 0 .04em; rotate: -2.6deg; } }
+html.fx-2 .logo { filter: drop-shadow(0 0 18px rgba(var(--acc), .28)); }
+/* Fächer wippt: jede Karte schwingt leicht versetzt um den gemeinsamen Drehpunkt (rotate, nicht transform) */
+html:not(.fx-0) .logo-fan .fan-slot { animation-name: fanout, fxu-sway; animation-duration: .7s, 5.2s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.15), ease-in-out; animation-iteration-count: 1, infinite; animation-fill-mode: backwards, none; }
+html:not(.fx-0) .logo-fan .fan-slot:nth-child(2n) { animation-duration: .7s, 6.1s; animation-direction: normal, reverse; }
+@keyframes fxu-sway { 0%, 100% { rotate: -1.5deg; translate: 0 0; } 50% { rotate: 1.7deg; translate: 0 -2px; } }
+/* Einzug mit Überschwingen (ersetzt nur Namen und Kurve der vorhandenen Staffel; die Verzögerungen bleiben) */
+html:not(.fx-0) :is(#start, #lobby, #connect).enter :is(.start-hero, .start-btns > .btn, .start-icons, .game-banner, .code-card, .seat-box, .room-opts, .lobby-play, .foot, .con-box) {
+  animation-name: fxu-stg !important; animation-duration: .58s !important; animation-timing-function: cubic-bezier(.2, 1.45, .4, 1) !important; }
+@keyframes fxu-stg { from { opacity: 0; transform: translateY(24px) scale(.93); } 60% { opacity: 1; } }
+/* erster Aufruf der Seite (da gibt es kein .enter) */
+html:not(.fx-0) #start.fxu-intro :is(.start-btns > .btn, .start-icons, .origin, .tagline, .name-chip, .start-block) { animation: fxu-stg .6s cubic-bezier(.2, 1.45, .4, 1) backwards; animation-delay: .34s; }
+html:not(.fx-0) #start.fxu-intro .start-hero :is(.origin, .tagline) { animation-delay: .22s; }
+html:not(.fx-0) #start.fxu-intro .name-chip { animation-delay: .28s; }
+html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(2) { animation-delay: .41s; }
+html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(3) { animation-delay: .48s; }
+html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(4) { animation-delay: .55s; }
+html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(5) { animation-delay: .62s; }
+html:not(.fx-0) #start.fxu-intro .start-icons { animation-delay: .68s; }
+
+/* ---------- 4. Große Wörter: Buchstaben hüpfen einzeln, wackeln weiter, Schein ---------- */
+html:not(.fx-0) .fx .bw-t .fxu-wl { display: inline-block; transform-origin: 50% 70%;
+  animation: fxu-wl-in .4s cubic-bezier(.25, 1.8, .45, 1) var(--d, 0ms) backwards, fxu-wl-wob .9s ease-in-out calc(var(--d, 0ms) + .32s) infinite; }
+@keyframes fxu-wl-in { 0% { opacity: 0; translate: 0 .6em; rotate: -16deg; scale: .25; } 50% { opacity: 1; } }
+@keyframes fxu-wl-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.045em; rotate: 2.4deg; } 75% { translate: 0 .035em; rotate: -2.4deg; } }
+html.fx-1 .fx .bigword .bw-t { filter: drop-shadow(0 0 12px rgba(var(--hi-c), .45)); }
+html.fx-2 .fx .bigword .bw-t { filter: drop-shadow(-1.5px 0 0 rgba(255, 64, 110, .55)) drop-shadow(1.5px 0 0 rgba(64, 210, 255, .55)) drop-shadow(0 0 14px rgba(var(--hi-c), .55)); }
+html.fx-2 .fx .bigword.fire .bw-t { filter: drop-shadow(-1.5px 0 0 rgba(255, 64, 64, .6)) drop-shadow(1.5px 0 0 rgba(255, 230, 90, .6)) drop-shadow(0 0 16px rgba(255, 130, 40, .7)); }
+html.fx-2 .fx .bigword.bad .bw-t { filter: drop-shadow(-1.5px 0 0 rgba(255, 40, 80, .6)) drop-shadow(1.5px 0 0 rgba(150, 90, 255, .5)) drop-shadow(0 0 14px rgba(255, 60, 80, .55)); }
+
+/* ---------- 6. Plätze: wer dran ist, bekommt umlaufendes Licht ---------- */
+@property --fxu-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* KARMA: Kasten des Gegners – Lichtpunkt läuft um den Rand (Phase kommt aus JS, weil die Kästen neu gebaut werden) */
+html.fx-2 .opp.turn::after { content: ""; position: absolute; top: -3px; left: -3px; right: -3px; bottom: -3px; border-radius: inherit; padding: 3px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--fxu-a), rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0) 250deg, rgba(var(--acc), .9) 325deg, #fff 352deg, rgba(255, 255, 255, 0) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: fxu-orbit 2.4s linear var(--fxu-ph, 0ms) infinite; }
+@keyframes fxu-orbit { to { --fxu-a: 360deg; } }
+/* Durak / Naurang: runder Avatar – ein Komet kreist außen um die Uhr (nur rotate, läuft im Compositor) */
+html:not(.fx-0) .dkc.wait .dkc-av::before { content: ""; position: absolute; top: -7px; left: -7px; right: -7px; bottom: -7px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0) 215deg, rgba(var(--hi-c), .85) 320deg, #fff 354deg, rgba(255, 255, 255, 0) 360deg);
+  -webkit-mask: radial-gradient(closest-side, rgba(0, 0, 0, 0) calc(100% - 3.5px), #000 calc(100% - 2.5px)); mask: radial-gradient(closest-side, rgba(0, 0, 0, 0) calc(100% - 3.5px), #000 calc(100% - 2.5px));
+  animation: fxu-spin 1.9s linear infinite; }
+html.fx-1 .dkc.wait .dkc-av::before { animation-duration: 2.8s; opacity: .7; }
+@keyframes fxu-spin { to { rotate: 360deg; } }
+/* Lobby: eigener Platz bekommt einen ruhigen Lichtkreis, Krone wippt */
+html.fx-2 .seat .av-crown { animation: fxu-crown 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes fxu-crown { 0%, 100% { rotate: -10deg; } 50% { rotate: -1deg; translate: 0 -1px; } }
+html:not(.fx-0) .seat.pop .sn { animation: fxu-rise .4s cubic-bezier(.2, 1.4, .4, 1) .12s backwards; }
+
+/* ---------- 7. Blätter, Dialoge, Hinweise ---------- */
+html.fx-2 .sheet-wrap::before { -webkit-backdrop-filter: blur(5px) saturate(1.15); backdrop-filter: blur(5px) saturate(1.15); }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > *:not(.sheet-grip):not(.sheet-head) { animation: fxu-rise .46s cubic-bezier(.2, 1.35, .4, 1) backwards; animation-delay: calc(.07s + var(--fxu-k, 0) * .045s); }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(3) { --fxu-k: 1; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(4) { --fxu-k: 2; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(5) { --fxu-k: 3; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(6) { --fxu-k: 4; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(7) { --fxu-k: 5; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :nth-child(n+8) { --fxu-k: 6; }
+/* in einem Blatt mit nur einem Inhaltsblock (Menü, Einstellungen): dessen Zeilen gestaffelt */
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > :is(.menu-btns, .menu-set, .dz, .game-list, .rooms) > * { animation: fxu-rise .44s cubic-bezier(.2, 1.35, .4, 1) backwards; animation-delay: calc(.1s + var(--fxu-k, 0) * .045s + var(--fxu-j, 0) * .035s); }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(2) { --fxu-j: 1; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(3) { --fxu-j: 2; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(4) { --fxu-j: 3; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(5) { --fxu-j: 4; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(6) { --fxu-j: 5; }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet > * > :nth-child(n+7) { --fxu-j: 6; }
+@keyframes fxu-rise { from { opacity: 0; translate: 0 16px; scale: .96; } }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet-head .icon-btn svg { animation: fxu-xin .5s cubic-bezier(.2, 1.5, .4, 1) .12s backwards; }
+@keyframes fxu-xin { from { rotate: -120deg; scale: .3; opacity: 0; } }
+html:not(.fx-0) .sheet-wrap[data-fxu-in] .sheet-grip::before { animation: fxu-grip .6s cubic-bezier(.3, 1.6, .5, 1) .2s backwards; }
+@keyframes fxu-grip { from { scale: .3 1; opacity: 0; } }
+/* Dialog: Inhalt gestaffelt, Kasten pendelt kurz aus */
+html:not(.fx-0) .sheet-wrap.open .dialog { animation-name: dlgin, fxu-settle; animation-duration: .24s, .5s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.2), ease-out; }
+@keyframes fxu-settle { 0% { rotate: -1.6deg; } 45% { rotate: .9deg; } 75% { rotate: -.3deg; } 100% { rotate: 0deg; } }
+html:not(.fx-0) .sheet-wrap.open .dialog > * { animation: fxu-rise .4s cubic-bezier(.2, 1.35, .4, 1) .06s backwards; }
+html:not(.fx-0) .sheet-wrap.open .dialog > :nth-child(2) { animation-delay: .11s; }
+html:not(.fx-0) .sheet-wrap.open .dialog > :nth-child(n+3) { animation-delay: .16s; }
+/* Hinweise federn herein */
+html:not(.fx-0) .toast.show > span, html:not(.fx-0) .g-toast.show > span { animation: fxu-toast .46s cubic-bezier(.25, 1.5, .45, 1); }
+@keyframes fxu-toast { 0% { scale: .6 .4; translate: 0 10px; } 55% { scale: 1.05 1.08; } 78% { scale: .985 .99; } 100% { scale: 1; translate: 0 0; } }
+
+/* ---------- 8. Ergebnis ---------- */
+html:not(.fx-0) .rank.first, html:not(.fx-0) .dk-place.first {
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, 0) 58%); background-size: 260% 100%; background-repeat: no-repeat; background-position: 160% 0;
+  animation: fxu-rowshine 3s ease-in-out 1s infinite; }
+/* beim ersten Aufbau: der vorhandene Einzug (rankin, Zeile für Zeile) bleibt, der Glanz kommt dazu */
+html:not(.fx-0) .over.open .rank.first.drop-in { animation: rankin .42s cubic-bezier(.3, 1.5, .5, 1) calc(.6s + var(--k, 0) * .08s) backwards, fxu-rowshine 3s ease-in-out 1.3s infinite; }
+html:not(.fx-0) .over.open .dk-place.first.drop-in { animation: rankin .42s cubic-bezier(.3, 1.5, .5, 1) calc(.3s + var(--k, 0) * .06s) backwards, fxu-rowshine 3s ease-in-out 1s infinite; }
+@keyframes fxu-rowshine { 0%, 45% { background-position: 160% 0; } 80%, 100% { background-position: -60% 0; } }
+html:not(.fx-0) .over.open .over-star, html:not(.fx-0) .won-star { animation: fxu-starin .7s cubic-bezier(.25, 1.6, .45, 1) .5s backwards, fxu-star 2.4s ease-in-out 1.2s infinite; }
+@keyframes fxu-starin { from { scale: 0; rotate: -200deg; opacity: 0; } }
+@keyframes fxu-star { 0%, 100% { rotate: -7deg; scale: 1; } 50% { rotate: 7deg; scale: 1.1; } }
+html.fx-2 .over.open .over-star { filter: drop-shadow(0 0 12px rgba(var(--acc), .6)); }
+html:not(.fx-0) .over.open .over-btns > .btn, html:not(.fx-0) .over.open .over-foot > .btn { animation: fxu-rise .46s cubic-bezier(.2, 1.4, .4, 1) .75s backwards; }
+html:not(.fx-0) .over.open .over-btns > .btn:nth-child(2) { animation-delay: .83s; }
+html:not(.fx-0) .over.open.shown .over-btns > .btn, html:not(.fx-0) .over.open.shown .over-foot > .btn { animation: none; }
