@@ -22,15 +22,20 @@ var Juice = (function () {
 
   /* Federn [k, c] bei Masse 1 (Tabelle 2.2). calm ersetzt im Ruhig-Modus alle anderen. */
   var PRESET = {
-    snap: [700, 38], soft: [260, 26], lift: [520, 22], follow: [1800, 80], tilt: [380, 20],
-    wobble: [900, 18], stamp: [300, 20], calm: [1600, 80], shake: [4900, 34]
+    snap: [700, 38], soft: [260, 26], lift: [520, 22], follow: [1150, 54], tilt: [300, 14],
+    wobble: [900, 18], stamp: [300, 20], calm: [1600, 80], shake: [4900, 34],
+    /* zweite Runde: hand = Umsortieren mit sichtbarem Überschwingen, thump = Nachwippen nach der Landung,
+     * sway = Auspendeln der 3D-Neigung nach Flug und Ziehen */
+    hand: [470, 24], thump: [440, 16], sway: [260, 12]
   };
   var CH = ['x', 'y', 'r', 's', 'sx', 'sy', 'rx', 'ry', 'o', 'lift'];
   var DEF = { s: 1, sx: 1, sy: 1, o: 1 };
   /* Ruhe: Abstand zum Ziel und Tempo (je Sekunde) klein genug – dann wird exakt aufs Ziel gesetzt */
   var EPS = { x: .1, y: .1, r: .05, rx: .05, ry: .05, s: .001, sx: .001, sy: .001, o: .003, lift: .003 };
   var VEPS = { x: 2, y: 2, r: 2, rx: 2, ry: 2, s: .02, sx: .02, sy: .02, o: .05, lift: .05 };
-  var STEP = 1 / 240;
+  var STEP = 1 / 240, ANT = .17;
+  /* Schalter von außen (fx-motion.js): tilt = 3D-Neigung im Flug – auf schwachen Geräten und Stufe „normal“ aus */
+  var CFG = { tilt: true };
 
   /* ---------- Ruhig-Modus: prefers-reduced-motion oder Einstellung „Bewegung: Ruhig“ (je Gerät) ---------- */
   var mq = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -64,6 +69,18 @@ var Juice = (function () {
     inQuad: function (t) { return t * t; },
     inOutCubic: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   };
+  /* Flug mit Federende: weicher Anlauf (k^1,3), dann schießt die Karte über das Ziel hinaus und setzt sich bei
+   * k = 1 genau darauf – das Überschwingen liegt IM Flug, die Promise löst also nicht später auf als bisher.
+   * q = Überschwingen als Anteil der Strecke. Maximum von outBack: 4·c³ / (27·(c+1)²) -> c per Bisektion. */
+  function backC(q) {
+    var lo = 0, hi = 3, i, m;
+    for (i = 0; i < 14; i++) { m = (lo + hi) / 2; if (4 * m * m * m / (27 * (m + 1) * (m + 1)) < q) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function springEase(q) {
+    var c1 = backC(q), c3 = c1 + 1;
+    return function (k) { var u = Math.pow(k, 1.3) - 1; return 1 + c3 * u * u * u + c1 * u * u; };
+  }
 
   /* ---------- Körper ---------- */
   function Body(node, opt) {
@@ -253,6 +270,11 @@ var Juice = (function () {
       if (ch === 'y' && w.arc) v -= w.arc * sn;
       if (ch === 'r' && w.spin) v += w.spin * sn;
       if (ch === 's' && w.bump) v += w.bump * sn;
+      /* Anlauf: im ersten Sechstel holt die Karte kurz gegen die Flugrichtung aus */
+      if (w.ant && k < ANT && (ch === 'x' || ch === 'y')) v -= (ch === 'x' ? w.ant.x : w.ant.y) * Math.sin(Math.PI * k / ANT);
+      /* 3D-Neigung in Flugrichtung: am stärksten in der schnellen Mitte, am Ziel 0 (dort pendelt die Feder aus) */
+      if (ch === 'rx' && w.tx) v += w.tx * sn;
+      if (ch === 'ry' && w.ty && !w.flip) v += w.ty * sn;
       p[ch] = v;
     }
   }
@@ -265,11 +287,20 @@ var Juice = (function () {
     }
     if (!quiet && !reduced()) {
       if (w.land > 0) {
-        b.p.sx = 1 + .06 * w.land; b.p.sy = 1 - .06 * w.land;
+        /* Aufschlag: deutlich stauchen (kurz gehalten = Treffer-Bild), dann wippt die Karte nach; dazu ein kleiner
+         * Dreh-Ruck in Flugrichtung und die 3D-Neigung pendelt aus. Läuft nach der Promise weiter. */
+        var L = Math.min(w.land, 1.8), sq = .11 * L, TH = PRESET.thump, SW = PRESET.sway;
+        b.p.sx = 1 + sq; b.p.sy = 1 - sq;
         b.t.sx = 1; b.t.sy = 1; b.v.sx = b.v.sy = 0;
-        b.hold.sx = b.hold.sy = 50;
-        b.k.sx = b.k.sy = PRESET.lift[0]; b.c.sx = b.c.sy = PRESET.lift[1];
+        b.hold.sx = b.hold.sy = 40;
+        b.k.sx = b.k.sy = TH[0]; b.c.sx = b.c.sy = TH[1];
         b.on.sx = b.on.sy = true;
+        if (w.dir) {
+          /* hold 1 ms: im Bild der Landung steht die Karte noch genau am Ziel (wer auf die Promise wartet, misst dort) */
+          b.v.r = w.dir * 70 * L; b.k.r = TH[0]; b.c.r = TH[1]; b.on.r = true; b.hold.r = 1;
+          if (b.d3 && w.tx) { b.v.rx = -w.tx * 16; b.k.rx = SW[0]; b.c.rx = SW[1]; b.on.rx = true; b.hold.rx = 1; }
+          if (b.d3 && w.ty && !w.flip) { b.v.ry = -w.ty * 16; b.k.ry = SW[0]; b.c.ry = SW[1]; b.on.ry = true; b.hold.ry = 1; }
+        }
       }
       if (w.flip && w.own.ry) { b.v.ry = -245; b.k.ry = PRESET.lift[0]; b.c.ry = PRESET.lift[1]; b.on.ry = true; }
     }
@@ -293,6 +324,7 @@ var Juice = (function () {
     var w = {
       el: 0, delay: opt.delay || 0, dur: Math.max(1, opt.dur || 300), ease: EASE[opt.ease] || opt.ease || EASE.outCubic,
       from: from, to: to, ch: {}, own: {}, arc: 0, spin: 0, bump: 0, liftArc: 0, flip: false, herm: null, land: 0,
+      ant: null, tx: 0, ty: 0, dir: 0,
       onLand: opt.onLand || null, onStart: opt.onStart || null, onEnd: opt.onEnd || null, remove: !!opt.remove, started: false
     };
     for (var ch in to) { w.ch[ch] = 1; w.own[ch] = 1; }
@@ -383,33 +415,48 @@ var Juice = (function () {
       f.rx = t.rx = 0;
     } else {
       o2.dur = opt.dur || clamp(220 + dist * .35, 260, 460);
-      o2.ease = opt.ease || 'outCubic';
-      ex.arc = opt.arc != null ? opt.arc : Math.min(70, dist * .16);
-      ex.spin = opt.spin != null ? opt.spin : (t.x >= f.x ? 1 : -1) * (8 + Math.random() * 10);
+      var dx = t.x - f.x, dy = t.y - f.y, ux = dist > 1 ? dx / dist : 0, uy = dist > 1 ? dy / dist : 0, far = Math.min(1, dist / 220);
+      var sgn = dx >= 0 ? 1 : -1;
+      /* Federende: bis zu 16 px über das Ziel hinaus (höchstens 10 % der Strecke); eigene ease bleibt, wie sie ist */
+      o2.ease = opt.ease || (opt.vel || dist < 6 ? 'outCubic' : springEase(clamp(16 / dist, .014, .1)));
+      ex.arc = opt.arc != null ? opt.arc : Math.min(84, dist * .19);
+      ex.spin = opt.spin != null ? opt.spin : sgn * (10 + Math.random() * 12);
+      /* Schräglage in Flugrichtung – auch dort, wo der Aufrufer den zufälligen Drall abgeschaltet hat */
+      ex.spin += (opt.lean != null ? opt.lean : 7) * ux * far;
       ex.liftArc = opt.lift != null ? opt.lift : 1;
-      ex.bump = opt.flip ? .12 : .06;
+      ex.bump = (opt.flip ? .14 : .1) * (.4 + .6 * far);
+      ex.dir = sgn * far;
+      if (!opt.ease && !opt.vel && dist > 40) { var an = Math.min(11, dist * .05); ex.ant = { x: ux * an, y: uy * an }; }
+      /* 3D-Neigung nur für die Karte, die allein oder als letzte eines Stroms fliegt: Mitläufer (still) bleiben flach –
+       * beim Austeilen wären sonst Dutzende geneigte Ebenen zugleich unterwegs (2.10) */
+      if (!opt.still && CFG.tilt) { ex.tx = -uy * 15 * far; ex.ty = ux * 17 * far; }
       if (opt.flip) { ex.flip = true; f.ry = 180; t.ry = 0; ex.liftArc = Math.max(.8, ex.liftArc); }
       if (opt.vel) { ex.herm = { vx: opt.vel.vx, vy: opt.vel.vy }; ex.arc = opt.arc || 0; }
     }
     return makeTween(b, f, t, o2, ex);
   }
 
-  /* ---------- Ziehen ---------- */
+  /* ---------- Ziehen ----------
+   * Die Karte hängt am Finger wie an einem Faden: Sie folgt mit etwas Trägheit (follow), kippt und dreht sich nach
+   * dem Tempo (bis ±24°) und pendelt beim Anhalten weich aus (tilt). */
+  var GRAB_S = 1.15;
   function grab(b, x, y, t) {
     takeOver(b);
     b.glLive = true; b.shFix = null;
     b.g = { ox: b.p.x - x, oy: b.p.y - y, lx: x, ly: y, lt: t, vx: 0, vy: 0, mt: clock(), mag: null, R: 0 };
-    to(b, { s: 1.12, lift: 1 }, 'lift');
+    to(b, { s: GRAB_S, lift: 1 }, 'lift');
+    /* Zupfen: die Karte schnappt mit einem kleinen Ruck an den Finger */
+    if (!reduced()) kick(b, { s: 1.1, r: (Math.random() < .5 ? -1 : 1) * 60 });
     wake(b);
   }
   function aim(b) {
-    var g = b.g, tx = g.lx + g.ox, ty = g.ly + g.oy, s = 1.12, r = 0, calm = reduced(), sn = 0;
+    var g = b.g, tx = g.lx + g.ox, ty = g.ly + g.oy, s = GRAB_S, r = 0, calm = reduced(), sn = 0;
     if (g.mag) {
       var M = g.mag, cx = M.x + M.w / 2, cy = M.y + M.h / 2, dx = cx - g.lx, dy = cy - g.ly, d = Math.sqrt(dx * dx + dy * dy);
       if (d < g.R) {
         var q = 1 - d / g.R, m = .35 * q * q;
         tx += dx * m; ty += dy * m;
-        s = 1.12 - .12 * Math.min(1, q * 1.6) + (M.s ? (M.s - 1) * q : 0);
+        s = GRAB_S - (GRAB_S - 1) * Math.min(1, q * 1.6) + (M.s ? (M.s - 1) * q : 0);
         r = (M.r || 0) * Math.min(1, q * 1.4);
         /* Einrasten (M.snap): in der inneren Hälfte sitzt die Karte fast genau dort, wo sie landen wird – in
          * Feldgröße und Schräglage; außen zieht der Magnet weich (35 %). Kurzer Übergang statt Sprung (q .45–.6). */
@@ -431,7 +478,7 @@ var Juice = (function () {
     to(b, { x: tx, y: ty }, 'follow');
     to(b, { s: s }, 'lift');
     if (calm) to(b, { r: 0, rx: 0, ry: 0 }, 'tilt');
-    else { var tl = 1 - .7 * sn; to(b, { r: r + clamp(g.vx * 9, -14, 14) * tl, ry: clamp(g.vx * 6, -10, 10) * tl, rx: clamp(-g.vy * 6, -10, 10) * tl }, 'tilt'); }
+    else { var tl = 1 - .7 * sn; to(b, { r: r + clamp(g.vx * 15, -24, 24) * tl, ry: clamp(g.vx * 13, -20, 20) * tl, rx: clamp(-g.vy * 13, -18, 18) * tl }, 'tilt'); }
   }
   function move(b, x, y, t) {
     var g = b && b.g;
@@ -468,7 +515,7 @@ var Juice = (function () {
   }
   /* Mitläufer bei Mehrfachauswahl: folgt dem Anführer im Abstand (dx, dy), Feder trail (600 − 15 % je Platz) */
   function trail(b, leader, dx, dy, i) {
-    b.lead = leader ? { b: leader, dx: dx, dy: dy, kc: [600 * Math.max(.4, 1 - .15 * (i || 0)), 40] } : null;
+    b.lead = leader ? { b: leader, dx: dx, dy: dy, kc: [460 * Math.max(.4, 1 - .15 * (i || 0)), 26] } : null;
     if (leader) wake(b);
   }
   function stepLead(b) {
@@ -500,7 +547,7 @@ var Juice = (function () {
     var b = body(node, null, { fx: true });
     kick(b, { x: (Math.random() < .5 ? -1 : 1) * Math.min(6, px || 4) * 70 }, 'shake');
   }
-  /* Hand neu ordnen: je Knoten Ziel {x, y, r} per snap, 15 ms Versatz vom Loch nach außen */
+  /* Hand neu ordnen: je Knoten Ziel {x, y, r} per Feder hand (schwingt sichtbar über), 18 ms Versatz vom Loch nach außen */
   function reflow(nodes, tfs, gap) {
     var calm = reduced();
     for (var i = 0; i < nodes.length; i++) {
@@ -510,11 +557,11 @@ var Juice = (function () {
       if (b.t.x === tf.x && b.t.y === tf.y && b.t.r === tf.r && !b.on.x && !b.on.y && !b.on.r) {
         if (b.p.x === tf.x && b.p.y === tf.y && b.p.r === tf.r) continue;
       }
-      var dl = gap == null || gap < 0 || calm ? 0 : Math.min(180, Math.abs(i - gap) * 15);
-      if (dl) later(dl, aimFn(b, tf)); else to(b, { x: tf.x, y: tf.y, r: tf.r }, 'snap');
+      var dl = gap == null || gap < 0 || calm ? 0 : Math.min(200, Math.abs(i - gap) * 18);
+      if (dl) later(dl, aimFn(b, tf)); else to(b, { x: tf.x, y: tf.y, r: tf.r }, 'hand');
     }
   }
-  function aimFn(b, tf) { return function () { if (b._rf === tf) to(b, { x: tf.x, y: tf.y, r: tf.r }, 'snap'); }; }
+  function aimFn(b, tf) { return function () { if (b._rf === tf) to(b, { x: tf.x, y: tf.y, r: tf.r }, 'hand'); }; }
 
   /* ---------- Zeit: warten, später, beschleunigen, alles beenden ---------- */
   function wait(ms) {
@@ -627,7 +674,7 @@ var Juice = (function () {
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') finishAll(); });
 
   return {
-    PRESET: PRESET,
+    PRESET: PRESET, cfg: CFG,
     body: body, to: to, kick: kick, set: set, on: onRest,
     fly: fly, tween: tween, card: card,
     grab: grab, move: move, magnet: magnet, release: release, trail: trail,

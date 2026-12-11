@@ -12,6 +12,7 @@ html.fx-0 .fxu-layer { display: none; }
 .fxu-sheen { overflow: hidden; }
 .fxu-sheen i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%; transform: skewX(-20deg); will-change: translate;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .78) 55%, rgba(255, 255, 255, 0)); }
+.fxu-beat { box-shadow: 0 0 0 2.5px rgba(var(--acc), .95), 0 0 0 5px rgba(255, 255, 255, .22), 0 0 26px 4px rgba(var(--acc), .6); will-change: transform, opacity; }
 .fxu-thumb { background: rgba(var(--hi-c), .26); box-shadow: inset 0 0 0 2px var(--hi), 0 0 18px rgba(var(--hi-c), .55); will-change: translate, opacity; }
 .fxu-wipe { top: 0; left: 0; right: 0; bottom: 0; }
 .fxu-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 70%; transform: skewX(-14deg); will-change: translate, opacity; }
@@ -28,9 +29,9 @@ html.fx-0 .fxu-layer { display: none; }
 
 /* ---------- 1. Knöpfe mit Gewicht ---------- */
 html:not(.fx-0) .btn { transition: transform .08s, opacity .15s, translate .2s cubic-bezier(.3, 1.6, .5, 1), scale .3s cubic-bezier(.3, 1.7, .5, 1), filter .15s; }
-html:not(.fx-0) .btn:active { scale: .975 .93; transition-duration: .06s; }
+html:not(.fx-0) .btn:active { scale: .955 .9; transition-duration: .07s; }
 html:not(.fx-0) .icon-btn, html:not(.fx-0) .seg button, html:not(.fx-0) .dz button, html:not(.fx-0) .name-chip { transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), translate .2s cubic-bezier(.3, 1.6, .5, 1), filter .15s; }
-html:not(.fx-0) .seg button:active, html:not(.fx-0) .name-chip:active { scale: .94; transition-duration: .06s; }
+html:not(.fx-0) .seg button:active, html:not(.fx-0) .name-chip:active, html:not(.fx-0) .icon-btn:active { scale: .9; transition-duration: .06s; }
 @media (hover: hover) and (pointer: fine) {
   html:not(.fx-0) .btn:hover:not(:active) { translate: 0 -2px; filter: brightness(1.07); }
   html:not(.fx-0) .icon-btn:hover:not(:active) { scale: 1.1; }
@@ -45,28 +46,15 @@ html.fx-2 .foot > .btn:not(.sec):not(.ghost):not(.danger):not(:disabled) { anima
 
 /* ---------- 2. Startseite ---------- */
 html:not(.fx-0) .logo .fxu-ll { display: inline-block; transform-origin: 50% 80%;
-  animation: fxu-ll-in .62s cubic-bezier(.25, 1.7, .45, 1) calc(.12s + var(--i) * .07s) backwards, fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite; }
-html.fx-1 .logo .fxu-ll { animation-iteration-count: 1, 2; }
-@keyframes fxu-ll-in { 0% { opacity: 0; translate: 0 -.9em; rotate: -22deg; scale: .4; } 55% { opacity: 1; } }
-@keyframes fxu-ll-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.055em; rotate: 2.6deg; } 75% { translate: 0 .04em; rotate: -2.6deg; } }
+  animation: fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite; }
+html.fx-1 .logo .fxu-ll { animation-iteration-count: 2; }
+@keyframes fxu-ll-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.075em; rotate: 3.4deg; } 75% { translate: 0 .05em; rotate: -3.4deg; } }
 html.fx-2 .logo { filter: drop-shadow(0 0 18px rgba(var(--acc), .28)); }
 /* Fächer wippt: jede Karte schwingt leicht versetzt um den gemeinsamen Drehpunkt (rotate, nicht transform) */
 html:not(.fx-0) .logo-fan .fan-slot { animation-name: fanout, fxu-sway; animation-duration: .7s, 5.2s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.15), ease-in-out; animation-iteration-count: 1, infinite; animation-fill-mode: backwards, none; }
 html:not(.fx-0) .logo-fan .fan-slot:nth-child(2n) { animation-duration: .7s, 6.1s; animation-direction: normal, reverse; }
 @keyframes fxu-sway { 0%, 100% { rotate: -1.5deg; translate: 0 0; } 50% { rotate: 1.7deg; translate: 0 -2px; } }
-/* Einzug mit Überschwingen (ersetzt nur Namen und Kurve der vorhandenen Staffel; die Verzögerungen bleiben) */
-html:not(.fx-0) :is(#start, #lobby, #connect).enter :is(.start-hero, .start-btns > .btn, .start-icons, .game-banner, .code-card, .seat-box, .room-opts, .lobby-play, .foot, .con-box) {
-  animation-name: fxu-stg !important; animation-duration: .58s !important; animation-timing-function: cubic-bezier(.2, 1.45, .4, 1) !important; }
-@keyframes fxu-stg { from { opacity: 0; transform: translateY(24px) scale(.93); } 60% { opacity: 1; } }
-/* erster Aufruf der Seite (da gibt es kein .enter) */
-html:not(.fx-0) #start.fxu-intro :is(.start-btns > .btn, .start-icons, .origin, .tagline, .name-chip, .start-block) { animation: fxu-stg .6s cubic-bezier(.2, 1.45, .4, 1) backwards; animation-delay: .34s; }
-html:not(.fx-0) #start.fxu-intro .start-hero :is(.origin, .tagline) { animation-delay: .22s; }
-html:not(.fx-0) #start.fxu-intro .name-chip { animation-delay: .28s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(2) { animation-delay: .41s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(3) { animation-delay: .48s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(4) { animation-delay: .55s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(5) { animation-delay: .62s; }
-html:not(.fx-0) #start.fxu-intro .start-icons { animation-delay: .68s; }
+/* Der Einzug der Bildschirme (gestaffelt, mit Feder) und der Auftritt des Logos stehen in fx-screens.js / .css */
 
 /* ---------- 4. Große Wörter: Buchstaben hüpfen einzeln, wackeln weiter, Schein ---------- */
 html:not(.fx-0) .fx .bw-t .fxu-wl { display: inline-block; transform-origin: 50% 70%;

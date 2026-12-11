@@ -117,17 +117,26 @@ html:not(.fx-0) .hc.sel .fxc-o > u, html:not(.fx-0) .my-table .card.sel > .fxc-o
 @keyframes fxc-spin { to { rotate: 360deg; } }
 
 /* ---------- Leben in der Hand ---------- */
-/* Schweben: sehr leicht, je Karte versetzt. Spielbare Karten atmen schon (style.css .hc.br .bob) – die bleiben, wie sie
- * sind. Nur Stufe 2 und nur bis 12 Karten (sonst eine Ebene je Karte). :where() hält die Regel schwächer als die
- * Welle (.hand.wave .hc .bob), die beim Aufnehmen läuft. */
-@keyframes fxc-float { 0%, 100% { translate: 0 .9px; rotate: -.32deg; } 50% { translate: 0 -1.1px; rotate: .32deg; } }
-:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc:not(.br) .bob { animation: fxc-float 5.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s); }
+/* Atmen im Ruhezustand (wie Balatro): jede Karte schwebt und wiegt sich, je Karte versetzt – Heben und Wiegen laufen
+ * verschieden lang (zwei Animationen), so wiederholt sich das Bild nie sichtbar. Spielbare Karten (.br) wiegen sich
+ * kräftiger. Stufe 2 bis 12 Karten, Stufe 1 bis 8 Karten und sanfter (sonst zu viele Ebenen), fx-lite: aus.
+ * :where() hält die Regeln schwächer als die Welle (.hand.wave .hc .bob), die beim Aufnehmen läuft. */
+@keyframes fxc-float { 0%, 100% { translate: 0 2.4px; } 50% { translate: 0 -2.8px; } }
+@keyframes fxc-sway { 0%, 100% { rotate: -1.15deg; } 50% { rotate: 1.15deg; } }
+@keyframes fxc-float1 { 0%, 100% { translate: 0 1.3px; } 50% { translate: 0 -1.5px; } }
+@keyframes fxc-sway1 { 0%, 100% { rotate: -.6deg; } 50% { rotate: .6deg; } }
+@keyframes fxc-floatp { 0%, 100% { translate: 0 2.6px; scale: 1; } 50% { translate: 0 -3.6px; scale: 1.022; } }
+@keyframes fxc-swayp { 0%, 100% { rotate: -1.7deg; } 50% { rotate: 1.7deg; } }
+:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc .bob { animation: fxc-float 3.9s ease-in-out infinite, fxc-sway 5.3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s), calc(var(--i, 0) * -1.31s); }
+:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc.br .bob { animation: fxc-floatp 3.1s ease-in-out infinite, fxc-swayp 4.3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.61s), calc(var(--i, 0) * -.97s); }
+:where(html.fx-1 .hand:not(:has(.hc:nth-child(9)))) .hc .bob { animation: fxc-float1 4.4s ease-in-out infinite, fxc-sway1 5.9s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s), calc(var(--i, 0) * -1.31s); }
+:where(html.fx-lite) .hand .hc .bob { animation: none; }
 /* Nachbarn weichen der Karte unter dem Mauszeiger aus */
 html:not(.fx-0) .hand > .hc { transition: translate .26s cubic-bezier(.2, .9, .3, 1.2); }
-html:not(.fx-0) .hand > .hc.fxc-nl { translate: calc(var(--cw) * -.07) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nr { translate: calc(var(--cw) * .07) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nl2 { translate: calc(var(--cw) * -.025) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nr2 { translate: calc(var(--cw) * .025) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nl { translate: calc(var(--cw) * -.11) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr { translate: calc(var(--cw) * .11) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nl2 { translate: calc(var(--cw) * -.045) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr2 { translate: calc(var(--cw) * .045) 0; }
 
 /* ---------- Schein: gewählte Karten in der Hand, Karte am Finger ---------- */
 @keyframes fxc-halo { from { opacity: .5; scale: .96; } to { opacity: 1; scale: 1.04; } }
