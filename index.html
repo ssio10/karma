@@ -3059,11 +3059,12 @@ html:not(.fx-0) .fxa-back > *, html:not(.fx-0) .fxa-top > * { position: absolute
 
 /* ---------- Farbwirbel ---------- */
 /* Start, Verbinden, Lobby: kräftig. Das abgedunkelte Tischbild scheint noch etwas durch. */
-html:not(.fx-0) .fxa-gl { top: 0; left: 0; width: 100%; height: 100%; display: none; opacity: .8; transition: opacity .9s ease; }
+html:not(.fx-0) .fxa-gl { top: 0; left: 0; width: 100%; height: 100%; display: none; opacity: .9; transition: opacity .9s ease; }
 html:not(.fx-0) .fxa-hasgl .fxa-gl { display: block; }
-/* Am Spieltisch: nur ein lebendiger Lichtschein auf dem Tischbild – der Tisch bleibt der Tisch */
-html:not(.fx-0) .fxa-play .fxa-gl { opacity: .5; mix-blend-mode: soft-light; }
-html:not(.fx-0) .fxa-play.fxa-light .fxa-gl { opacity: .34; mix-blend-mode: multiply; }
+/* Am Spieltisch malt der Shader eine Lichtkarte (Mittelgrau = unverändert): wandernde Licht- und Schattenflecken
+   auf dem Tischbild – der Tisch bleibt der Tisch, im Mittel gleich hell */
+html:not(.fx-0) .fxa-play .fxa-gl { opacity: .92; mix-blend-mode: soft-light; }
+html:not(.fx-0) .fxa-play.fxa-light .fxa-gl { opacity: .8; }
 
 /* Rückfall ohne WebGL: drei weiche Farbflecken, die langsam kreisen */
 html:not(.fx-0) .fxa-nogl { top: -30%; left: -30%; width: 160%; height: 160%; opacity: .7; transition: opacity .9s ease;
@@ -3243,17 +3244,26 @@ html:not(.fx-0) .hc.sel .fxc-o > u, html:not(.fx-0) .my-table .card.sel > .fxc-o
 @keyframes fxc-spin { to { rotate: 360deg; } }
 
 /* ---------- Leben in der Hand ---------- */
-/* Schweben: sehr leicht, je Karte versetzt. Spielbare Karten atmen schon (style.css .hc.br .bob) – die bleiben, wie sie
- * sind. Nur Stufe 2 und nur bis 12 Karten (sonst eine Ebene je Karte). :where() hält die Regel schwächer als die
- * Welle (.hand.wave .hc .bob), die beim Aufnehmen läuft. */
-@keyframes fxc-float { 0%, 100% { translate: 0 .9px; rotate: -.32deg; } 50% { translate: 0 -1.1px; rotate: .32deg; } }
-:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc:not(.br) .bob { animation: fxc-float 5.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s); }
+/* Atmen im Ruhezustand (wie Balatro): jede Karte schwebt und wiegt sich, je Karte versetzt – Heben und Wiegen laufen
+ * verschieden lang (zwei Animationen), so wiederholt sich das Bild nie sichtbar. Spielbare Karten (.br) wiegen sich
+ * kräftiger. Stufe 2 bis 12 Karten, Stufe 1 bis 8 Karten und sanfter (sonst zu viele Ebenen), fx-lite: aus.
+ * :where() hält die Regeln schwächer als die Welle (.hand.wave .hc .bob), die beim Aufnehmen läuft. */
+@keyframes fxc-float { 0%, 100% { translate: 0 2.4px; } 50% { translate: 0 -2.8px; } }
+@keyframes fxc-sway { 0%, 100% { rotate: -1.15deg; } 50% { rotate: 1.15deg; } }
+@keyframes fxc-float1 { 0%, 100% { translate: 0 1.3px; } 50% { translate: 0 -1.5px; } }
+@keyframes fxc-sway1 { 0%, 100% { rotate: -.6deg; } 50% { rotate: .6deg; } }
+@keyframes fxc-floatp { 0%, 100% { translate: 0 2.6px; scale: 1; } 50% { translate: 0 -3.6px; scale: 1.022; } }
+@keyframes fxc-swayp { 0%, 100% { rotate: -1.7deg; } 50% { rotate: 1.7deg; } }
+:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc .bob { animation: fxc-float 3.9s ease-in-out infinite, fxc-sway 5.3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s), calc(var(--i, 0) * -1.31s); }
+:where(html.fx-2 .hand:not(:has(.hc:nth-child(13)))) .hc.br .bob { animation: fxc-floatp 3.1s ease-in-out infinite, fxc-swayp 4.3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.61s), calc(var(--i, 0) * -.97s); }
+:where(html.fx-1 .hand:not(:has(.hc:nth-child(9)))) .hc .bob { animation: fxc-float1 4.4s ease-in-out infinite, fxc-sway1 5.9s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.83s), calc(var(--i, 0) * -1.31s); }
+:where(html.fx-lite) .hand .hc .bob { animation: none; }
 /* Nachbarn weichen der Karte unter dem Mauszeiger aus */
 html:not(.fx-0) .hand > .hc { transition: translate .26s cubic-bezier(.2, .9, .3, 1.2); }
-html:not(.fx-0) .hand > .hc.fxc-nl { translate: calc(var(--cw) * -.07) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nr { translate: calc(var(--cw) * .07) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nl2 { translate: calc(var(--cw) * -.025) 0; }
-html:not(.fx-0) .hand > .hc.fxc-nr2 { translate: calc(var(--cw) * .025) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nl { translate: calc(var(--cw) * -.11) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr { translate: calc(var(--cw) * .11) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nl2 { translate: calc(var(--cw) * -.045) 0; }
+html:not(.fx-0) .hand > .hc.fxc-nr2 { translate: calc(var(--cw) * .045) 0; }
 
 /* ---------- Schein: gewählte Karten in der Hand, Karte am Finger ---------- */
 @keyframes fxc-halo { from { opacity: .5; scale: .96; } to { opacity: 1; scale: 1.04; } }
@@ -3296,6 +3306,26 @@ html:not(.fx-0) .fxi-slash.fxi-ink { background: linear-gradient(90deg, transpar
   100% { clip-path: inset(0 0 0 70%); opacity: 0; scale: 1.08 .25; }
 }
 
+/* Serien-Zähler „×3“: springt neben der gelegten Karte auf, hält kurz, steigt weg. Größe (--fxi-s) wächst mit der Serie. */
+html:not(.fx-0) .fxi-combo {
+  position: absolute; margin: 0; translate: -50% -50%; pointer-events: none; white-space: nowrap;
+  font: italic 900 var(--fxi-s, 30px)/1 var(--f-head, "Avenir Next Condensed", "Arial Narrow", sans-serif); letter-spacing: -.02em;
+  color: #fff; -webkit-text-stroke: 1px rgba(0, 0, 0, .55); paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 14px rgba(var(--acc, 255, 190, 80), .95), 0 0 3px rgba(var(--acc, 255, 190, 80), 1);
+  rotate: var(--fxi-r, -6deg);
+  animation: fxi-combo 1.1s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)) both;
+}
+html:not(.fx-0) .fxi-combo.fxi-hot { color: #ffe9a8; text-shadow: 0 2px 0 rgba(60, 10, 0, .7), 0 0 18px rgba(255, 110, 40, 1), 0 0 4px rgba(255, 200, 90, 1); }
+html:not(.fx-0) .fxi-combo.fxi-ink { color: rgb(var(--acc, 180, 90, 20)); -webkit-text-stroke: 1px rgba(255, 255, 255, .85); text-shadow: 0 2px 0 rgba(0, 0, 0, .28); }
+@keyframes fxi-combo {
+  0% { scale: 2.5; opacity: 0; }
+  12% { scale: .86; opacity: 1; }
+  22% { scale: 1.14; }
+  32% { scale: 1; }
+  70% { scale: 1; opacity: 1; translate: -50% -50%; }
+  100% { scale: .8; opacity: 0; translate: -50% calc(-50% - 26px); }
+}
+
 </style>
 <style>
 /* fx-ui – Bewegung und Saft für die Oberfläche außerhalb der Karten: Knöpfe, Startseite, Blätter, Hinweise, große
@@ -3312,6 +3342,7 @@ html.fx-0 .fxu-layer { display: none; }
 .fxu-sheen { overflow: hidden; }
 .fxu-sheen i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%; transform: skewX(-20deg); will-change: translate;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .78) 55%, rgba(255, 255, 255, 0)); }
+.fxu-beat { box-shadow: 0 0 0 2.5px rgba(var(--acc), .95), 0 0 0 5px rgba(255, 255, 255, .22), 0 0 26px 4px rgba(var(--acc), .6); will-change: transform, opacity; }
 .fxu-thumb { background: rgba(var(--hi-c), .26); box-shadow: inset 0 0 0 2px var(--hi), 0 0 18px rgba(var(--hi-c), .55); will-change: translate, opacity; }
 .fxu-wipe { top: 0; left: 0; right: 0; bottom: 0; }
 .fxu-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 70%; transform: skewX(-14deg); will-change: translate, opacity; }
@@ -3328,9 +3359,9 @@ html.fx-0 .fxu-layer { display: none; }
 
 /* ---------- 1. Knöpfe mit Gewicht ---------- */
 html:not(.fx-0) .btn { transition: transform .08s, opacity .15s, translate .2s cubic-bezier(.3, 1.6, .5, 1), scale .3s cubic-bezier(.3, 1.7, .5, 1), filter .15s; }
-html:not(.fx-0) .btn:active { scale: .975 .93; transition-duration: .06s; }
+html:not(.fx-0) .btn:active { scale: .955 .9; transition-duration: .07s; }
 html:not(.fx-0) .icon-btn, html:not(.fx-0) .seg button, html:not(.fx-0) .dz button, html:not(.fx-0) .name-chip { transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), translate .2s cubic-bezier(.3, 1.6, .5, 1), filter .15s; }
-html:not(.fx-0) .seg button:active, html:not(.fx-0) .name-chip:active { scale: .94; transition-duration: .06s; }
+html:not(.fx-0) .seg button:active, html:not(.fx-0) .name-chip:active, html:not(.fx-0) .icon-btn:active { scale: .9; transition-duration: .06s; }
 @media (hover: hover) and (pointer: fine) {
   html:not(.fx-0) .btn:hover:not(:active) { translate: 0 -2px; filter: brightness(1.07); }
   html:not(.fx-0) .icon-btn:hover:not(:active) { scale: 1.1; }
@@ -3345,28 +3376,15 @@ html.fx-2 .foot > .btn:not(.sec):not(.ghost):not(.danger):not(:disabled) { anima
 
 /* ---------- 2. Startseite ---------- */
 html:not(.fx-0) .logo .fxu-ll { display: inline-block; transform-origin: 50% 80%;
-  animation: fxu-ll-in .62s cubic-bezier(.25, 1.7, .45, 1) calc(.12s + var(--i) * .07s) backwards, fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite; }
-html.fx-1 .logo .fxu-ll { animation-iteration-count: 1, 2; }
-@keyframes fxu-ll-in { 0% { opacity: 0; translate: 0 -.9em; rotate: -22deg; scale: .4; } 55% { opacity: 1; } }
-@keyframes fxu-ll-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.055em; rotate: 2.6deg; } 75% { translate: 0 .04em; rotate: -2.6deg; } }
+  animation: fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite; }
+html.fx-1 .logo .fxu-ll { animation-iteration-count: 2; }
+@keyframes fxu-ll-wob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -.075em; rotate: 3.4deg; } 75% { translate: 0 .05em; rotate: -3.4deg; } }
 html.fx-2 .logo { filter: drop-shadow(0 0 18px rgba(var(--acc), .28)); }
 /* Fächer wippt: jede Karte schwingt leicht versetzt um den gemeinsamen Drehpunkt (rotate, nicht transform) */
 html:not(.fx-0) .logo-fan .fan-slot { animation-name: fanout, fxu-sway; animation-duration: .7s, 5.2s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.15), ease-in-out; animation-iteration-count: 1, infinite; animation-fill-mode: backwards, none; }
 html:not(.fx-0) .logo-fan .fan-slot:nth-child(2n) { animation-duration: .7s, 6.1s; animation-direction: normal, reverse; }
 @keyframes fxu-sway { 0%, 100% { rotate: -1.5deg; translate: 0 0; } 50% { rotate: 1.7deg; translate: 0 -2px; } }
-/* Einzug mit Überschwingen (ersetzt nur Namen und Kurve der vorhandenen Staffel; die Verzögerungen bleiben) */
-html:not(.fx-0) :is(#start, #lobby, #connect).enter :is(.start-hero, .start-btns > .btn, .start-icons, .game-banner, .code-card, .seat-box, .room-opts, .lobby-play, .foot, .con-box) {
-  animation-name: fxu-stg !important; animation-duration: .58s !important; animation-timing-function: cubic-bezier(.2, 1.45, .4, 1) !important; }
-@keyframes fxu-stg { from { opacity: 0; transform: translateY(24px) scale(.93); } 60% { opacity: 1; } }
-/* erster Aufruf der Seite (da gibt es kein .enter) */
-html:not(.fx-0) #start.fxu-intro :is(.start-btns > .btn, .start-icons, .origin, .tagline, .name-chip, .start-block) { animation: fxu-stg .6s cubic-bezier(.2, 1.45, .4, 1) backwards; animation-delay: .34s; }
-html:not(.fx-0) #start.fxu-intro .start-hero :is(.origin, .tagline) { animation-delay: .22s; }
-html:not(.fx-0) #start.fxu-intro .name-chip { animation-delay: .28s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(2) { animation-delay: .41s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(3) { animation-delay: .48s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(4) { animation-delay: .55s; }
-html:not(.fx-0) #start.fxu-intro .start-btns > .btn:nth-child(5) { animation-delay: .62s; }
-html:not(.fx-0) #start.fxu-intro .start-icons { animation-delay: .68s; }
+/* Der Einzug der Bildschirme (gestaffelt, mit Feder) und der Auftritt des Logos stehen in fx-screens.js / .css */
 
 /* ---------- 4. Große Wörter: Buchstaben hüpfen einzeln, wackeln weiter, Schein ---------- */
 html:not(.fx-0) .fx .bw-t .fxu-wl { display: inline-block; transform-origin: 50% 70%;
@@ -3446,6 +3464,407 @@ html.fx-2 .over.open .over-star { filter: drop-shadow(0 0 12px rgba(var(--acc), 
 html:not(.fx-0) .over.open .over-btns > .btn, html:not(.fx-0) .over.open .over-foot > .btn { animation: fxu-rise .46s cubic-bezier(.2, 1.4, .4, 1) .75s backwards; }
 html:not(.fx-0) .over.open .over-btns > .btn:nth-child(2) { animation-delay: .83s; }
 html:not(.fx-0) .over.open.shown .over-btns > .btn, html:not(.fx-0) .over.open.shown .over-foot > .btn { animation: none; }
+
+</style>
+<style>
+/* fx-screens – Bildschirmübergänge und Leben in den Menüs. Hängt an html.fx-1 / html.fx-2 (Aus und Ruhig = fx-0 → nichts).
+ * Auf fremden Knoten nur translate / rotate / scale / opacity (Juice schreibt transform). */
+
+/* ---------- 1. Bildschirmwechsel ---------- */
+/* Der alte Bildschirm bleibt sichtbar, solange er hinausgeht. Er liegt oben, fängt aber keine Eingaben ab. */
+.screen[data-fxs-out] { display: flex !important; pointer-events: none !important; z-index: 3; will-change: transform, opacity; transform-origin: 50% 42%; }
+.screen[data-fxs-out] * { pointer-events: none !important; }
+.screen[data-fxs-out="grid"] { display: grid !important; grid-template-columns: var(--fxs-gc); grid-template-rows: var(--fxs-gr); column-gap: var(--fxs-gap); justify-content: var(--fxs-jc); padding-left: var(--fxs-pl); padding-right: var(--fxs-pr); }
+html.fx-0 .screen[data-fxs-out] { display: none !important; }
+/* Die vorhandene Staffel (stgin) schweigt: Der Einzug kommt mit Feder aus fx-screens.js */
+html:not(.fx-0) :is(#start, #lobby, #connect).enter :is(.start-hero, .start-btns > .btn, .start-icons, .game-banner, .code-card, .seat-box, #lobbyOpts, #lobbyDesign, #lobbyPlay, .foot, .con-box) { animation: none !important; }
+/* Lichtblitz in der Tischfarbe, wenn es an den Tisch geht */
+.fxs-bloom { position: fixed; left: 50%; top: 46%; width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; z-index: 57; pointer-events: none; opacity: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(var(--acc), .42) 22%, rgba(var(--acc), .14) 50%, rgba(var(--acc), 0) 72%); mix-blend-mode: screen; will-change: transform, opacity; }
+html.fx-0 .fxs-bloom { display: none; }
+
+/* ---------- 2. Startseite: Dauer-Leben ---------- */
+/* eine Welle läuft alle paar Sekunden durch die Buchstaben (scale – das Wiegen aus fx-ui nutzt translate und rotate) */
+html.fx-2 .logo .fxu-ll { animation: fxu-ll-wob 3.2s ease-in-out calc(.9s + var(--i) * -.38s) infinite, fxs-hop 6.4s ease-in-out calc(2.6s + var(--i) * .09s) infinite; }
+@keyframes fxs-hop { 0%, 86%, 100% { scale: 1; } 90% { scale: 1.2 1.26; } 94% { scale: .94 .9; } 97% { scale: 1.03; } }
+html.fx-lite .logo .fxu-ll { animation: none; }
+/* runde Knöpfe unten: das Zahnrad dreht sich langsam, das Fragezeichen nickt */
+html.fx-2 .start-icons .icon-btn[data-act="settings"] svg { animation: fxs-gear 14s linear infinite; }
+html.fx-2 .start-icons .icon-btn[data-act="rules"] svg { animation: fxs-nod 4.2s ease-in-out infinite; }
+@keyframes fxs-gear { to { rotate: 360deg; } }
+@keyframes fxs-nod { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -14deg; } 88% { rotate: 10deg; } }
+@media (hover: hover) and (pointer: fine) {
+  html:not(.fx-0) .start-icons .icon-btn:hover svg { animation: fxs-gear .7s cubic-bezier(.3, 1.4, .5, 1) 1; }
+}
+
+/* ---------- 3. Lobby ---------- */
+/* Raumcode: Buchstabe für Buchstabe (die Spannen schreibt fx-screens.js; das Spiel überschreibt sie mit glattem Text) */
+.fxs-cl { display: inline-block; }
+html:not(.fx-0) .fxs-cl { transform-origin: 50% 70%; animation: fxs-cl-in .44s cubic-bezier(.25, 1.7, .45, 1) backwards; }
+@keyframes fxs-cl-in { 0% { opacity: 0; translate: 0 -.55em; scale: 2.1; rotate: -14deg; } 45% { opacity: 1; } }
+/* Plätze: wer beitritt, springt von oben herein und federt nach; danach wippen alle leicht versetzt */
+html:not(.fx-0) .seat.pop .av { animation: fxs-avin .66s cubic-bezier(.3, 1.2, .4, 1) backwards; }
+html.fx-2:not(.fx-lite) .seat .av { animation: fxs-bob 3.8s ease-in-out infinite; }
+html.fx-2:not(.fx-lite) .seat.pop .av { animation: fxs-avin .66s cubic-bezier(.3, 1.2, .4, 1) backwards, fxs-bob 3.8s ease-in-out .66s infinite; }
+html.fx-2:not(.fx-lite) .seat:nth-child(3n+2) .av { animation-delay: 0s, -1.3s; animation-duration: .66s, 4.3s; }
+html.fx-2:not(.fx-lite) .seat:nth-child(3n) .av { animation-delay: 0s, -2.5s; animation-duration: .66s, 3.4s; }
+html.fx-2:not(.fx-lite) .seat:not(.pop):nth-child(3n+2) .av { animation-delay: -1.3s; animation-duration: 4.3s; }
+html.fx-2:not(.fx-lite) .seat:not(.pop):nth-child(3n) .av { animation-delay: -2.5s; animation-duration: 3.4s; }
+@keyframes fxs-avin {
+  0% { opacity: 0; translate: 0 -46px; scale: .3 .5; rotate: -24deg; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  42% { opacity: 1; translate: 0 4px; scale: 1.22 .78; rotate: 4deg; animation-timing-function: ease-out; }
+  64% { translate: 0 -9px; scale: .93 1.1; rotate: -2deg; animation-timing-function: ease-in-out; }
+  84% { translate: 0 1px; scale: 1.04 .97; rotate: 0deg; }
+  100% { translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@keyframes fxs-bob { 0%, 100% { translate: 0 1.5px; rotate: -1.5deg; } 50% { translate: 0 -2.5px; rotate: 1.5deg; } }
+/* „Bot hinzufügen“: das Plus dreht sich einladend */
+html.fx-2 .seat.ghost .av > svg { animation: fxs-plus 3.6s cubic-bezier(.5, 0, .3, 1.4) infinite; }
+@keyframes fxs-plus { 0%, 62%, 100% { rotate: 0deg; scale: 1; } 80% { rotate: 90deg; scale: 1.25; } }
+/* Spiel-Banner: die beiden Karten schweben, der Pfeil stupst */
+html.fx-2:not(.fx-lite) .game-banner .g-card.back { animation: fxs-gc1 4.6s ease-in-out infinite; }
+html.fx-2:not(.fx-lite) .game-banner .g-card.fig { animation: fxs-gc2 4.6s ease-in-out -1.1s infinite; }
+@keyframes fxs-gc1 { 0%, 100% { translate: 0 0; rotate: -12deg; } 50% { translate: -2px -3px; rotate: -17deg; } }
+@keyframes fxs-gc2 { 0%, 100% { translate: 0 0; rotate: 9deg; } 50% { translate: 2px -4px; rotate: 14deg; } }
+html.fx-2 .game-banner .gb-go svg { animation: fxs-nudge 2.8s ease-in-out infinite; }
+@keyframes fxs-nudge { 0%, 60%, 100% { translate: 0 0; } 72% { translate: 5px 0; } 84% { translate: -1px 0; } }
+/* Gast wartet: der Host-Avatar hüpft mit den Punkten */
+html.fx-2 .wait .dots i { animation-duration: 1.1s; }
+
+/* ---------- 4. Blätter: der Bildschirm dahinter weicht zurück ---------- */
+/* nur Menü-Bildschirme – am Tisch misst Juice Rechtecke, dort bleibt alles an seinem Platz */
+html:not(.fx-0) :is(#start, #connect, #lobby) { transform-origin: 50% 38%; transition: scale .52s var(--ds-ease-spring, cubic-bezier(.34, 1.56, .64, 1)); }
+html.fx-1 body:has(.sheet-wrap.open:not(.closing)) :is(#start, #connect, #lobby) { scale: .97; transition: scale .34s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)); }
+html.fx-2 body:has(.sheet-wrap.open:not(.closing)) :is(#start, #connect, #lobby) { scale: .93; transition: scale .4s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)); }
+html.fx-lite :is(#start, #connect, #lobby) { transition: none; scale: none !important; }
+/* gewählte Kachel: Haken springt auf, Bild der Kachel schwebt */
+html.fx-2:not(.fx-lite) .game-tile[aria-checked="true"] .g-card.back { animation: fxs-gc1 3.8s ease-in-out infinite; }
+html.fx-2:not(.fx-lite) .game-tile[aria-checked="true"] .g-card.fig { animation: fxs-gc2 3.8s ease-in-out -.9s infinite; }
+
+/* ---------- 5. Tausch-Bildschirm ---------- */
+/* wer noch nicht bereit ist: die drei Punkte pulsieren; der Countdown atmet, kurz vor Schluss schneller */
+html:not(.fx-0) #swReady .pchip:not(.ok) i { animation: fxs-wait 1.2s ease-in-out infinite; }
+@keyframes fxs-wait { 0%, 100% { opacity: .35; scale: .85; } 50% { opacity: 1; scale: 1.15; } }
+html.fx-2 #swap .sw-label { animation: fxs-label 5s ease-in-out infinite; }
+html.fx-2 #swap .sw-label + .sw-row + .sw-label { animation-delay: -2.5s; }
+@keyframes fxs-label { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+</style>
+<style>
+/* fx-motion: was rund um eine Kartenbewegung mitfedert (fx-motion.js setzt nur Klassen und Variablen).
+ * Bewegt wird ausschließlich über die einzelnen Eigenschaften translate, rotate und scale – transform und opacity
+ * der Karten gehören Juice, .bob gehört dem Atmen. Auf .hc nur translate (rotate/scale würden dort um den Ursprung
+ * des Blatts drehen, weil Juice die Karte per transform verschiebt); Drehen und Stauchen sitzen auf der .card.
+ * Jede Regel hängt an html.fx-1 / html.fx-2 und verschwindet damit bei „Effekte aus“ und im Ruhig-Modus.
+ * Retriggerbare Animationen gibt es doppelt (…-b): fx-motion.js wechselt per Klasse fxm-alt zwischen beiden. */
+
+/* ---------- Landung in der Hand: einschnappen ----------
+ * Die echte Karte übernimmt vom Flug-Klon: flach gestaucht, schnellt hoch und schmal, dreht dabei aus dem
+ * geschlossenen Fächer (--fxm-r) in ihre Lage und wippt zweimal nach. */
+@keyframes fxm-pop {
+  0% { scale: 1.17 .85; rotate: var(--fxm-r, 0deg); translate: 0 5%; }
+  26% { scale: .92 1.11; rotate: calc(var(--fxm-r, 0deg) * -.42); translate: 0 -8%; }
+  50% { scale: 1.055 .955; rotate: calc(var(--fxm-r, 0deg) * .2); translate: 0 1.5%; }
+  74% { scale: .985 1.02; rotate: calc(var(--fxm-r, 0deg) * -.08); translate: 0 -1%; }
+  100% { scale: 1 1; rotate: 0deg; translate: 0 0; }
+}
+@keyframes fxm-pop-b {
+  0% { scale: 1.17 .85; rotate: var(--fxm-r, 0deg); translate: 0 5%; }
+  26% { scale: .92 1.11; rotate: calc(var(--fxm-r, 0deg) * -.42); translate: 0 -8%; }
+  50% { scale: 1.055 .955; rotate: calc(var(--fxm-r, 0deg) * .2); translate: 0 1.5%; }
+  74% { scale: .985 1.02; rotate: calc(var(--fxm-r, 0deg) * -.08); translate: 0 -1%; }
+  100% { scale: 1 1; rotate: 0deg; translate: 0 0; }
+}
+html.fx-1 .card.fxm-pop, html.fx-2 .card.fxm-pop { animation: fxm-pop .54s cubic-bezier(.3, .7, .4, 1) both; }
+html.fx-1 .card.fxm-pop.fxm-alt, html.fx-2 .card.fxm-pop.fxm-alt { animation-name: fxm-pop-b; }
+
+/* Nachbarn in der Hand: Welle nach außen – wegducken (--fxm-a: Richtung und Stärke), zurückschwingen. --fxm-d: Versatz */
+@keyframes fxm-rip {
+  0% { translate: 0 0; rotate: 0deg; }
+  28% { translate: calc(var(--fxm-a, 1) * 9%) 6%; rotate: calc(var(--fxm-a, 1) * 5.5deg); }
+  58% { translate: calc(var(--fxm-a, 1) * -3%) -3%; rotate: calc(var(--fxm-a, 1) * -2.4deg); }
+  80% { translate: calc(var(--fxm-a, 1) * 1%) .8%; rotate: calc(var(--fxm-a, 1) * .8deg); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes fxm-rip-b {
+  0% { translate: 0 0; rotate: 0deg; }
+  28% { translate: calc(var(--fxm-a, 1) * 9%) 6%; rotate: calc(var(--fxm-a, 1) * 5.5deg); }
+  58% { translate: calc(var(--fxm-a, 1) * -3%) -3%; rotate: calc(var(--fxm-a, 1) * -2.4deg); }
+  80% { translate: calc(var(--fxm-a, 1) * 1%) .8%; rotate: calc(var(--fxm-a, 1) * .8deg); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-rip, html.fx-2 .card.fxm-rip { animation: fxm-rip .5s cubic-bezier(.3, .6, .4, 1) var(--fxm-d, 0ms) both; }
+html.fx-1 .card.fxm-rip.fxm-alt, html.fx-2 .card.fxm-rip.fxm-alt { animation-name: fxm-rip-b; }
+
+/* ---------- Landung auf dem Tisch: was schon liegt, zittert kurz ---------- */
+@keyframes fxm-jolt {
+  0% { scale: 1; rotate: 0deg; }
+  22% { scale: .945; rotate: calc(var(--fxm-a, 1) * 3.2deg); }
+  52% { scale: 1.03; rotate: calc(var(--fxm-a, 1) * -1.8deg); }
+  78% { scale: .993; rotate: calc(var(--fxm-a, 1) * .6deg); }
+  100% { scale: 1; rotate: 0deg; }
+}
+@keyframes fxm-jolt-b {
+  0% { scale: 1; rotate: 0deg; }
+  22% { scale: .945; rotate: calc(var(--fxm-a, 1) * 3.2deg); }
+  52% { scale: 1.03; rotate: calc(var(--fxm-a, 1) * -1.8deg); }
+  78% { scale: .993; rotate: calc(var(--fxm-a, 1) * .6deg); }
+  100% { scale: 1; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-jolt, html.fx-2 .card.fxm-jolt { animation: fxm-jolt .4s ease-out both; }
+html.fx-1 .card.fxm-jolt.fxm-alt, html.fx-2 .card.fxm-jolt.fxm-alt { animation-name: fxm-jolt-b; }
+
+/* ---------- Nachziehstapel: Rückstoß gegen die Flugrichtung (--fxm-x / --fxm-y), dann federt er nach ---------- */
+@keyframes fxm-kick {
+  0% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  20% { translate: var(--fxm-x, 0px) var(--fxm-y, 5px); scale: 1.07 .92; rotate: -2.5deg; }
+  48% { translate: calc(var(--fxm-x, 0px) * -.5) calc(var(--fxm-y, 5px) * -.5); scale: .97 1.05; rotate: 1.6deg; }
+  74% { translate: calc(var(--fxm-x, 0px) * .2) calc(var(--fxm-y, 5px) * .2); scale: 1.012 .99; rotate: -.6deg; }
+  100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+}
+@keyframes fxm-kick-b {
+  0% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  20% { translate: var(--fxm-x, 0px) var(--fxm-y, 5px); scale: 1.07 .92; rotate: -2.5deg; }
+  48% { translate: calc(var(--fxm-x, 0px) * -.5) calc(var(--fxm-y, 5px) * -.5); scale: .97 1.05; rotate: 1.6deg; }
+  74% { translate: calc(var(--fxm-x, 0px) * .2) calc(var(--fxm-y, 5px) * .2); scale: 1.012 .99; rotate: -.6deg; }
+  100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+}
+html.fx-1 .fxm-kick, html.fx-2 .fxm-kick { animation: fxm-kick .44s ease-out both; }
+html.fx-1 .fxm-kick.fxm-alt, html.fx-2 .fxm-kick.fxm-alt { animation-name: fxm-kick-b; }
+
+/* ---------- Auswählen: die Karte wackelt beim Abheben, beim Ablegen setzt sie sich ---------- */
+@keyframes fxm-sel {
+  0% { rotate: 0deg; scale: 1 1; }
+  18% { rotate: -6deg; scale: .95 1.1; }
+  42% { rotate: 4.2deg; scale: 1.05 .98; }
+  64% { rotate: -2.2deg; scale: .99 1.015; }
+  84% { rotate: .9deg; scale: 1 1; }
+  100% { rotate: 0deg; scale: 1 1; }
+}
+@keyframes fxm-unsel {
+  0% { scale: 1 1; rotate: 0deg; }
+  35% { scale: 1.08 .9; rotate: 1.5deg; }
+  70% { scale: .98 1.03; rotate: -.6deg; }
+  100% { scale: 1 1; rotate: 0deg; }
+}
+html.fx-1 .card.fxm-sel, html.fx-2 .card.fxm-sel { animation: fxm-sel .5s ease-out both; }
+html.fx-1 .card.fxm-unsel, html.fx-2 .card.fxm-unsel { animation: fxm-unsel .3s ease-out both; }
+/* Nachbarn einer gewählten Karte rücken zur Seite, solange sie gewählt ist (Übergang: fx-cards.css, .hand > .hc) */
+html.fx-1 .hand > .hc, html.fx-2 .hand > .hc { transition: translate var(--ds-t-mid, .3s) var(--ds-ease-spring, cubic-bezier(.34, 1.56, .64, 1)); }
+html.fx-1 .hand > .hc.fxm-pl, html.fx-2 .hand > .hc.fxm-pl { translate: calc(var(--cw) * -.1) 0; }
+html.fx-1 .hand > .hc.fxm-pr, html.fx-2 .hand > .hc.fxm-pr { translate: calc(var(--cw) * .1) 0; }
+
+/* Schwaches Gerät: die Wellen ruhen (fx-motion.js löst sie dann gar nicht erst aus), Einschnappen bleibt */
+html.fx-lite .card.fxm-rip, html.fx-lite .card.fxm-jolt { animation: none; }
+
+</style>
+<style>
+/* fx-moments – Zugwechsel (Lichtkegel, Platz-Ring, Band „Du bist dran“, Rand-Glühen) und Finale (Sieg / Niederlage).
+ * Nur transform und opacity bewegen sich. Bei html.fx-0 (Effekte aus, Ruhig-Modus) ist alles weg. */
+html.fx-0 #fxmLayer, html.fx-0 #fxmTop, html.fx-0 #fxmEdge { display: none; }
+html:not(.fx-0) #fxmLayer, html:not(.fx-0) #fxmTop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; contain: strict; }
+html:not(.fx-0) #fxmLayer { z-index: 56; }
+html:not(.fx-0) #fxmTop { z-index: 59; }
+
+/* ---------- Rand-Glühen, solange ich dran bin: atmet in der Akzentfarbe, unten am stärksten (dort liegt die Hand) ---------- */
+html:not(.fx-0) #fxmEdge {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; opacity: 0;
+  box-shadow: inset 0 0 0 2px rgba(var(--acc, 255, 190, 80), .7), inset 0 0 26px 2px rgba(var(--acc, 255, 190, 80), .34), inset 0 -30px 44px -20px rgba(var(--acc, 255, 190, 80), .6);
+  transition: opacity var(--ds-t-mid, .32s) var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1));
+}
+html:not(.fx-0) #fxmEdge.on { opacity: 1; animation: fxm-breathe 2.4s ease-in-out .5s infinite; }
+html.fx-1 #fxmEdge { box-shadow: inset 0 0 0 2px rgba(var(--acc, 255, 190, 80), .6), inset 0 -24px 36px -20px rgba(var(--acc, 255, 190, 80), .5); }
+html.fx-lite #fxmEdge.on { animation: none; }
+@keyframes fxm-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+
+/* ---------- Lichtkegel: wandert zum Spieler, der dran ist ---------- */
+html:not(.fx-0) .fxm-beam {
+  position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, .5) 0, rgba(var(--acc, 255, 190, 80), .42) 16%, rgba(var(--acc, 255, 190, 80), .14) 44%, rgba(var(--acc, 255, 190, 80), 0) 68%);
+}
+html:not(.fx-0) .fxm-beam.me { background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, .42) 0, rgba(var(--acc, 255, 190, 80), .4) 18%, rgba(var(--acc, 255, 190, 80), .13) 46%, rgba(var(--acc, 255, 190, 80), 0) 70%); }
+
+/* ---------- Ring am Platz dessen, der dran ist: pulsiert nach außen wie ein Echolot ---------- */
+html:not(.fx-0) .fxm-halo {
+  position: absolute; box-sizing: border-box; pointer-events: none; border: 2px solid rgba(var(--acc, 255, 190, 80), .95);
+  box-shadow: 0 0 10px rgba(var(--acc, 255, 190, 80), .6);
+  animation: fxm-ping 1.6s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)) infinite;
+}
+html.fx-lite .fxm-halo { animation: none; opacity: .7; }
+@keyframes fxm-ping {
+  0% { transform: scale(.94); opacity: 0; }
+  14% { transform: scale(1); opacity: .95; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+/* ---------- Band „DU BIST DRAN“ ---------- */
+html:not(.fx-0) .fxm-turn { position: absolute; left: 0; width: 100%; height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+html:not(.fx-0) .fxm-turn-b {
+  position: relative; display: block; flex: none; overflow: hidden; transform-origin: 50% 50%; will-change: transform, opacity;
+  padding: 7px 22px 6px; border-radius: 6px;
+  background: var(--btn-bg, linear-gradient(180deg, #f8d573, #e9b33b)); color: var(--btn-ink, #241a02);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .4) inset, 0 8px 22px rgba(0, 0, 0, .5), 0 0 30px rgba(var(--acc, 255, 190, 80), .7);
+  animation: fxm-turn .88s both;
+}
+html:not(.fx-0) .fxm-turn-t {
+  display: block; white-space: nowrap; text-transform: uppercase; letter-spacing: .06em;
+  font: italic 900 21px/1.1 var(--f-head, "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif);
+}
+html:not(.fx-0) .fxm-turn.strong .fxm-turn-b { padding: 10px 30px 9px; animation-duration: 1.22s; animation-name: fxm-turn-strong; }
+html:not(.fx-0) .fxm-turn.strong .fxm-turn-t { font-size: 30px; }
+/* Lichtstreif läuft einmal über das Band */
+html:not(.fx-0) .fxm-turn-s {
+  position: absolute; top: -20%; bottom: -20%; left: 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(-130%) skewX(-18deg); animation: fxm-streak .5s ease-out .12s both;
+}
+/* Striche links und rechts schießen vom Band nach außen */
+html:not(.fx-0) .fxm-turn-l, html:not(.fx-0) .fxm-turn-r {
+  flex: 1 1 0; min-width: 0; max-width: 240px; height: 3px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--acc, 255, 190, 80), 0), rgba(var(--acc, 255, 190, 80), 1));
+  transform-origin: 100% 50%; animation: fxm-wing .6s var(--ds-ease-out, cubic-bezier(.2, .8, .2, 1)) .1s both;
+}
+html:not(.fx-0) .fxm-turn-r { transform-origin: 0 50%; background: linear-gradient(270deg, rgba(var(--acc, 255, 190, 80), 0), rgba(var(--acc, 255, 190, 80), 1)); }
+@keyframes fxm-turn {
+  0% { transform: scale(.25, 1.6) skewX(-8deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  17% { transform: scale(1.13, .9) skewX(-8deg); opacity: 1; }
+  29% { transform: scale(.96, 1.05) skewX(-8deg); }
+  40% { transform: scale(1) skewX(-8deg); }
+  74% { transform: scale(1) skewX(-8deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  100% { transform: translateY(34px) scale(.7, .8) skewX(-8deg); opacity: 0; }
+}
+@keyframes fxm-turn-strong {
+  0% { transform: scale(.2, 2) skewX(-8deg) rotate(-3deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  12% { transform: scale(1.2, .86) skewX(-8deg) rotate(-3deg); opacity: 1; }
+  21% { transform: scale(.94, 1.08) skewX(-8deg) rotate(-3deg); }
+  30% { transform: scale(1.03, .98) skewX(-8deg) rotate(-3deg); }
+  38% { transform: scale(1) skewX(-8deg) rotate(-3deg); }
+  80% { transform: scale(1) skewX(-8deg) rotate(-3deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  100% { transform: translateY(44px) scale(.6, .75) skewX(-8deg) rotate(-3deg); opacity: 0; }
+}
+@keyframes fxm-streak { to { transform: translateX(330%) skewX(-18deg); } }
+@keyframes fxm-wing {
+  0% { transform: scaleX(0); opacity: 0; }
+  30% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(.2); opacity: 0; }
+}
+
+/* ---------- Finale: großes Wort ---------- */
+html:not(.fx-0) .fxm-word { position: absolute; left: 0; width: 100%; height: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+html:not(.fx-0) .fxm-word-t {
+  display: block; white-space: nowrap; text-transform: uppercase; will-change: transform, opacity;
+  font: italic 900 var(--fxm-fs, 96px)/1 var(--f-head, "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif); letter-spacing: .01em;
+  padding: .08em .18em;
+}
+/* Sieg: Gold-Verlauf, dunkle Kante, Schein – schlägt aus dreifacher Größe ein und federt nach */
+html:not(.fx-0) .fxm-word.win .fxm-word-t {
+  color: #fff6d6;
+  background: linear-gradient(180deg, #ffffff 8%, rgb(var(--acc, 255, 200, 90)) 52%, #b9560b 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .045em 0 rgba(20, 8, 0, .85)) drop-shadow(0 0 .2em rgba(var(--acc, 255, 190, 80), .85));
+  animation: fxm-slam .62s both;
+}
+html:not(.fx-0) .fxm-word.win.out .fxm-word-t { animation: fxm-fly .34s cubic-bezier(.5, 0, .8, .3) both; }
+/* dazwischen: wie Sieg, aber kleiner und ohne Nachfedern */
+html:not(.fx-0) .fxm-word.mid .fxm-word-t {
+  font-size: calc(var(--fxm-fs, 96px) * .72); color: #fff;
+  text-shadow: 0 .05em 0 rgba(0, 0, 0, .7), 0 0 .3em rgba(var(--acc, 255, 190, 80), .8);
+  animation: fxm-slam .5s both;
+}
+html:not(.fx-0) .fxm-word.mid.out .fxm-word-t { animation: fxm-fly .3s cubic-bezier(.5, 0, .8, .3) both; }
+/* Niederlage: grau, schwer, schief – fällt von oben, prallt einmal hart auf, sinkt dann weg */
+html:not(.fx-0) .fxm-word.lose .fxm-word-t {
+  color: #cfc9c0; letter-spacing: .05em;
+  background: linear-gradient(180deg, #e6e1d8 10%, #9a948c 55%, #55504a 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .06em 0 rgba(0, 0, 0, .9)) drop-shadow(0 .14em .12em rgba(0, 0, 0, .55));
+  animation: fxm-fall .78s both;
+}
+html:not(.fx-0) .fxm-word.lose.out .fxm-word-t { animation: fxm-sink .7s cubic-bezier(.6, 0, .9, .5) both; }
+@keyframes fxm-slam {
+  0% { transform: scale(3.4) rotate(-9deg); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  30% { transform: scale(.86) rotate(-4deg); opacity: 1; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  48% { transform: scale(1.13) rotate(-4deg); }
+  66% { transform: scale(.97) rotate(-4deg); }
+  100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+}
+@keyframes fxm-fly {
+  0% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  100% { transform: translateY(-70px) scale(.55) rotate(-4deg); opacity: 0; }
+}
+@keyframes fxm-fall {
+  0% { transform: translateY(-340px) rotate(2deg) scale(1.05); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  12% { opacity: 1; }
+  36% { transform: translateY(0) rotate(-3deg) scale(1.08, .86); opacity: 1; animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  52% { transform: translateY(-22px) rotate(-3deg) scale(.98, 1.03); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  68% { transform: translateY(0) rotate(-3deg) scale(1.03, .95); }
+  80% { transform: translateY(-5px) rotate(-3deg) scale(1); }
+  100% { transform: translateY(0) rotate(-3deg) scale(1); opacity: 1; }
+}
+@keyframes fxm-sink {
+  0% { transform: translateY(0) rotate(-3deg) scale(1); opacity: 1; }
+  100% { transform: translateY(90px) rotate(-7deg) scale(.9); opacity: 0; }
+}
+
+/* Sieg: Blitz und Strahlenkranz hinter dem Wort */
+html:not(.fx-0) .fxm-flash {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 26%, rgba(255, 255, 255, .85) 0, rgba(var(--acc, 255, 190, 80), .5) 26%, rgba(var(--acc, 255, 190, 80), 0) 66%);
+  animation: fxm-flash .75s ease-out .14s both;
+}
+@keyframes fxm-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+html:not(.fx-0) .fxm-rays {
+  position: absolute; left: 50%; width: 150vmin; height: 150vmin; margin: -75vmin 0 0 -75vmin; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--acc, 255, 190, 80), .34) 0deg 7deg, rgba(var(--acc, 255, 190, 80), 0) 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .55) 22%, transparent 62%); mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .55) 22%, transparent 62%);
+  will-change: transform, opacity; animation: fxm-rays 2.3s linear .16s both;
+}
+@keyframes fxm-rays {
+  0% { transform: scale(.3) rotate(0deg); opacity: 0; }
+  10% { transform: scale(1.05) rotate(6deg); opacity: 1; }
+  60% { opacity: .8; }
+  100% { transform: scale(1.15) rotate(58deg); opacity: 0; }
+}
+
+/* Karten-Fontäne */
+html:not(.fx-0) .fxm-card {
+  position: absolute; left: -23px; top: -32px; width: 46px; height: 64px; border-radius: 6px; pointer-events: none; will-change: transform;
+  background: linear-gradient(160deg, #ffffff, #efe9dc); color: #1c1c20;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 6px 14px rgba(0, 0, 0, .4), 0 0 14px rgba(var(--acc, 255, 190, 80), .5);
+  display: flex; align-items: center; justify-content: center;
+}
+html:not(.fx-0) .fxm-card.red { color: #c8202c; }
+html:not(.fx-0) .fxm-card svg { width: 26px; height: 26px; display: block; }
+@media (min-width: 900px) { html:not(.fx-0) .fxm-card { left: -29px; top: -40px; width: 58px; height: 80px; border-radius: 8px; } html:not(.fx-0) .fxm-card svg { width: 32px; height: 32px; } }
+
+/* Niederlage: die Welt verliert die Farbe (Sättigung weg, dunkler Rand), später kehrt sie halb zurück */
+html.fx-0 .fxm-wash { display: none; }
+html:not(.fx-0) .fxm-wash {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; z-index: 58;
+  background: #808080; mix-blend-mode: saturation;
+  animation: fxm-wash .45s ease-out both;
+}
+html:not(.fx-0) .fxm-wash::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .5) 100%); mix-blend-mode: normal; }
+html:not(.fx-0) .fxm-wash.plain { mix-blend-mode: normal; background: rgba(28, 30, 34, .42); }
+html:not(.fx-0) .fxm-wash.ease { animation: fxm-wash-out 1.4s ease-in-out both; }
+@keyframes fxm-wash { from { opacity: 0; } to { opacity: .92; } }
+@keyframes fxm-wash-out { from { opacity: .92; } to { opacity: .3; } }
+
+/* Plätze poppen einzeln (die Verzögerung je Zeile setzt fx-moments.js als animation-delay direkt an der Zeile) */
+html:not(.fx-0) .over[data-fxm].open .rank.drop-in, html:not(.fx-0) .over[data-fxm].open .dk-place.drop-in {
+  animation-name: fxm-rank; animation-duration: .52s; animation-timing-function: var(--ds-ease-spring, cubic-bezier(.34, 1.56, .64, 1)); animation-fill-mode: backwards;
+}
+html:not(.fx-0) .over[data-fxm="lose"].open .rank.drop-in, html:not(.fx-0) .over[data-fxm="lose"].open .dk-place.drop-in { animation-name: fxm-rank-dull; animation-timing-function: cubic-bezier(.3, .9, .4, 1); }
+@keyframes fxm-rank {
+  0% { opacity: 0; transform: translateX(-34px) scale(.7); }
+  55% { opacity: 1; transform: translateX(4px) scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes fxm-rank-dull {
+  0% { opacity: 0; transform: translateY(-22px) scale(1.04); }
+  60% { opacity: 1; transform: translateY(3px) scale(1, .96); }
+  100% { opacity: 1; transform: none; }
+}
 
 </style>
 </head>
@@ -3538,7 +3957,7 @@ html:not(.fx-0) .over.open.shown .over-btns > .btn, html:not(.fx-0) .over.open.s
         <button class="icon-btn round" data-act="rules" aria-label="Regeln"><svg viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
         <button class="icon-btn round" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </div>
-      <div class="build">Version 2026-12-11 02:40</div>
+      <div class="build">Version 2026-12-11 05:50</div>
       </div>
     </div>
   </section>
@@ -8863,15 +9282,20 @@ var Juice = (function () {
 
   /* Federn [k, c] bei Masse 1 (Tabelle 2.2). calm ersetzt im Ruhig-Modus alle anderen. */
   var PRESET = {
-    snap: [700, 38], soft: [260, 26], lift: [520, 22], follow: [1800, 80], tilt: [380, 20],
-    wobble: [900, 18], stamp: [300, 20], calm: [1600, 80], shake: [4900, 34]
+    snap: [700, 38], soft: [260, 26], lift: [520, 22], follow: [1150, 54], tilt: [300, 14],
+    wobble: [900, 18], stamp: [300, 20], calm: [1600, 80], shake: [4900, 34],
+    /* zweite Runde: hand = Umsortieren mit sichtbarem Überschwingen, thump = Nachwippen nach der Landung,
+     * sway = Auspendeln der 3D-Neigung nach Flug und Ziehen */
+    hand: [470, 24], thump: [440, 16], sway: [260, 12]
   };
   var CH = ['x', 'y', 'r', 's', 'sx', 'sy', 'rx', 'ry', 'o', 'lift'];
   var DEF = { s: 1, sx: 1, sy: 1, o: 1 };
   /* Ruhe: Abstand zum Ziel und Tempo (je Sekunde) klein genug – dann wird exakt aufs Ziel gesetzt */
   var EPS = { x: .1, y: .1, r: .05, rx: .05, ry: .05, s: .001, sx: .001, sy: .001, o: .003, lift: .003 };
   var VEPS = { x: 2, y: 2, r: 2, rx: 2, ry: 2, s: .02, sx: .02, sy: .02, o: .05, lift: .05 };
-  var STEP = 1 / 240;
+  var STEP = 1 / 240, ANT = .17;
+  /* Schalter von außen (fx-motion.js): tilt = 3D-Neigung im Flug – auf schwachen Geräten und Stufe „normal“ aus */
+  var CFG = { tilt: true };
 
   /* ---------- Ruhig-Modus: prefers-reduced-motion oder Einstellung „Bewegung: Ruhig“ (je Gerät) ---------- */
   var mq = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -8905,6 +9329,18 @@ var Juice = (function () {
     inQuad: function (t) { return t * t; },
     inOutCubic: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   };
+  /* Flug mit Federende: weicher Anlauf (k^1,3), dann schießt die Karte über das Ziel hinaus und setzt sich bei
+   * k = 1 genau darauf – das Überschwingen liegt IM Flug, die Promise löst also nicht später auf als bisher.
+   * q = Überschwingen als Anteil der Strecke. Maximum von outBack: 4·c³ / (27·(c+1)²) -> c per Bisektion. */
+  function backC(q) {
+    var lo = 0, hi = 3, i, m;
+    for (i = 0; i < 14; i++) { m = (lo + hi) / 2; if (4 * m * m * m / (27 * (m + 1) * (m + 1)) < q) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function springEase(q) {
+    var c1 = backC(q), c3 = c1 + 1;
+    return function (k) { var u = Math.pow(k, 1.3) - 1; return 1 + c3 * u * u * u + c1 * u * u; };
+  }
 
   /* ---------- Körper ---------- */
   function Body(node, opt) {
@@ -9094,6 +9530,11 @@ var Juice = (function () {
       if (ch === 'y' && w.arc) v -= w.arc * sn;
       if (ch === 'r' && w.spin) v += w.spin * sn;
       if (ch === 's' && w.bump) v += w.bump * sn;
+      /* Anlauf: im ersten Sechstel holt die Karte kurz gegen die Flugrichtung aus */
+      if (w.ant && k < ANT && (ch === 'x' || ch === 'y')) v -= (ch === 'x' ? w.ant.x : w.ant.y) * Math.sin(Math.PI * k / ANT);
+      /* 3D-Neigung in Flugrichtung: am stärksten in der schnellen Mitte, am Ziel 0 (dort pendelt die Feder aus) */
+      if (ch === 'rx' && w.tx) v += w.tx * sn;
+      if (ch === 'ry' && w.ty && !w.flip) v += w.ty * sn;
       p[ch] = v;
     }
   }
@@ -9106,11 +9547,20 @@ var Juice = (function () {
     }
     if (!quiet && !reduced()) {
       if (w.land > 0) {
-        b.p.sx = 1 + .06 * w.land; b.p.sy = 1 - .06 * w.land;
+        /* Aufschlag: deutlich stauchen (kurz gehalten = Treffer-Bild), dann wippt die Karte nach; dazu ein kleiner
+         * Dreh-Ruck in Flugrichtung und die 3D-Neigung pendelt aus. Läuft nach der Promise weiter. */
+        var L = Math.min(w.land, 1.8), sq = .11 * L, TH = PRESET.thump, SW = PRESET.sway;
+        b.p.sx = 1 + sq; b.p.sy = 1 - sq;
         b.t.sx = 1; b.t.sy = 1; b.v.sx = b.v.sy = 0;
-        b.hold.sx = b.hold.sy = 50;
-        b.k.sx = b.k.sy = PRESET.lift[0]; b.c.sx = b.c.sy = PRESET.lift[1];
+        b.hold.sx = b.hold.sy = 40;
+        b.k.sx = b.k.sy = TH[0]; b.c.sx = b.c.sy = TH[1];
         b.on.sx = b.on.sy = true;
+        if (w.dir) {
+          /* hold 1 ms: im Bild der Landung steht die Karte noch genau am Ziel (wer auf die Promise wartet, misst dort) */
+          b.v.r = w.dir * 70 * L; b.k.r = TH[0]; b.c.r = TH[1]; b.on.r = true; b.hold.r = 1;
+          if (b.d3 && w.tx) { b.v.rx = -w.tx * 16; b.k.rx = SW[0]; b.c.rx = SW[1]; b.on.rx = true; b.hold.rx = 1; }
+          if (b.d3 && w.ty && !w.flip) { b.v.ry = -w.ty * 16; b.k.ry = SW[0]; b.c.ry = SW[1]; b.on.ry = true; b.hold.ry = 1; }
+        }
       }
       if (w.flip && w.own.ry) { b.v.ry = -245; b.k.ry = PRESET.lift[0]; b.c.ry = PRESET.lift[1]; b.on.ry = true; }
     }
@@ -9134,6 +9584,7 @@ var Juice = (function () {
     var w = {
       el: 0, delay: opt.delay || 0, dur: Math.max(1, opt.dur || 300), ease: EASE[opt.ease] || opt.ease || EASE.outCubic,
       from: from, to: to, ch: {}, own: {}, arc: 0, spin: 0, bump: 0, liftArc: 0, flip: false, herm: null, land: 0,
+      ant: null, tx: 0, ty: 0, dir: 0,
       onLand: opt.onLand || null, onStart: opt.onStart || null, onEnd: opt.onEnd || null, remove: !!opt.remove, started: false
     };
     for (var ch in to) { w.ch[ch] = 1; w.own[ch] = 1; }
@@ -9224,33 +9675,48 @@ var Juice = (function () {
       f.rx = t.rx = 0;
     } else {
       o2.dur = opt.dur || clamp(220 + dist * .35, 260, 460);
-      o2.ease = opt.ease || 'outCubic';
-      ex.arc = opt.arc != null ? opt.arc : Math.min(70, dist * .16);
-      ex.spin = opt.spin != null ? opt.spin : (t.x >= f.x ? 1 : -1) * (8 + Math.random() * 10);
+      var dx = t.x - f.x, dy = t.y - f.y, ux = dist > 1 ? dx / dist : 0, uy = dist > 1 ? dy / dist : 0, far = Math.min(1, dist / 220);
+      var sgn = dx >= 0 ? 1 : -1;
+      /* Federende: bis zu 16 px über das Ziel hinaus (höchstens 10 % der Strecke); eigene ease bleibt, wie sie ist */
+      o2.ease = opt.ease || (opt.vel || dist < 6 ? 'outCubic' : springEase(clamp(16 / dist, .014, .1)));
+      ex.arc = opt.arc != null ? opt.arc : Math.min(84, dist * .19);
+      ex.spin = opt.spin != null ? opt.spin : sgn * (10 + Math.random() * 12);
+      /* Schräglage in Flugrichtung – auch dort, wo der Aufrufer den zufälligen Drall abgeschaltet hat */
+      ex.spin += (opt.lean != null ? opt.lean : 7) * ux * far;
       ex.liftArc = opt.lift != null ? opt.lift : 1;
-      ex.bump = opt.flip ? .12 : .06;
+      ex.bump = (opt.flip ? .14 : .1) * (.4 + .6 * far);
+      ex.dir = sgn * far;
+      if (!opt.ease && !opt.vel && dist > 40) { var an = Math.min(11, dist * .05); ex.ant = { x: ux * an, y: uy * an }; }
+      /* 3D-Neigung nur für die Karte, die allein oder als letzte eines Stroms fliegt: Mitläufer (still) bleiben flach –
+       * beim Austeilen wären sonst Dutzende geneigte Ebenen zugleich unterwegs (2.10) */
+      if (!opt.still && CFG.tilt) { ex.tx = -uy * 15 * far; ex.ty = ux * 17 * far; }
       if (opt.flip) { ex.flip = true; f.ry = 180; t.ry = 0; ex.liftArc = Math.max(.8, ex.liftArc); }
       if (opt.vel) { ex.herm = { vx: opt.vel.vx, vy: opt.vel.vy }; ex.arc = opt.arc || 0; }
     }
     return makeTween(b, f, t, o2, ex);
   }
 
-  /* ---------- Ziehen ---------- */
+  /* ---------- Ziehen ----------
+   * Die Karte hängt am Finger wie an einem Faden: Sie folgt mit etwas Trägheit (follow), kippt und dreht sich nach
+   * dem Tempo (bis ±24°) und pendelt beim Anhalten weich aus (tilt). */
+  var GRAB_S = 1.15;
   function grab(b, x, y, t) {
     takeOver(b);
     b.glLive = true; b.shFix = null;
     b.g = { ox: b.p.x - x, oy: b.p.y - y, lx: x, ly: y, lt: t, vx: 0, vy: 0, mt: clock(), mag: null, R: 0 };
-    to(b, { s: 1.12, lift: 1 }, 'lift');
+    to(b, { s: GRAB_S, lift: 1 }, 'lift');
+    /* Zupfen: die Karte schnappt mit einem kleinen Ruck an den Finger */
+    if (!reduced()) kick(b, { s: 1.1, r: (Math.random() < .5 ? -1 : 1) * 60 });
     wake(b);
   }
   function aim(b) {
-    var g = b.g, tx = g.lx + g.ox, ty = g.ly + g.oy, s = 1.12, r = 0, calm = reduced(), sn = 0;
+    var g = b.g, tx = g.lx + g.ox, ty = g.ly + g.oy, s = GRAB_S, r = 0, calm = reduced(), sn = 0;
     if (g.mag) {
       var M = g.mag, cx = M.x + M.w / 2, cy = M.y + M.h / 2, dx = cx - g.lx, dy = cy - g.ly, d = Math.sqrt(dx * dx + dy * dy);
       if (d < g.R) {
         var q = 1 - d / g.R, m = .35 * q * q;
         tx += dx * m; ty += dy * m;
-        s = 1.12 - .12 * Math.min(1, q * 1.6) + (M.s ? (M.s - 1) * q : 0);
+        s = GRAB_S - (GRAB_S - 1) * Math.min(1, q * 1.6) + (M.s ? (M.s - 1) * q : 0);
         r = (M.r || 0) * Math.min(1, q * 1.4);
         /* Einrasten (M.snap): in der inneren Hälfte sitzt die Karte fast genau dort, wo sie landen wird – in
          * Feldgröße und Schräglage; außen zieht der Magnet weich (35 %). Kurzer Übergang statt Sprung (q .45–.6). */
@@ -9272,7 +9738,7 @@ var Juice = (function () {
     to(b, { x: tx, y: ty }, 'follow');
     to(b, { s: s }, 'lift');
     if (calm) to(b, { r: 0, rx: 0, ry: 0 }, 'tilt');
-    else { var tl = 1 - .7 * sn; to(b, { r: r + clamp(g.vx * 9, -14, 14) * tl, ry: clamp(g.vx * 6, -10, 10) * tl, rx: clamp(-g.vy * 6, -10, 10) * tl }, 'tilt'); }
+    else { var tl = 1 - .7 * sn; to(b, { r: r + clamp(g.vx * 15, -24, 24) * tl, ry: clamp(g.vx * 13, -20, 20) * tl, rx: clamp(-g.vy * 13, -18, 18) * tl }, 'tilt'); }
   }
   function move(b, x, y, t) {
     var g = b && b.g;
@@ -9309,7 +9775,7 @@ var Juice = (function () {
   }
   /* Mitläufer bei Mehrfachauswahl: folgt dem Anführer im Abstand (dx, dy), Feder trail (600 − 15 % je Platz) */
   function trail(b, leader, dx, dy, i) {
-    b.lead = leader ? { b: leader, dx: dx, dy: dy, kc: [600 * Math.max(.4, 1 - .15 * (i || 0)), 40] } : null;
+    b.lead = leader ? { b: leader, dx: dx, dy: dy, kc: [460 * Math.max(.4, 1 - .15 * (i || 0)), 26] } : null;
     if (leader) wake(b);
   }
   function stepLead(b) {
@@ -9341,7 +9807,7 @@ var Juice = (function () {
     var b = body(node, null, { fx: true });
     kick(b, { x: (Math.random() < .5 ? -1 : 1) * Math.min(6, px || 4) * 70 }, 'shake');
   }
-  /* Hand neu ordnen: je Knoten Ziel {x, y, r} per snap, 15 ms Versatz vom Loch nach außen */
+  /* Hand neu ordnen: je Knoten Ziel {x, y, r} per Feder hand (schwingt sichtbar über), 18 ms Versatz vom Loch nach außen */
   function reflow(nodes, tfs, gap) {
     var calm = reduced();
     for (var i = 0; i < nodes.length; i++) {
@@ -9351,11 +9817,11 @@ var Juice = (function () {
       if (b.t.x === tf.x && b.t.y === tf.y && b.t.r === tf.r && !b.on.x && !b.on.y && !b.on.r) {
         if (b.p.x === tf.x && b.p.y === tf.y && b.p.r === tf.r) continue;
       }
-      var dl = gap == null || gap < 0 || calm ? 0 : Math.min(180, Math.abs(i - gap) * 15);
-      if (dl) later(dl, aimFn(b, tf)); else to(b, { x: tf.x, y: tf.y, r: tf.r }, 'snap');
+      var dl = gap == null || gap < 0 || calm ? 0 : Math.min(200, Math.abs(i - gap) * 18);
+      if (dl) later(dl, aimFn(b, tf)); else to(b, { x: tf.x, y: tf.y, r: tf.r }, 'hand');
     }
   }
-  function aimFn(b, tf) { return function () { if (b._rf === tf) to(b, { x: tf.x, y: tf.y, r: tf.r }, 'snap'); }; }
+  function aimFn(b, tf) { return function () { if (b._rf === tf) to(b, { x: tf.x, y: tf.y, r: tf.r }, 'hand'); }; }
 
   /* ---------- Zeit: warten, später, beschleunigen, alles beenden ---------- */
   function wait(ms) {
@@ -9468,7 +9934,7 @@ var Juice = (function () {
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') finishAll(); });
 
   return {
-    PRESET: PRESET,
+    PRESET: PRESET, cfg: CFG,
     body: body, to: to, kick: kick, set: set, on: onRest,
     fly: fly, tween: tween, card: card,
     grab: grab, move: move, magnet: magnet, release: release, trail: trail,
@@ -20244,10 +20710,14 @@ var FX = (function () {
 
 </script>
 <script>
-/* fx-atmo – Atmosphäre für den ganzen Bildschirm: gemalter Farbwirbel (WebGL, klein gerechnet und hochgezogen),
- * Vignette, Filmkorn, Staub im Licht, ein Lichtkegel für den Spieler am Zug und kurze Stöße (Blitz, Farbsaum, Zoom)
- * bei großen Momenten. Alles hängt hinter den Karten bzw. als hauchdünne Schicht darüber – das Spiel merkt davon nichts.
- * Stufe 0: nichts. Stufe 1: sparsam (kleiner, langsamer, kein Korn, kein echter Farbsaum). Stufe 2: alles. */
+/* fx-atmo – Atmosphäre für den ganzen Bildschirm: gemalter Farbwirbel in zwei Tiefen (WebGL, halbe Auflösung,
+ * hochgezogen) mit Relief-Licht, Korn und Dithering; am Spieltisch wird derselbe Wirbel zur wandernden Licht-und-
+ * Schatten-Karte auf dem Tischbild. Dazu Vignette, Staub im Licht, ein Lichtkegel für den Spieler am Zug und kurze
+ * Stöße (Blitz, Farbsaum, Zoom) bei großen Momenten. Der Wirbel reagiert auf das Spiel: Wellen dort, wo Karten
+ * landen, Flamme beim Verbrennen, Farbrausch beim Sieg, Grau beim Verlieren, warmes Licht wenn man dran ist,
+ * Schwung beim Bildschirmwechsel. Alles hängt hinter den Karten bzw. als hauchdünne Schicht darüber.
+ * Stufe 0: nichts. Stufe 1: sparsam (kleiner, langsamer, weniger Korn, kein echter Farbsaum). Stufe 2: alles.
+ * Bremse (fx-lite): im Menü ein stehendes Bild, am Tisch ruht der Wirbel ganz. */
 (function () {
   'use strict';
   var win = window, doc = document, root = doc.documentElement, FX = win.FX;
@@ -20286,75 +20756,190 @@ var FX = (function () {
   function baseTone() {
     try { return hex(win.getComputedStyle(root).getPropertyValue('--bg0')) || [29, 34, 38]; } catch (e) { return [29, 34, 38]; }
   }
+  /* Farbton um deg Grad drehen (0…1 je Kanal) – für die zweite, verwandte Farbe neben dem Akzent */
+  function hueTurn(c, deg) {
+    var a = deg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), r = c[0], g = c[1], b = c[2];
+    return [
+      clamp(r * (.299 + .701 * co + .168 * si) + g * (.587 - .587 * co + .330 * si) + b * (.114 - .114 * co - .497 * si), 0, 1),
+      clamp(r * (.299 - .299 * co - .328 * si) + g * (.587 + .413 * co + .035 * si) + b * (.114 - .114 * co + .292 * si), 0, 1),
+      clamp(r * (.299 - .300 * co + 1.25 * si) + g * (.587 - .588 * co - 1.05 * si) + b * (.114 + .886 * co - .203 * si), 0, 1)
+    ];
+  }
   var light = false;                       /* heller Tisch (ruhig)? Dann dunkler Staub, zarte Vignette */
-  var pal = new Float32Array(9), palT = new Float32Array(9), palReady = false;
-  var HOT = [.42, .05, .02, 1, .5, .08, .82, .14, .04];   /* Feuer: beim Verbrennen kippt der Wirbel kurz dorthin */
+  /* vier Farben: Schatten, Grund, Akzent, Glanz */
+  var NP = 12, pal = new Float32Array(NP), palT = new Float32Array(NP), palReady = false;
+  var HOT = [.30, .03, .01, .62, .10, .02, 1, .42, .06, 1, .78, .32];   /* Feuer: beim Verbrennen kippt der Wirbel kurz dorthin */
+  /* Menü-Farben des neuen Designs (Start, Verbinden, Lobby): fast schwarzer Grund --ds-bg und Glutfarbe --ds-acc-rgb
+   * („r, g, b“, je Spiel anders). Fehlen die Variablen, gilt überall die Tisch-Palette. */
+  var dsKey = '';
+  function dsColors() {
+    try {
+      var cs = win.getComputedStyle(doc.body), bg = hex(cs.getPropertyValue('--ds-bg')), ac = hex(cs.getPropertyValue('--ds-acc-rgb'));
+      return bg && ac ? [bg, ac] : null;
+    } catch (e) { return null; }
+  }
   function readColors() {
-    var b = baseTone(), a = FX.accent(), i;
+    var ds = play ? null : dsColors(), i;
+    dsKey = ds ? ds[0].join() + '|' + ds[1].join() : '';
+    if (ds) {
+      /* Glut im Schwarz: Grund bleibt nahezu schwarz, die Schlieren glimmen dunkel in der Glutfarbe, nur die Adern leuchten */
+      var g = [ds[0][0] / 255, ds[0][1] / 255, ds[0][2] / 255], c = [ds[1][0] / 255, ds[1][1] / 255, ds[1][2] / 255], c2 = hueTurn(c, -10);
+      light = (ds[0][0] * .299 + ds[0][1] * .587 + ds[0][2] * .114) / 255 > .6;
+      back.classList.toggle('fxa-light', light);
+      top.classList.toggle('fxa-light', light);
+      for (i = 0; i < 3; i++) {
+        palT[i] = g[i] * .45;
+        palT[3 + i] = g[i] * 1.15 + c[i] * .012;
+        palT[6 + i] = g[i] * 1.2 + c[i] * .15;
+        palT[9 + i] = mix(g[i], c2[i], .8);
+      }
+      if (!palReady) { pal.set(palT); palReady = true; }
+      dirty = true;
+      start();
+      return;
+    }
+    var b = baseTone(), a = FX.accent();
     var lum = (b[0] * .299 + b[1] * .587 + b[2] * .114) / 255;
     light = lum > .6;
     back.classList.toggle('fxa-light', light);
     top.classList.toggle('fxa-light', light);
+    var B = [b[0] / 255, b[1] / 255, b[2] / 255], A = [a[0] / 255, a[1] / 255, a[2] / 255];
+    var A2 = hueTurn(A, -8), B2 = hueTurn(B, 22);        /* Nachbarfarben: der Wirbel wird reicher als nur „Grund + Akzent“ */
+    /* sehr dunkle Tische (Nacht, Dunkel) bekommen etwas Grundhelligkeit, sonst säuft der Wirbel ab */
+    var lift = light ? 0 : clamp(.16 - lum, 0, .16) * .55;
+    var mxB = Math.max(B[0], B[1], B[2], .001), lf;
     for (i = 0; i < 3; i++) {
-      var bb = b[i] / 255, aa = a[i] / 255;
+      lf = lift * (.35 + .95 * B[i] / mxB);            /* Aufhellung im Farbton des Tischs, nicht grau */
       if (light) {
-        palT[i] = mix(bb, aa, .1) * .93;                         /* Schatten */
-        palT[3 + i] = mix(bb, aa, .42);            /* Akzent-Schlieren */
-        palT[6 + i] = Math.min(1, bb * 1.04);      /* Licht */
+        palT[i] = mix(B[i], A[i], .16) * .88;            /* Schatten */
+        palT[3 + i] = B[i] * .985;                       /* Grund */
+        palT[6 + i] = mix(B[i], A2[i], .34);             /* Akzent-Schlieren */
+        palT[9 + i] = Math.min(1, B[i] * 1.06 + .02);    /* Glanz */
       } else {
-        palT[i] = bb * .42 + .01;
-        palT[3 + i] = mix(bb, aa, .62) * .86;
-        palT[6 + i] = Math.min(1, bb * 1.25 + aa * .1 + .03);
+        palT[i] = B2[i] * .3 + lf * .3 + .006;                          /* Schatten: tief, Farbton leicht gedreht */
+        palT[3 + i] = B[i] * .8 + lf;                                   /* Grund */
+        palT[6 + i] = mix(Math.min(1, B[i] * 1.25 + lf * 2), A[i], lift > .02 ? .1 : .2);  /* Schlieren: heller, ein Schuss Akzent */
+        palT[9 + i] = mix(B[i], A2[i], .8) * .92;                              /* Adern: leuchtender Akzent, nur dünn */
       }
     }
+    if (!light) {
+      /* die großen Schlieren-Flächen bleiben dunkel genug für helle Schrift darauf */
+      var lc = palT[6] * .299 + palT[7] * .587 + palT[8] * .114;
+      if (lc > .27) for (i = 6; i < 9; i++) palT[i] *= .27 / lc;
+    }
     if (!palReady) { pal.set(palT); palReady = true; }
+    dirty = true;
     start();
   }
 
   /* ---------- Zustand des Wirbels (alles federt weich zurück) ---------- */
-  var S = { t: Math.random() * 40, spin: 0, kick: 0, pulse: 0, ring: 2, hot: 0, dim: 0, heat: 0, heatHold: 0, ca: 0, mx: 0, my: 0, tx: 0, ty: 0 };
-  var play = false;                        /* am Spieltisch (game, swap)? Dann nur dezente Licht-Schicht */
+  var S = {
+    t: Math.random() * 40, spin: Math.random() * 6, kick: 0, hot: 0, flare: 0, fx: 0, fy: 0,
+    dim: 0, dimHold: 0, heat: 0, heatHold: 0, joy: 0, joyHold: 0,
+    z: 0, zv: 0,                            /* Zoom-Feder (Bildschirmwechsel, Stöße) */
+    calm: 0, calmT: 0,                      /* 1 = Bildschirm voller Text (Lobby, Verbinden): Adern und Helligkeit zurücknehmen */
+    turn: 0, turnT: 0,                      /* 1 = ich bin dran (wärmeres Licht von unten), 0 = jemand anderes */
+    mx: 0, my: 0, tx: 0, ty: 0, fps: 0, scale: 1
+  };
+  /* bis zu vier Wellen gleichzeitig: x, y (Shader-Koordinaten), r Radius, s Stärke, v Tempo, k Abklingen */
+  var RN = 4, R = [], ripU = new Float32Array(RN * 4);
+  (function () { for (var i = 0; i < RN; i++) R.push({ x: 0, y: 0, r: 0, s: 0, v: .5, k: 2 }); })();
+  var play = false;                        /* am Spieltisch (game, swap)? Dann malt der Shader Licht statt Farbe */
+  var dirty = true;                        /* für das stehende Bild (Bremse): neu malen, wenn sich Farbe/Größe ändert */
+
+  /* Bildschirmpunkt -> Shader-Koordinaten (Mitte = 0, Diagonale = 1, y nach oben) */
+  function toUV(x, y) {
+    var W = win.innerWidth || 1, H = win.innerHeight || 1, dg = Math.sqrt(W * W + H * H);
+    return [(x - W / 2) / dg, -(y - H / 2) / dg];
+  }
+  /* Welle ab einem Bildschirmpunkt (ohne Punkt: Mitte). str 0…1, big = breit und langsam ausrollend */
+  function ripple(x, y, str, big) {
+    if (!FX.power() || FX.lite()) return;
+    var uv = x == null ? [0, 0] : toUV(x, y), i, best = R[0];
+    for (i = 1; i < RN; i++) if (R[i].s < best.s) best = R[i];
+    if (best.s > str * 1.6) return;          /* alle Plätze mit Größerem belegt */
+    best.x = uv[0]; best.y = uv[1]; best.r = 0; best.s = clamp(str, 0, 1.2);
+    best.v = big ? .62 : .46; best.k = big ? 1.5 : 2.5;
+    start();
+  }
 
   /* ---------- WebGL ---------- */
-  var gl = null, prog = null, U = {}, lost = false, glFail = false;
+  var gl = null, prog = null, U = {}, lost = false, glFail = false, progIter = 0;
   var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  var FS = [
-    '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-    'uniform vec2 uRes,uOff;uniform float uT,uSpin,uPulse,uRing,uCA,uHeat;uniform vec3 uA,uB,uC;',
-    /* Farbe an einer Stelle: erst verdrehen (Strudel um die Mitte), dann mehrfach in sich selbst verbiegen
-       (Domain-Warping), am Ende drei Farben mit harten, gemalten Kanten. */
-    'vec3 paint(vec2 uv){',
-    ' float len=length(uv);',
-    ' float d=len-uRing;float wave=exp(-d*d*70.)*uPulse;',          /* Stoßwelle läuft nach außen */
-    ' uv+=uv/max(len,.0001)*wave*.05;',
-    ' float a=atan(uv.y,uv.x)+uSpin-(2.6+uHeat*1.2)*len;',
-    ' vec2 q=vec2(cos(a),sin(a))*len*(3.7+uHeat*.5);',
-    ' for(int i=1;i<6;i++){float f=float(i);',
-    '  q.x+=.62/f*sin(f*1.45*q.y+uT*.47+.31*f)+.21;',
-    '  q.y+=.62/f*cos(f*1.45*q.x-uT*.39+.73*f);}',
-    ' float v=.5+.5*sin(q.x+q.y);',
-    ' float w=.5+.5*sin(q.x*.7-q.y*1.3+uT*.21);',
-    ' float e=.045;',
-    ' float k1=smoothstep(.36-e,.36+e,v);',
-    ' float k2=smoothstep(.70-e,.70+e,v*(.82+.36*w));',
-    ' vec3 c=mix(uA,uB,k1);c=mix(c,uC,k2);',
-    ' float gl1=smoothstep(.9,1.,v)*.16+smoothstep(.05,0.,v)*.05;',   /* Glanzlicht auf den Farbkämmen */
-    ' c+=gl1*(uC+.25);',
-    ' c*=1.-.22*smoothstep(.35,1.05,len);',
-    ' c+=wave*(.16+uC*.2)+uPulse*.05;',
-    ' return c;}',
-    'void main(){',
-    ' vec2 uv=(gl_FragCoord.xy-.5*uRes)/length(uRes)-uOff;',
-    ' vec3 c;',
-    ' if(uCA>.002){vec2 o=normalize(uv+.0001)*uCA*.02;c=vec3(paint(uv+o).r,paint(uv).g,paint(uv-o).b);}',
-    ' else c=paint(uv);',
-    ' gl_FragColor=vec4(c,1.);}'
-  ].join('\n');
+  function fragSrc(deriv, iter) {
+    return [
+      deriv ? '#extension GL_OES_standard_derivatives : enable' : '',
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
+      'uniform vec2 uRes,uOff;uniform float uT,uSpin,uZoom,uHeat,uJoy,uPlay,uTurn,uAmp,uGrain,uSeed,uCalm;',
+      'uniform vec3 uA,uB,uC,uD,uFl;uniform vec4 uRip[4];',
+      'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
+      'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}',
+      'void main(){',
+      ' vec2 uv=(gl_FragCoord.xy-.5*uRes)/length(uRes);',
+      ' vec2 raw=uv;',
+      /* Wellen: jede schiebt die Farbe ein Stück nach außen und trägt einen hellen Kamm */
+      ' float crest=0.;',
+      ' for(int i=0;i<4;i++){vec4 r=uRip[i];vec2 d=uv-r.xy;float l=length(d);float x=l-r.z;',
+      '  float wv=exp(-x*x*120.)*r.w;uv+=d/max(l,.0001)*wv*.045;crest+=wv;}',
+      /* hintere Schicht: große, langsame Wolken. Sie geben Tiefe (Schatten) und verbiegen die vordere Schicht mit. */
+      ' vec2 f=(uv-uOff*.35)*2.2;float tf=uT*.21;',
+      ' f+=.6*vec2(sin(f.y*1.3+tf),cos(f.x*1.1-tf*.8));',
+      ' f+=.32*vec2(sin(f.y*2.3-tf*1.3+1.7),cos(f.x*2.1+tf*1.1+.4));',
+      ' float far=.5+.5*sin(f.x+f.y*1.2+uSpin*.5);',
+      /* vordere Schicht: Strudel um die Mitte, dann mehrfach in sich selbst verbogen (Domain-Warping) */
+      ' vec2 n=uv-uOff;float len=length(n);',
+      ' float a=atan(n.y,n.x)+uSpin-(2.6+uHeat*1.2)*len+(far-.5)*.6;',
+      ' vec2 q=vec2(cos(a),sin(a))*len*(5.4+uHeat*.6)*uZoom;',
+      ' for(int i=1;i<' + (iter + 1) + ';i++){float k=float(i);',
+      '  q.x+=.62/k*sin(k*1.45*q.y+uT*.47+.31*k)+.21;',
+      '  q.y+=.62/k*cos(k*1.45*q.x-uT*.39+.73*k);}',
+      ' float v=.5+.5*sin(q.x+q.y);',
+      ' float w=.5+.5*sin(q.x*.7-q.y*1.3+uT*.21);',
+      ' float s=v*(.78+.4*w)+(far-.5)*.16;',
+      /* vier Farben mit gemalten Kanten; innerhalb jeder Fläche ein weicher Verlauf */
+      ' float k1=smoothstep(.16,.36,s),k2=smoothstep(.5,.6,s);',
+      ' float k3=smoothstep(.79,.85,s)*(1.-.86*smoothstep(.87,.95,s));',     /* Ader: schmaler leuchtender Saum, dahinter wieder ruhiger */
+      ' vec3 c=mix(uA,uB,k1);c=mix(c,uC,k2);c=mix(c,uD,k3*(.85-.6*uCalm));',
+      ' c*=.8+.36*s;',
+      ' c*=1.-.32*k2*(1.-k2);',                                      /* dünne dunkle Naht an der Farbkante */
+      ' c*=mix(.7,1.16,far);',                                       /* Wolkenschatten der hinteren Schicht */
+      deriv ? [
+        /* Licht von links oben auf „dicker Farbe“: die Steigung des Farbfelds hebt Kämme hervor */
+        ' vec2 g=vec2(dFdx(s),dFdy(s))*length(uRes)*.017;',
+        ' float lit=clamp(dot(g,vec2(-.55,.83)),-1.,1.);',
+        ' c+=max(lit,0.)*.15*(uD+.12);c*=1.+min(lit,0.)*.3;'
+      ].join('\n') : ' c+=smoothstep(.9,1.,v)*.1*(uD+.2);',
+      ' float lm=dot(c,vec3(.299,.587,.114));',
+      ' c=mix(vec3(lm),c,1.+uJoy*.5)*(1.+uJoy*.24);c+=uJoy*k3*.12*uD;',   /* Sieg: satter, heller, Glanz auf den Kämmen */
+      ' vec2 fd=raw-uFl.xy;vec3 fl=uFl.z*vec3(1.,.5,.12)*exp(-dot(fd,fd)*8.)*(.5+.7*v);',   /* Aufflammen */
+      ' vec3 cr=crest*(.14+uD*.24);',
+      ' float rl=length(raw);',
+      /* Menü: gemalte Farbe mit Vignette */
+      ' vec3 paint=c*(1.-.34*smoothstep(.26,.64,rl))*(1.-.22*uCalm)+cr+fl;',
+      /* Spieltisch: Lichtkarte für soft-light – 0.5 lässt den Tisch, wie er ist; darüber Licht, darunter Schatten */
+      ' float lf=s*.6+far*.4;',
+      ' vec3 lt=vec3(.5)+(lf-.5)*uAmp+(c-lm)*.4+cr*1.5+fl*.9;',
+      ' lt-=.1*smoothstep(.2,.62,rl);',
+      ' lt+=uTurn*.1*smoothstep(.02,-.44,raw.y)*vec3(1.,.9,.72)-(1.-uTurn)*.02;',   /* ich bin dran: warmes Licht von unten */
+      ' c=mix(paint,lt,uPlay);',
+      /* Filmkorn (lebt mit) und Dithering gegen Farbstufen */
+      ' c+=(hash(gl_FragCoord.xy+uSeed)-.5)*uGrain+(ign(gl_FragCoord.xy)-.5)*(2./255.);',
+      ' gl_FragColor=vec4(c,1.);}'
+    ].join('\n');
+  }
   function sh(type, src) {
     var s = gl.createShader(type);
     gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
     return s;
+  }
+  function build(deriv, iter) {
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fragSrc(deriv, iter)));
+    gl.bindAttribLocation(pr, 0, 'p');
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+    return pr;
   }
   function initGL() {
     if (glFail) return false;
@@ -20362,18 +20947,16 @@ var FX = (function () {
       var o = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false };
       gl = gl || cv.getContext('webgl', o) || cv.getContext('experimental-webgl', o);
       if (!gl) throw new Error('kein WebGL');
-      prog = gl.createProgram();
-      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+      var iter = FX.power() > 1 ? 5 : 4, deriv = !!gl.getExtension('OES_standard_derivatives');
+      try { prog = build(deriv, iter); } catch (e1) { if (!deriv) throw e1; prog = build(false, iter); }   /* ohne Relief-Licht noch einmal */
+      progIter = iter;
       gl.useProgram(prog);
       var buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);   /* ein großes Dreieck */
-      var loc = gl.getAttribLocation(prog, 'p');
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      ['uRes', 'uOff', 'uT', 'uSpin', 'uPulse', 'uRing', 'uCA', 'uHeat', 'uA', 'uB', 'uC'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-      lost = false;
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      ['uRes', 'uOff', 'uT', 'uSpin', 'uZoom', 'uHeat', 'uJoy', 'uPlay', 'uTurn', 'uCalm', 'uAmp', 'uGrain', 'uSeed', 'uA', 'uB', 'uC', 'uD', 'uFl', 'uRip'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      lost = false; dirty = true;
       back.classList.add('fxa-hasgl');
       return true;
     } catch (e) {
@@ -20384,73 +20967,131 @@ var FX = (function () {
     }
   }
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; prog = null; back.classList.remove('fxa-hasgl'); }, false);
-  cv.addEventListener('webglcontextrestored', function () { prog = null; if (initGL()) { size(); start(); } }, false);
+  cv.addEventListener('webglcontextrestored', function () { lost = false; prog = null; if (initGL()) { cw = ch = 0; size(); start(); } }, false);
 
+  /* Rechen-Auflösung: halbe Bildschirm-Auflösung (Stufe 1: gut ein Drittel), gedeckelt. Wird das Gerät langsam,
+   * schrumpft sie schrittweise (S.scale) – das Bild wird nur weicher, nicht ruckelig. */
   var cw = 0, ch = 0;
   function size() {
     var p = FX.power();
     if (!p) return;
-    var W = win.innerWidth || 1, H = win.innerHeight || 1, m = p > 1 ? 288 : 192, k = m / Math.max(W, H);
+    var W = win.innerWidth || 1, H = win.innerHeight || 1, L = Math.max(W, H);
+    var m = Math.min(L * (p > 1 ? .5 : .36), p > 1 ? 600 : 380) * S.scale, k = m / L;
     var w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k));
     if (w === cw && h === ch) return;
     cw = cv.width = w; ch = cv.height = h;
     if (gl && prog) gl.viewport(0, 0, w, h);
+    dirty = true;
   }
   var szT = 0;
-  win.addEventListener('resize', function () { clearTimeout(szT); szT = setTimeout(function () { size(); measureSpot(true); }, 150); });
+  win.addEventListener('resize', function () { clearTimeout(szT); szT = setTimeout(function () { size(); measureSpot(true); start(); }, 150); });
 
-  /* ---------- Schleife: ca. 30 Bilder/s (Stufe 1: 20), schläft bei verstecktem Tab und bei Stufe 0 ---------- */
-  var looping = false, accT = 0;
+  /* ---------- Schleife ----------
+   * Ruhig fließend: 30 Bilder/s (am Tisch 24; Stufe 1: 20 bzw. 15). Solange etwas passiert (Welle, Schwung, Flamme,
+   * Sieg, Parallaxe): jedes Bild. Versteckter Tab und Stufe 0: schläft. Bremse (fx-lite): ein stehendes Bild. */
+  var looping = false, accT = 0, lastNow = 0, drew = false, ema = 0, emaN = 0, slow = 0, fast = 0, raises = 0, fpsT = 0, fpsN = 0;
   function start() {
-    if (looping || !FX.power() || doc.visibilityState === 'hidden' || (play && FX.lite())) return;
-    if (!prog && !lost && !glFail) { initGL(); cw = ch = 0; }
-    if (!prog) return;
-    size();
-    looping = true; accT = 1;
+    if (looping || !FX.power() || doc.visibilityState === 'hidden') return;
+    if (play && FX.lite()) return;           /* am Tisch ruht der Wirbel dann ganz (per CSS ausgeblendet) */
+    if (!ready()) return;
+    if (FX.lite()) { if (dirty) { update(0); draw(); } return; }
+    looping = true; accT = 1; lastNow = 0; drew = false;
     FX.tick(frame);
   }
-  function frame(dt) {
+  /* Programm passend zur Stufe bereit (Stufe 1 rechnet eine Verbiege-Runde weniger) und Leinwand in der richtigen Größe? */
+  function ready() {
+    if (lost || glFail) return false;
+    if (!prog || progIter !== (FX.power() > 1 ? 5 : 4)) { prog = null; if (!initGL()) return false; cw = ch = 0; }
+    size();
+    return !!prog;
+  }
+  function busy() {
+    var i;
+    for (i = 0; i < RN; i++) if (R[i].s > .012) return true;
+    return Math.abs(S.kick) > .02 || S.flare > .02 || S.hot > .03 || Math.abs(S.z) > .0015 || Math.abs(S.zv) > .004 ||
+      S.joy > .04 || S.heat > .05 || Math.abs(S.calmT - S.calm) > .02 || Math.abs(S.tx - S.mx) + Math.abs(S.ty - S.my) > .012 || Math.abs(S.turnT - S.turn) > .02;
+  }
+  function frame(dt, now) {
     var p = FX.power();
-    if (!p || !prog || lost || doc.visibilityState === 'hidden' || (play && FX.lite())) { looping = false; return false; }
+    if (!p || !prog || lost || doc.visibilityState === 'hidden' || FX.lite()) {
+      looping = false;
+      if (p && prog && !lost && FX.lite() && !play) { dirty = true; update(0); draw(); }   /* Bremse zog gerade an: ein letztes, stehendes Bild */
+      return false;
+    }
+    /* Messung: Wie lange dauert das Bild NACH einem gemalten Bild? Daran hängt die Rechen-Auflösung. */
+    if (lastNow && drew) {
+      var iv = now - lastNow;
+      if (iv < 250) { ema = emaN ? ema + (iv - ema) * .12 : iv; emaN++; }
+      if (emaN >= 40) {
+        emaN = 0;
+        if (ema > 23) { fast = 0; if (++slow >= 2 && S.scale > .52) { slow = 0; S.scale = Math.max(.5, S.scale * .75); size(); } }
+        else if (ema < 17.6) { slow = 0; if (++fast >= 12 && S.scale < 1 && raises < 2) { fast = 0; raises++; S.scale = Math.min(1, S.scale / .85); size(); } }
+        else { slow = 0; fast = 0; }
+      }
+    }
+    lastNow = now; drew = false;
     accT += dt;
-    var step = p > 1 ? 1 / 31 : 1 / 21;
+    var step = busy() ? 0 : play ? (p > 1 ? 1 / 24.5 : 1 / 15.5) : (p > 1 ? 1 / 31 : 1 / 21);
     if (accT < step) return;
     var d = Math.min(accT, .12);
     accT = 0;
     update(d);
     draw();
+    drew = true;
+    fpsN++;
+    if (now - fpsT > 1000) { S.fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsT = now; fpsN = 0; }
   }
   function update(d) {
-    var i, k;
-    /* Spannung hält kurz an und klingt dann ab */
+    var i, k, r, act = 0;
+    /* Spannung, Siegesfreude und Verlierer-Grau halten kurz an und klingen dann ab */
     if (S.heatHold > 0) S.heatHold -= d; else S.heat += (0 - S.heat) * Math.min(1, d * .5);
-    S.pulse *= Math.exp(-d * 2.6); if (S.pulse < .002) S.pulse = 0;
-    if (S.ring < 2) S.ring += d * 1.15;
+    if (S.joyHold > 0) S.joyHold -= d; else { S.joy *= Math.exp(-d * .7); if (S.joy < .002) S.joy = 0; }
+    if (S.dimHold > 0) S.dimHold -= d; else { S.dim *= Math.exp(-d * .8); if (S.dim < .002) S.dim = 0; }
     S.hot *= Math.exp(-d * 1.15); if (S.hot < .002) S.hot = 0;
-    S.dim *= Math.exp(-d * .9); if (S.dim < .002) S.dim = 0;
+    S.flare *= Math.exp(-d * 1.7); if (S.flare < .002) S.flare = 0;
     S.kick *= Math.exp(-d * 2.2);
-    S.ca *= Math.exp(-d * 9); if (S.ca < .002) S.ca = 0;
-    var sp = (play ? .5 : .62) * (1 + S.heat * 1.1) + S.pulse * 2.4;
+    for (i = 0; i < RN; i++) {
+      r = R[i];
+      if (r.s <= 0) continue;
+      r.r += d * r.v; r.s *= Math.exp(-d * r.k);
+      if (r.s < .004 || r.r > 1.3) r.s = 0;
+      act += r.s;
+    }
+    /* Zoom-Feder (schwingt leicht über) – in kleinen Schritten, damit sie auch bei 20 Bildern/s stabil bleibt */
+    var n = Math.max(1, Math.ceil(d * 90)), h = d / n;
+    for (i = 0; i < n; i++) { S.zv += (-58 * S.z - 6.4 * S.zv) * h; S.z += S.zv * h; }
+    S.turn += (S.turnT - S.turn) * Math.min(1, d * 1.7);
+    S.calm = d ? S.calm + (S.calmT - S.calm) * Math.min(1, d * 2.2) : S.calmT;
+    var sp = (play ? .58 : .7) * (1 + S.heat * 1.1 + S.joy * 1.3) * (1 - S.dim * .5) + act * 1.3 + Math.abs(S.kick) * 1.2;
     S.t += d * sp;
-    S.spin += d * (.035 + S.heat * .05) + S.kick * d * 1.6;
-    S.mx += (S.tx - S.mx) * Math.min(1, d * 2.5); S.my += (S.ty - S.my) * Math.min(1, d * 2.5);
+    S.spin += d * (.04 + S.heat * .05 + S.joy * .12) * (1 - S.dim * .6) + S.kick * d * 1.7;
+    S.mx += (S.tx - S.mx) * Math.min(1, d * 3); S.my += (S.ty - S.my) * Math.min(1, d * 3);
     /* Farben gleiten zum Ziel (Tischwechsel blendet weich über) */
     k = Math.min(1, d * 1.8);
-    for (i = 0; i < 9; i++) pal[i] += (palT[i] - pal[i]) * k;
+    for (i = 0; i < NP; i++) pal[i] += (palT[i] - pal[i]) * k;
   }
-  var out = new Float32Array(9);
+  var out = new Float32Array(NP);
   function draw() {
-    var i, h = clamp(S.hot * .85 + S.heat * .16, 0, .9), dm = 1 - S.dim * .42;
-    for (i = 0; i < 9; i++) out[i] = mix(pal[i], HOT[i], h) * dm;
-    /* verloren: Farbe sackt kurz Richtung Grau */
-    if (S.dim > .01) for (i = 0; i < 9; i += 3) { var g = (out[i] + out[i + 1] + out[i + 2]) / 3, s = S.dim * .6; out[i] = mix(out[i], g, s); out[i + 1] = mix(out[i + 1], g, s); out[i + 2] = mix(out[i + 2], g, s); }
+    var i, h = clamp(S.hot * .85 + S.heat * .16, 0, .9), dm = 1 - S.dim * .4, p = FX.power();
+    for (i = 0; i < NP; i++) out[i] = mix(pal[i], HOT[i], h) * dm;
+    /* verloren: Farbe sackt Richtung Grau */
+    if (S.dim > .01) for (i = 0; i < NP; i += 3) { var g = (out[i] + out[i + 1] + out[i + 2]) / 3, s = S.dim * .72; out[i] = mix(out[i], g, s); out[i + 1] = mix(out[i + 1], g, s); out[i + 2] = mix(out[i + 2], g, s); }
+    for (i = 0; i < RN; i++) { ripU[i * 4] = R[i].x; ripU[i * 4 + 1] = R[i].y; ripU[i * 4 + 2] = R[i].r; ripU[i * 4 + 3] = R[i].s; }
     gl.uniform2f(U.uRes, cw, ch);
-    gl.uniform2f(U.uOff, S.mx * .018, -S.my * .018);
+    gl.uniform2f(U.uOff, S.mx * .04, -S.my * .04);
     gl.uniform1f(U.uT, S.t); gl.uniform1f(U.uSpin, S.spin);
-    gl.uniform1f(U.uPulse, S.pulse); gl.uniform1f(U.uRing, S.ring * .62);
-    gl.uniform1f(U.uCA, S.ca); gl.uniform1f(U.uHeat, S.heat);
-    gl.uniform3f(U.uA, out[0], out[1], out[2]); gl.uniform3f(U.uB, out[3], out[4], out[5]); gl.uniform3f(U.uC, out[6], out[7], out[8]);
+    gl.uniform1f(U.uZoom, 1 + S.z + .035 * Math.sin(S.t * .31));          /* atmet langsam */
+    gl.uniform1f(U.uHeat, S.heat); gl.uniform1f(U.uJoy, S.joy);
+    gl.uniform1f(U.uPlay, play ? 1 : 0); gl.uniform1f(U.uTurn, play ? S.turn : 0); gl.uniform1f(U.uCalm, S.calm);
+    gl.uniform1f(U.uAmp, (light ? .34 : .5) * (1 - S.dim * .35));
+    gl.uniform1f(U.uGrain, FX.lite() ? 0 : play ? .012 : p > 1 ? .03 : .018);
+    gl.uniform1f(U.uSeed, (S.t * 61.7) % 289);
+    gl.uniform3f(U.uA, out[0], out[1], out[2]); gl.uniform3f(U.uB, out[3], out[4], out[5]);
+    gl.uniform3f(U.uC, out[6], out[7], out[8]); gl.uniform3f(U.uD, out[9], out[10], out[11]);
+    gl.uniform3f(U.uFl, S.fx, S.fy, S.flare);
+    gl.uniform4fv(U.uRip, ripU);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    dirty = false;
   }
 
   /* ---------- Staub: wenige Lichtpunkte in zwei Tiefen, treiben per CSS, Parallaxe zur Maus/Neigung ---------- */
@@ -20503,7 +21144,7 @@ var FX = (function () {
     return null;
   }
   function measureSpot(force) {
-    if (!play || !FX.power()) { if (spotKey) { spotKey = ''; spot.classList.remove('fxa-on'); } return; }
+    if (!play || !FX.power()) { if (spotKey) { spotKey = ''; spot.classList.remove('fxa-on'); } S.turnT = 0; return; }
     var n = turnNode(), x, y, key;
     if (n) {
       var c = FX.centerOf(n);
@@ -20512,8 +21153,10 @@ var FX = (function () {
       var me = doc.querySelector('.tbar.me');
       if (me && me.offsetParent) { x = win.innerWidth / 2; y = win.innerHeight * .86; key = 'me' + win.innerWidth + ':' + win.innerHeight; }
     }
-    if (!key) { if (spotKey) { spotKey = ''; spot.classList.remove('fxa-on'); } return; }
+    if (!key) { if (spotKey) { spotKey = ''; spot.classList.remove('fxa-on'); } S.turnT = 0; return; }
     if (key === spotKey && !force) return;
+    /* Zugwechsel: das Licht kippt weich um (unten warm = ich), vom neuen Spieler rollt eine leise Welle über den Tisch */
+    if (key !== spotKey) { S.turnT = n ? 0 : 1; ripple(x, y, n ? .2 : .3, true); }
     spotKey = key;
     spot.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px';
     spot.classList.toggle('fxa-me', !n);
@@ -20543,8 +21186,6 @@ var FX = (function () {
   var caT1 = 0, caT2 = 0;
   function caClear() { clearTimeout(caT1); clearTimeout(caT2); if (app.style.filter) app.style.filter = ''; }
   function aberrate(str) {
-    S.ca = Math.max(S.ca, str);
-    if (!looping) start();
     if (fringe.animate) fringe.animate([{ opacity: 0, scale: '1.04 1' }, { opacity: .5 * str, scale: '1 1', offset: .25 }, { opacity: 0, scale: '.99 1' }], { duration: 260, easing: 'ease-out' });
     if (FX.power() < 2) return;
     /* nur zwei feste Schritte (groß, klein, weg) – so wird die Seite nur zweimal neu gerastert */
@@ -20577,23 +21218,24 @@ var FX = (function () {
       if (cv.animate) cv.animate([{ scale: 1 }, { scale: b, offset: .28 }, { scale: 1 }], { duration: o.duration + 180, easing: o.easing });
     } catch (e) {}
   }
-  var hitAt = 0;
-  /* o: pulse (0…1 Welle im Wirbel), hot (Feuerfarbe), dim (absacken), heat (Spannung), flash [r,g,b] + fa, ca, punch (Faktor), kick */
+  var hitAt = 0, lastPt = null, lastPtAt = 0;
+  /* Wo ist gerade etwas passiert? (letzte Kartenlandung, höchstens 1,5 s alt) – dort entspringen Wellen und Flammen */
+  function origin() { return lastPt && Date.now() - lastPtAt < 1500 ? lastPt : null; }
+  /* o: pulse (0…1 Welle im Wirbel), hot (Feuerfarbe), flare (Flamme am Ort), dim (grau absacken) + dhold, joy (Farbrausch) + jhold,
+   *    heat (Spannung) + hold, flash [r,g,b] + fa, ca, punch (Faktor), kick (Drehschwung, Vorzeichen = Richtung), zoom (Feder-Stoß), x, y */
   function hit(o) {
     var p = FX.power();
     if (!p) return;
-    var now = Date.now(), fresh = now - hitAt > 380;
-    if (o.pulse) { if (o.pulse > S.pulse * 1.15 || S.ring > .9) S.ring = 0; S.pulse = Math.max(S.pulse, o.pulse); }
+    var now = Date.now(), fresh = now - hitAt > 380, at = o.x != null ? { x: o.x, y: o.y } : origin();
+    if (o.pulse) ripple(at ? at.x : null, at ? at.y : null, o.pulse, true);
     if (o.hot) S.hot = Math.max(S.hot, o.hot);
-    if (o.dim) S.dim = Math.max(S.dim, o.dim);
-    if (o.kick) S.kick = Math.max(S.kick, o.kick);
+    if (o.flare) { var uv = at ? toUV(at.x, at.y) : [0, 0]; S.fx = uv[0]; S.fy = uv[1]; S.flare = Math.max(S.flare, o.flare); }
+    if (o.dim) { S.dim = Math.max(S.dim, o.dim); S.dimHold = Math.max(S.dimHold, o.dhold || 0); }
+    if (o.joy) { S.joy = Math.max(S.joy, o.joy); S.joyHold = Math.max(S.joyHold, o.jhold || 0); S.dim = 0; S.dimHold = 0; }
+    if (o.kick) S.kick = Math.abs(o.kick) > Math.abs(S.kick) ? o.kick : S.kick;
+    if (o.zoom) S.zv += o.zoom;
     if (o.heat) { S.heat = Math.min(1, Math.max(S.heat, o.heat)); S.heatHold = Math.max(S.heatHold, o.hold || 2.5); }
     if (!looping) start();
-    /* am Tisch ist der Wirbel nur ein Hauch – beim Stoß darf er kurz kräftiger durchscheinen */
-    if (o.pulse && play && cv.animate && fresh) {
-      var st = win.getComputedStyle(cv).opacity;
-      cv.animate([{ opacity: st }, { opacity: Math.min(.9, +st + .3 * o.pulse), offset: .2 }, { opacity: st }], { duration: 900, easing: 'ease-out' });
-    }
     if (!fresh) return;                     /* Blitz, Saum und Zoom höchstens alle 0,4 s */
     if (o.flash || o.ca || o.punch) hitAt = now;
     if (o.flash) flashNow(o.flash, (o.fa || .16) * (light ? .8 : 1));
@@ -20605,39 +21247,78 @@ var FX = (function () {
   var FIRE = [255, 150, 60];
   FX.on('snd', function (d) {
     switch (d.name) {
-      case 'burn': hit({ pulse: 1, hot: 1, kick: 1, flash: FIRE, fa: .2, ca: 1, punch: 1.016 }); break;
-      case 'win': hit({ pulse: 1, kick: 1, flash: FX.accent(), fa: .2, ca: .6, punch: 1.02, heat: .5, hold: 2 }); break;
-      case 'lose': case 'wahwah': hit({ pulse: .45, dim: 1, punch: .986 }); break;
-      case 'over': hit({ pulse: .8, kick: .6, flash: FX.accent(), fa: .13, punch: 1.012 }); break;
-      case 'complete': hit({ pulse: .75, kick: .5, flash: FX.accent(), fa: .13, ca: .4, punch: 1.012 }); break;
+      case 'burn': hit({ pulse: 1, hot: 1, flare: 1, kick: 1, zoom: -.5, flash: FIRE, fa: .2, ca: 1, punch: 1.016 }); break;
+      case 'win': hit({ pulse: 1, kick: 1.2, zoom: -.7, joy: 1, jhold: 3.2, flash: FX.accent(), fa: .2, ca: .6, punch: 1.02, heat: .5, hold: 2 }); break;
+      case 'lose': case 'wahwah': hit({ pulse: .45, dim: 1, dhold: 2.6, zoom: .35, punch: .986 }); break;
+      case 'over': hit({ pulse: .8, kick: .6, zoom: -.4, joy: .5, jhold: 1.2, flash: FX.accent(), fa: .13, punch: 1.012 }); break;
+      case 'complete': hit({ pulse: .75, kick: .5, zoom: -.35, joy: .6, jhold: 1, flash: FX.accent(), fa: .13, ca: .4, punch: 1.012 }); break;
       case 'sweep': hit({ pulse: .55, kick: .5, punch: 1.008 }); break;
-      case 'stamp': hit({ pulse: .65, ca: .6, punch: 1.012 }); break;
+      case 'stamp': hit({ pulse: .65, zoom: -.3, ca: .6, punch: 1.012 }); break;
       case 'gong': hit({ pulse: .6, kick: .4, ca: .5 }); break;
       case 'trump': case 'chord': hit({ pulse: .4, kick: .3 }); break;
-      case 'pickup': hit({ pulse: .3, dim: .35 }); break;
-      case 'timeout': hit({ dim: .6 }); break;
+      case 'pickup': hit({ pulse: .3, dim: .4, dhold: .5 }); break;
+      case 'timeout': hit({ dim: .6, dhold: .6 }); break;
       /* es wird eng: Herzschlag, letzte Sekunden, Schlag auf Schlag */
-      case 'heartbeat': hit({ pulse: .32, heat: 1, hold: 3.5 }); break;
+      case 'heartbeat': hit({ pulse: .32, heat: 1, hold: 3.5, zoom: -.18 }); break;
       case 'tick': hit({ heat: .75, hold: 1.6 }); break;
       case 'slap': case 'beat': hit({ heat: Math.min(.8, S.heat + .16), hold: 2.2 }); break;
     }
   });
-  FX.on('word', function () { hit({ pulse: .8, kick: .5, ca: .7, punch: 1.012 }); });
+  FX.on('word', function () { hit({ pulse: .8, kick: .5, zoom: -.3, ca: .7, punch: 1.012 }); });
+  /* Karte landet: kleine Welle genau dort (beim Austeilen gedrosselt, damit es kein Flimmern wird) */
+  var landAt = 0;
+  FX.on('land', function (d) {
+    var t = d && d.to;
+    if (!t || !FX.power()) return;
+    var now = Date.now(), x = t.x + (t.w || 0) / 2, y = t.y + (t.h || 0) / 2;
+    lastPt = { x: x, y: y }; lastPtAt = now;
+    if (now - landAt < 110) return;
+    landAt = now;
+    ripple(x, y, play ? .34 : .28, false);
+  });
+  FX.on('shake', function (d) {
+    var s = clamp((d.px || 4) / 9, .25, 1), at = origin();
+    hit({ pulse: s, kick: (Math.random() < .5 ? -1 : 1) * s * .5, zoom: -.25 * s, x: at ? at.x : null, y: at ? at.y : null });
+  });
+  FX.on('bad', function () { hit({ dim: .3, dhold: .15 }); });
+  FX.on('hap', function (d) {
+    /* ich bin dran: Licht kippt sofort zu mir, eine breite Welle rollt von unten herein */
+    if (d.kind === 'turn' && play) { S.turnT = 1; ripple(win.innerWidth / 2, win.innerHeight * .9, .42, true); start(); }
+  });
+  var ORDER = { start: 0, connect: 1, lobby: 2, swap: 3, game: 4 };
   function syncScreen() {
     var s = FX.screen();
     play = s === 'game' || s === 'swap';
+    S.calmT = s === 'lobby' || s === 'connect' ? (dsColors() ? .55 : 1) : 0;
     back.classList.toggle('fxa-play', play);
     top.classList.toggle('fxa-play', play);
+    dirty = true;
+    if (palReady) readColors();              /* Menü und Tisch können verschiedene Paletten haben */
     spotLoop();
   }
-  FX.on('screen', function () { syncScreen(); if (FX.power()) { S.pulse = Math.max(S.pulse, .35); S.kick = Math.max(S.kick, .5); } });
-  FX.on('design', function () { readColors(); });
+  /* Bildschirmwechsel: der Wirbel dreht mit Schwung weiter (vorwärts rechts-, rückwärts linksherum), der Zoom federt
+   * durch und eine breite Welle läuft aus der Mitte – der Hintergrund „blättert“ mit um. */
+  FX.on('screen', function (d) {
+    syncScreen();
+    if (!FX.power()) return;
+    var fwd = (ORDER[d.id] || 0) >= (ORDER[d.was] || 0) ? 1 : -1;
+    hit({ pulse: play ? .5 : .7, kick: fwd * 1.5, zoom: fwd * -.6 });
+    start();
+  });
+  FX.on('design', function () { readColors(); hit({ pulse: .5, kick: .6 }); });
   FX.on('level', function (d) {
     if (!d.power) { caClear(); clearInterval(spotT); spotT = 0; spotKey = ''; spot.classList.remove('fxa-on'); return; }
-    cw = ch = 0;
+    cw = ch = 0; dirty = true;
+    ready();
     buildDust(); buildGrain(); readColors(); syncScreen(); start();
   });
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState !== 'hidden') start(); });
+  /* Spielwechsel in der Lobby ändert die Glutfarbe ohne eigenes Ereignis: im Menü gelegentlich nachsehen */
+  setInterval(function () {
+    if (play || !FX.power() || doc.visibilityState === 'hidden') return;
+    var ds = dsColors(), key = ds ? ds[0].join() + '|' + ds[1].join() : '';
+    if (key !== dsKey) { readColors(); hit({ pulse: .5, kick: .6 }); }
+  }, 1300);
 
   /* ---------- Filmkorn: eine kleine Rausch-Kachel, einmal gemalt ---------- */
   var grainDone = false;
@@ -20659,7 +21340,7 @@ var FX = (function () {
   /* die Tisch-Farben stehen manchmal erst nach dem ersten Bild fest */
   setTimeout(readColors, 600);
 
-  win.FXAtmo = { hit: hit, state: S };
+  win.FXAtmo = { hit: hit, ripple: ripple, state: S, info: function () { return { w: cw, h: ch, scale: S.scale, fps: S.fps, gl: !!prog, lite: FX.lite(), play: play }; } };
 })();
 
 </script>
@@ -20757,7 +21438,7 @@ var FX = (function () {
   }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-card'] });
 
   /* ---------- Neigung zum Zeiger ---------- */
-  var MAXDEG = 15, live = [], cur = null, ticking = false;
+  var MAXDEG = 23, live = [], cur = null, ticking = false;
   var ptr = { x: 0, y: 0, down: false, moved: false, x0: 0, y0: 0, type: 'mouse', inside: false };
   function isSC(n) {
     if (!n || n === doc.body) return false;
@@ -20794,7 +21475,7 @@ var FX = (function () {
     var it = null, i;
     for (i = 0; i < live.length; i++) if (live[i].card === card) it = live[i];
     if (!it) {
-      it = { card: card, x: 0, y: 0, vx: 0, vy: 0, k: 0, vk: 0, tx: 0, ty: 0, on: 1, deep: false, pp: null, o: null, sr: '', ss: '', sv: '' };
+      it = { card: card, x: 0, y: 0, vx: 0, vy: 0, k: 0, vk: 7, tx: 0, ty: 0, on: 1, deep: false, pp: null, o: null, sr: '', ss: '', sv: '' };
       if (from) { it.x = from.x; it.y = from.y; it.k = from.k; }
       it.o = deco(card) || layer(card, true);
       it.deep = canDeep(card);
@@ -20847,24 +21528,24 @@ var FX = (function () {
         continue;
       }
       if (it.on && (c.classList.contains('lifted') || c.classList.contains('jhide'))) { it.on = 0; it.tx = it.ty = 0; if (cur === it) { cur = null; neighbours(null); } }
-      /* Feder: folgt dem Zeiger straff, federt beim Loslassen weich nach */
-      var K = it.on ? 240 : 150, D = it.on ? 24 : 13;
+      /* Feder: folgt dem Zeiger mit etwas Schwung, pendelt beim Loslassen wie Gelee aus */
+      var K = it.on ? 250 : 140, D = it.on ? 17 : 8.5;
       it.vx += ((it.tx - it.x) * K - it.vx * D) * dt; it.x += it.vx * dt;
       it.vy += ((it.ty - it.y) * K - it.vy * D) * dt; it.y += it.vy * dt;
-      it.vk += ((it.on - it.k) * 200 - it.vk * 24) * dt; it.k += it.vk * dt;
-      if (!it.on && Math.abs(it.x) < .004 && Math.abs(it.y) < .004 && it.k < .01 && Math.abs(it.vx) + Math.abs(it.vy) < .05) { live.splice(i, 1); drop(it); continue; }
-      var len = Math.sqrt(it.x * it.x + it.y * it.y), k = FXK.clamp(it.k, 0, 1.2), s;
+      it.vk += ((it.on - it.k) * 260 - it.vk * 16) * dt; it.k += it.vk * dt;
+      if (!it.on && Math.abs(it.x) < .004 && Math.abs(it.y) < .004 && Math.abs(it.k) < .01 && Math.abs(it.vk) < .05 && Math.abs(it.vx) + Math.abs(it.vy) < .05) { live.splice(i, 1); drop(it); continue; }
+      var len = Math.sqrt(it.x * it.x + it.y * it.y), k = FXK.clamp(it.k, -.3, 1.4), s;
       if (it.deep) s = len < .002 ? '' : r2(-it.y / len) + ' ' + r2(it.x / len) + ' 0 ' + r2(Math.min(len, 1.3) * MAXDEG * (it.small ? .7 : 1)) + 'deg';
-      else s = Math.abs(it.x) < .004 ? '' : r2(it.x * 2.2) + 'deg';   // ohne Tiefe: nur ein Hauch Drehung, den Rest macht das Glanzlicht
+      else s = Math.abs(it.x) < .004 ? '' : r2(it.x * 4) + 'deg';   // ohne Tiefe: nur ein Hauch Drehung, den Rest macht das Glanzlicht
       if (s !== it.sr) { c.style.rotate = s; it.sr = s; }
-      s = k < .004 ? '' : String(Math.round((1 + (it.small ? .09 : .055) * k) * 1000) / 1000);
-      if (s !== it.ss) { c.style.scale = s; c.style.translate = s ? '0 ' + r2(-2 * k) + '%' : ''; it.ss = s; }
+      s = Math.abs(k) < .004 ? '' : String(Math.round((1 + (it.small ? .12 : .09) * k) * 1000) / 1000);
+      if (s !== it.ss) { c.style.scale = s; c.style.translate = s ? '0 ' + r2(-4.5 * k) + '%' : ''; it.ss = s; }
       s = r2(it.x) + '|' + r2(it.y) + '|' + r2(k);
       if (s !== it.sv && it.o) {
         it.sv = s;
         it.o.style.setProperty('--fxc-px', String(r2(it.x)));
         it.o.style.setProperty('--fxc-py', String(r2(it.y)));
-        it.o.style.setProperty('--fxc-k', String(r2(Math.min(k, 1))));
+        it.o.style.setProperty('--fxc-k', String(r2(FXK.clamp(k, 0, 1))));
       }
     }
     if (!live.length) { ticking = false; return false; }
@@ -21012,6 +21693,9 @@ var FX = (function () {
  * Blitz beim Umdrehen · große Feuer-Explosion beim Verbrennen · rote Splitter (Aufnehmen, ungültig) · Hieb und
  * Trumpf im Durak · Glitzerlauf über fertige Reihen im Naurang · Wackeln mit „Trauma“-Modell (translate/rotate am
  * #app) · Kombo-Steigerung · Feuerwerk beim Sieg, Asche bei der Niederlage · Funkenspur am Finger.
+ * Zweite Runde: Zoom-Stoß mit Hit-Stop (scale am #app, rein optisch, klingt in gut 100 ms ab) · eigene Handschrift
+ * für die Sonderkarten (2 Eis-Implosion, 3 Funkenwirbel, 7 Druck nach unten, Joker Sternregen) · sichtbarer
+ * Serien-Zähler „×3“ mit steigender Tonhöhe · Zusatztöne über FXSnd (fx-moments.js), immer auf den Moment des Tons.
  * Alles hängt an den Ereignissen aus fx-core.js; am Spiel selbst wird nichts verändert. */
 (function () {
   'use strict';
@@ -21023,6 +21707,8 @@ var FX = (function () {
   function $(id) { return doc.getElementById(id); }
   /* Menge: Stufe 1 ist sparsamer */
   function Q(n) { return Math.max(1, Math.round(n * (P() < 2 ? .6 : 1))); }
+  /* Zusatztöne (fx-moments.js lädt später – deshalb erst beim Aufruf nachsehen) */
+  function Sd(name, a, b) { var S = win.FXSnd; if (S && S[name]) { try { S[name](a, b); } catch (e) {} } }
   function later(ms, fn) { return setTimeout(function () { if (!P()) return; try { fn(); } catch (e) { console.error(e); } }, ms); }
 
   /* ---------- Farben: Akzent des Tischs, heller Tisch = deckende, dunklere Teilchen ---------- */
@@ -21126,7 +21812,10 @@ var FX = (function () {
   }
 
   /* ---------- 7. Wackeln mit Trauma: klingt ab, Verschiebung + leichte Drehung am #app (translate/rotate) ---------- */
-  var trauma = 0, joltX = 0, joltY = 0, hold = 0, shaking = false, seed = 0, app = null;
+  /* Zoom-Stoß: der ganze Tisch springt einen Hauch auf die Kamera zu (scale am #app, höchstens 3,5 %) und federt in
+   * gut 100 ms zurück. Kartenflüge messen ihre Rechtecke beim Abheben – bei 1 % Zoom liegt der Fehler am Rand eines
+   * iPhones unter 2 px und ist weg, bevor der nächste Zug startet. Während des Hit-Stops steht der Stoß still. */
+  var trauma = 0, joltX = 0, joltY = 0, hold = 0, shaking = false, seed = 0, app = null, zoom = 0;
   function shakeTick(dt, t) {
     if (!P() || !app) { stopShake(); return false; }
     if (hold > 0) hold -= dt;                 /* Hit-Stop: der Ruck steht einen Wimpernschlag */
@@ -21134,8 +21823,9 @@ var FX = (function () {
       trauma = Math.max(0, trauma - dt * 1.55);
       var k = Math.pow(.0004, dt);
       joltX *= k; joltY *= k;
+      zoom *= Math.pow(.0000008, dt);
     }
-    if (trauma <= .004 && Math.abs(joltX) + Math.abs(joltY) < .25) { stopShake(); return false; }
+    if (trauma <= .004 && Math.abs(joltX) + Math.abs(joltY) < .25 && Math.abs(zoom) < .0007) { stopShake(); return false; }
     var s = trauma * trauma, tm = t / 1000, big = Math.min(win.innerWidth, win.innerHeight) < 520 ? .7 : 1;
     var mo = (P() < 2 ? 8 : 13) * big, mr = (P() < 2 ? .2 : .34) * (win.innerWidth > 900 ? .8 : 1);
     var ox = joltX + mo * s * (Math.sin(tm * 53 + seed) + Math.sin(tm * 31.7 + seed * 2.3)) * .5;
@@ -21143,10 +21833,11 @@ var FX = (function () {
     var rt = mr * s * Math.sin(tm * 41 + seed * 3.1);
     app.style.translate = ox.toFixed(2) + 'px ' + oy.toFixed(2) + 'px';
     app.style.rotate = rt.toFixed(3) + 'deg';
+    app.style.scale = Math.abs(zoom) > .0004 ? (1 + zoom).toFixed(4) : '';
   }
   function stopShake() {
-    shaking = false; trauma = 0; joltX = joltY = 0; hold = 0;
-    if (app) { app.style.translate = ''; app.style.rotate = ''; }
+    shaking = false; trauma = 0; joltX = joltY = 0; hold = 0; zoom = 0;
+    if (app) { app.style.translate = ''; app.style.rotate = ''; app.style.scale = ''; }
   }
   function startShake() {
     if (shaking) return;
@@ -21165,6 +21856,14 @@ var FX = (function () {
     if (!P()) return;
     joltX += x; joltY += y;
     if (holdMs) hold = Math.max(hold, holdMs / 1000);
+    startShake();
+  }
+  /* Zoom-Stoß (a: Anteil, z. B. .012 = 1,2 %; negativ = der Tisch sackt weg), holdMs: Hit-Stop davor */
+  function punch(a, holdMs) {
+    if (!P() || !a) return;
+    if (P() < 2) a *= .7;
+    zoom = clamp(zoom + a, -.03, .035);
+    if (holdMs) hold = Math.max(hold, Math.min(120, holdMs) / 1000);
     startShake();
   }
   /* Juice wackelt schon selbst (transform): nur eine Spur Drehung dazu, nicht doppelt schieben */
@@ -21265,7 +21964,7 @@ var FX = (function () {
     var f = d.node && d.node._fxi, t = now(), o = d.opt || {}, r = d.to;
     if (f) f.done = true;
     if (!P() || !r || !r.w) { pend = null; return; }
-    var s = pend && t - pend.t < 12 ? pend : null;
+    var s = pend && t - pend.t < 34 ? pend : null;   /* Ton und Landung liegen gemessen 0–13 ms auseinander (zwei Bilder Luft) */
     pend = null;
     if (!s) {
       /* stille Landung: Karte kommt in der eigenen Hand an – ein Hauch */
@@ -21282,10 +21981,16 @@ var FX = (function () {
     var ts = trumpSuit(), isTrump = !!(ts && id && id.charAt(0) === ts);
     multi = t - lastLand < 170 ? multi + 1 : 0;
     lastLand = t;
-    if (s.name === 'rowclick') { stars(c.x, c.y, 5, { jitter: r.w * .3, colors: sparkCols(.6) }); return; }
+    if (s.name === 'rowclick') {
+      /* Naurang: Reihe rastet ein – Sterne, kleiner Ring, ein Hauch Zoom; die Tonhöhe steigt mit dem Spiel selbst */
+      stars(c.x, c.y, 7, { jitter: r.w * .3, colors: sparkCols(.6) });
+      ring(c.x, c.y, r.w * .3, r.w * .95, { life: .35, width: 2, alpha: .45 });
+      punch(.004);
+      return;
+    }
     if (s.name === 'trump') { trumpReveal(r); return; }
     if (r.w < 30) { if (P() > 1) FX.burst(c.x, c.y, { n: 4, shape: 'spark', colors: sparkCols(0), speed: [40, 120], life: [.2, .4], size: [1.2, 2], add: !isLight }); return; }
-    var hot = Math.min(1, bumpCombo() / 6);
+    var cb = bumpCombo(), hot = Math.min(1, cb / 6);
     /* Stärke: eigener Zug kräftiger, mehrere Karten und hohe/besondere Karten legen drauf */
     var k = (mine ? 1 : .55) * clamp(o.land == null ? 1 : o.land, .6, 1.7) + Math.min(.6, multi * .22) + hot * .35;
     var special = game === 'karma' ? (rk === 10 || rk === 2 || rk === 3 || rk === 7 || id.charAt(0) === 'J' && rk !== 11) : isTrump;
@@ -21302,12 +22007,78 @@ var FX = (function () {
     if (hot >= .5 && P() > 1) ring(c.x, c.y, r.w * .3, r.w * (1.1 + hot * .6), { life: .5, width: 2, alpha: .3, delay: .06, color: rgb(mix(A(), HOT, hot)) });
     /* Wackeln: nur spürbare Momente */
     if (mine && k > .95 || k > 1.35) { addTrauma(clamp((k - .7) * .22, .06, .34)); if (mine) jolt(0, 1.5 + k * 1.5); }
+    /* Zoom-Stoß: jede hörbare Landung drückt den Tisch einen Hauch nach vorn, eigene und starke mit Hit-Stop */
+    if (g == null || g > .45) punch(clamp(.003 + (k - .5) * .008, .003, .016) * (mine ? 1 : .6), mine && k > 1.3 ? 40 : 0);
+    if (k > 1.2) Sd('thud', clamp((k - .9) * .55, .12, .6));
+    /* Serie: ab dem zweiten Schlag steigt ein Ton die Leiter hoch, ab dem dritten zählt „×3“ sichtbar mit */
+    /* gezählt wird je Seite (ich / die anderen): wechselt der Spieler, beginnt die Serie neu */
+    ser = t - serT < 1500 && serMine === mine ? ser + 1 : 1;
+    serT = t; serMine = mine;
+    if (ser >= 2 && (g == null || g > .45)) Sd('combo', ser - 1);
+    if (ser >= 3) comboTag(r, ser, Math.min(1, ser / 6));
+    if (game === 'karma' && special) signature(rk, id.charAt(0) === 'J' && rk !== 11, r, c, mine);
+    else if (isTrump && s.name !== 'beat' && mine) Sd('glint', .6);
     if (s.name === 'beat') {
       /* Durak: Schlagen = Hieb über die Karte; Trumpf in Akzentfarbe und größer */
       var tc = isTrump ? rgb(isLight ? mix(A(), BLACK, .15) : mix(A(), WHITE, .25)) : isLight ? '#3b2d20' : '#ffffff';
       slash(r, tc, isTrump);
-      if (isTrump) { stars(c.x, c.y, 6, { jitter: r.w * .3, colors: sparkCols(.3, A()) }); addTrauma(mine ? .2 : .1); }
+      if (isTrump) { stars(c.x, c.y, 6, { jitter: r.w * .3, colors: sparkCols(.3, A()) }); addTrauma(mine ? .2 : .1); punch(mine ? .008 : .004, mine ? 45 : 0); Sd('glint', mine ? .8 : .45); }
     }
+  }
+  /* ---------- Sonderkarten (KARMA): jede hat ihre eigene Handschrift, 10 brennt ohnehin (burn) ---------- */
+  function tint(cols) { return isLight ? cols.map(function (c) { return rgb(mix(c, BLACK, .38)); }) : cols.map(function (c) { return rgb(c); }); }
+  function signature(rk, joker, r, c, mine) {
+    var w = r.w, s = mine ? 1 : .65, cols, i, n, a, v;
+    if (joker) {
+      /* Joker: Sternregen in allen Farben, doppelter Ring */
+      cols = festCols();
+      FX.burst(c.x, c.y, { n: Math.round(18 * s), shape: 'star', colors: cols, speed: [90, 330], life: [.55, 1.1], size: [3.5, 7.5], size2: 0, g: 160, drag: .2, add: !isLight, jitter: w * .3, fade: 'inout' });
+      ring(c.x, c.y, w * .4, w * 1.9, { life: .55, width: 4, color: cols[0], alpha: .7 });
+      ring(c.x, c.y, w * .3, w * 1.3, { life: .45, width: 2.5, color: cols[4 % cols.length], alpha: .6, delay: .1 });
+      glow(c.x, c.y, w * 2.6, isLight ? rgb(A(), .4) : 'rgba(255,240,200,.8)', .5, .35);
+      addTrauma(.22 * s); punch(.012 * s, mine ? 50 : 0); Sd('glint', 1); Sd('thud', .4 * s);
+    } else if (rk === 2) {
+      /* 2 = frei: Eis – ein Ring zieht sich zusammen, dann steigen kühle Sterne auf */
+      cols = tint([[190, 233, 255], [120, 205, 255], [255, 255, 255], [90, 170, 255]]);
+      FX.ring(c.x, c.y, { r0: w * 1.7, r1: w * .35, life: .26, color: cols[1], alpha: .75, width: 3, add: !isLight });
+      FX.ring(c.x, c.y, { r0: w * .35, r1: w * 1.5, life: .5, color: cols[0], alpha: .6, width: 2.5, add: !isLight, delay: .22 });
+      FX.burst(c.x, c.y, { n: Math.round(14 * s), shape: 'star', colors: cols, speed: [70, 260], angle: -90, spread: 100, life: [.6, 1.1], size: [2.5, 6], size2: 0, g: -140, drag: .3, add: !isLight, jitter: w * .4, delay: .2, fade: 'inout' });
+      glow(c.x, c.y, w * 2, isLight ? 'rgba(60,150,230,.4)' : 'rgba(170,225,255,.8)', .45, .3);
+      punch(-.006 * s); Sd('glint', .7 * s);
+    } else if (rk === 3) {
+      /* 3 = Richtungswechsel: Funken wirbeln im Kreis um den Stapel */
+      cols = sparkCols(.5);
+      n = Q(Math.round(22 * s)); var dir = Math.random() < .5 ? 1 : -1, rad = w * .85;
+      for (i = 0; i < n; i++) {
+        a = i / n * 6.2832; v = rand(300, 520) * dir;
+        FX.spawn({ x: c.x + Math.cos(a) * rad, y: c.y + Math.sin(a) * rad, vx: -Math.sin(a) * v + Math.cos(a) * 60, vy: Math.cos(a) * v + Math.sin(a) * 60, g: 0, drag: .04, life: rand(.3, .55), size: rand(1.6, 3), color: pick(cols), shape: 'spark', add: !isLight, delay: i / n * .12 });
+      }
+      ring(c.x, c.y, w * .6, w * 1.25, { life: .45, width: 2.5, alpha: .55 });
+      jolt(dir * 5 * s, 0); punch(.006 * s); Sd('swish', .8 * s);
+    } else if (rk === 7) {
+      /* 7 = tiefer: Druck nach unten – Funken schlagen abwärts, der Tisch sackt kurz */
+      cols = tint([[190, 165, 255], [130, 110, 255], [255, 255, 255]]);
+      FX.burst(c.x, r.y + r.h * .8, { n: Math.round(18 * s), shape: 'spark', colors: cols, speed: [220, 620], angle: 90, spread: 64, life: [.28, .6], size: [1.5, 3], g: 700, drag: .1, add: !isLight, jitter: w * .3 });
+      for (i = 0; i < 3; i++) FX.ring(c.x, c.y + i * r.h * .22, { r0: w * (.5 + i * .12), r1: w * (.9 + i * .3), life: .4, color: cols[i % 2], alpha: .55 - i * .12, width: 2.5, add: !isLight, delay: i * .07 });
+      jolt(0, 7 * s, mine ? 40 : 0); punch(-.009 * s); addTrauma(.14 * s); Sd('drop', .8 * s);
+    }
+  }
+  /* ---------- Serien-Zähler: „×3“ springt neben der Karte auf, wird mit jeder weiteren größer und heißer ---------- */
+  var tagNode = null, tagT = 0, ser = 0, serT = 0, serMine = false;
+  function comboTag(r, n, hot) {
+    if (!P()) return;
+    var L = lay(), W = win.innerWidth, x = clamp(r.x + r.w + 14, 40, W - 44), y = Math.max(56, r.y - 4);
+    if (tagNode && tagNode.parentNode) tagNode.parentNode.removeChild(tagNode);
+    var t = tagNode = doc.createElement('b');
+    t.className = 'fxi-combo' + (hot > .45 ? ' fxi-hot' : '') + (isLight ? ' fxi-ink' : '');
+    t.textContent = '×' + n;
+    t.style.left = x.toFixed(0) + 'px'; t.style.top = y.toFixed(0) + 'px';
+    t.style.setProperty('--fxi-s', (22 + Math.min(7, n) * 4.5).toFixed(0) + 'px');
+    t.style.setProperty('--fxi-r', rand(-9, 9).toFixed(1) + 'deg');
+    L.appendChild(t);
+    win.clearTimeout(tagT);
+    tagT = win.setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); if (tagNode === t) tagNode = null; }, 1150);
+    stars(x, y, 2 + Math.min(6, n), { jitter: 14, colors: sparkCols(hot), speed: [60, 200 + n * 20] });
   }
   function trumpReveal(r) {
     var c = mid(r);
@@ -21355,6 +22126,7 @@ var FX = (function () {
     /* Hit-Stop: Ruck nach unten, ein Wimpernschlag Halt, dann bebt der Tisch */
     jolt(rand(-3, 3), 9, 70);
     addTrauma(full ? .85 : .6);
+    punch(.028, 80); Sd('boom', 1);
     glow(c.x, c.y, w * 5, isLight ? 'rgba(255,140,30,.55)' : 'rgba(255,190,90,.9)', .7, .5);
     glow(c.x, c.y, w * 2.4, isLight ? 'rgba(255,90,20,.7)' : 'rgba(255,255,230,1)', .9, .28);
     ring(c.x, c.y, w * .4, w * 3.2, { life: .6, width: 7, color: isLight ? '#e8480c' : '#ffd9a0', alpha: .8 });
@@ -21396,7 +22168,7 @@ var FX = (function () {
     shards(c.x, c.y, mine ? 16 : 9, mine ? 1.15 : .8);
     ring(c.x, c.y, Math.min(r.w, 90) * .4, Math.min(r.w, 90) * 1.5, { life: .45, width: 3, color: isLight ? '#b3121f' : '#ff6a63', alpha: .6 });
     FX.burst(c.x, c.y, { n: 5 + Math.min(8, n), shape: 'glow', color: dustCol(), alpha: .22, speed: [40, 140], life: [.5, .9], size: [5, 9], size2: 24, g: -12, drag: .05, add: false, jitter: 14 });
-    if (mine) { addTrauma(.3); jolt(0, 4); } else addTrauma(.1);
+    if (mine) { addTrauma(.3); jolt(0, 4); punch(-.014, 50); Sd('thud', .7); } else { addTrauma(.1); punch(-.005); }
   }
   var lastBad = 0;
   FX.on('bad', function (d) {
@@ -21409,7 +22181,7 @@ var FX = (function () {
     if (!c.x && !c.y) return;
     shards(c.x, c.y, 7, .7);
     ring(c.x, c.y, 8, 44, { life: .32, width: 2.5, color: isLight ? '#b3121f' : '#ff6a63', alpha: .65 });
-    addTrauma(.12);
+    addTrauma(.12); punch(-.004);
   });
 
   /* ---------- 6. Durak: Schieben, Bito, Mauer, Stempel; Naurang: Reihen ---------- */
@@ -21427,6 +22199,7 @@ var FX = (function () {
     sweepField(dir, 14 + chain * 10, Math.min(1, chain * .45));
     if (chain >= 1) { later(110, function () { sweepField(-dir, 10 + chain * 6, 1); }); addTrauma(.14 + chain * .1); }
     jolt(dir * (4 + chain * 2), 0);
+    punch(.006 + chain * .004); Sd('swish', .6 + chain * .2);
   }
   function bito() {
     var r = rectOfId('dkField'), dr = firstRect(['dkDiscStack', 'dkDisc']);
@@ -21434,6 +22207,9 @@ var FX = (function () {
     var c = mid(r), to = dr ? mid(dr) : { x: r.x, y: c.y }, ang = Math.atan2(to.y - c.y, to.x - c.x) * 180 / Math.PI;
     FX.burst(c.x, c.y, { n: 14, shape: 'glow', color: dustCol(), alpha: .22, speed: [120, 420], angle: ang, spread: 50, life: [.4, .8], size: [5, 9], size2: 22, g: -10, drag: .08, add: false, jitter: r.w * .22 });
     FX.burst(c.x, c.y, { n: 10, shape: 'spark', colors: sparkCols(0), speed: [200, 560], angle: ang, spread: 36, life: [.25, .5], size: [1.3, 2.2], g: 60, add: !isLight, jitter: r.w * .2, alpha: .7 });
+    /* Bito: der Durchgang ist abgewehrt – Ring über dem Feld, ein Stoß */
+    ring(c.x, c.y, r.w * .15, Math.min(r.w, 360) * .6, { life: .45, width: 3, alpha: .45 });
+    punch(.007);
   }
   function shower(r, n, hot) {
     if (!r) return;
@@ -21451,7 +22227,7 @@ var FX = (function () {
     dust(r, 12, 1.6);
     ring(c.x, c.y, r.w * .4, r.w * 1.15, { life: .5, width: 5, alpha: .55 });
     edgeBurst(r, 16, { colors: sparkCols(.2), speed: [160, 460], life: [.25, .55], size: [1.5, 3] });
-    addTrauma(.3); jolt(0, 6, 40);
+    addTrauma(.3); jolt(0, 6, 40); punch(.016, 60); Sd('thud', .8);
   }
   /* Naurang: Glitzer läuft über die Karten einer Reihe bzw. über die ganze Hand */
   function handCards(ids) {
@@ -21492,7 +22268,7 @@ var FX = (function () {
       var c = mid(hr);
       ring(c.x, c.y, 20, Math.min(hr.w, 520) * .6, { life: .7, width: 4, alpha: .5 });
       shower(hr, 22, .8);
-      addTrauma(.25);
+      addTrauma(.25); punch(.014, 50); Sd('glitter', 10);
     });
   }
 
@@ -21532,6 +22308,7 @@ var FX = (function () {
       if (P() > 1) later(260, function () { var q = skySpot(false); rocket(q.x, q.y, false); });
       return;
     }
+    punch(.02, 70); Sd('boom', .7); Sd('glitter', 8);
     cannon(-1, 34); cannon(1, 34);
     later(420, function () { cannon(-1, 22); cannon(1, 22); });
     for (i = 0; i < (P() > 1 ? 5 : 3); i++) (function (i) { later(120 + i * 300, function () { var q = skySpot(true); rocket(q.x, q.y, i % 2 === 0); }); })(i);
@@ -21588,7 +22365,7 @@ var FX = (function () {
       x: rand(0, W), y: rand(-20, win.innerHeight * .5), vx: rand(-20, 20), vy: rand(60, 150), g: 10, drag: .85, life: rand(2, 3.4), size: rand(2.2, 4.6),
       color: isLight ? 'rgb(74,70,66)' : 'rgb(160,156,150)', shape: 'rect', add: false, alpha: .55, vr: rand(-160, 160), delay: rand(0, .8), fade: 'inout'
     });
-    if (mine) { addTrauma(.2); jolt(0, 5); }
+    if (mine) { addTrauma(.2); jolt(0, 5); punch(-.012, 60); }
   }
 
   /* ---------- Töne verteilen ---------- */
@@ -21680,7 +22457,7 @@ var FX = (function () {
   FX.on('level', function (d) {
     if (d.power) return;
     stopShake(); stopParty();
-    flights.length = 0; drag = null; pend = null; combo = 0;
+    flights.length = 0; drag = null; pend = null; combo = 0; tagNode = null;
     if (layer) layer.textContent = '';
   });
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') { stopShake(); flights.length = 0; } });
@@ -21688,6 +22465,9 @@ var FX = (function () {
   watchOver();
   /* Zum Ausprobieren in der Konsole: FXImpact.burn(), .win(true), .party('win') … */
   win.FXImpact = {
+    punch: punch, combo: comboTag, signature: function (rk, joker) { var r = rectOfId('pile') || firstRect(PILE); if (r) signature(rk, !!joker, r, mid(r), true); },
+    /* Bausteine für fx-moments.js */
+    kit: { sparkCols: sparkCols, festCols: festCols, stars: stars, ring: ring, glow: glow, edgeBurst: edgeBurst, dust: dust, shards: shards, light: function () { A(); return isLight; }, acc: A, rgb: rgb, mix: mix },
     burn: burn, win: winFx, lose: loseFx, trauma: addTrauma, jolt: jolt, rocket: rocket, cannon: cannon, stamp: stamp, complete: complete,
     party: function (kind, node) { var n = node || $(FX.game() === 'durak' ? 'dkOver' : FX.game() === 'naurang' ? 'nrOver' : 'over'); if (n) startParty(kind || 'win', n); }
   };
@@ -21696,7 +22476,7 @@ var FX = (function () {
 </script>
 <script>
 /* fx-ui – Bewegung und Saft für die Oberfläche außerhalb der Karten (Vorbild Balatro / Revolut):
- * Knöpfe mit Gewicht (Stauchen, Welle, Glanz, Funken), gleitende Segment-Auswahl, Titel-Buchstaben, Bildschirm-Wisch,
+ * Knöpfe mit Gewicht (Stauchen, Federn beim Loslassen, Herzschlag, Welle, Glanz, Funken), gleitende Segment-Auswahl, Titel-Buchstaben, Bildschirm-Wisch,
  * große Wörter Buchstabe für Buchstabe, Zähler mit Pop und Hochzählen, Zugwechsel-Hüpfer, „Du bist dran“, Lobby-Pops,
  * gestaffelte Blätter, Spotlight unter der Maus.
  * Hängt nur an allgemeinen Klassen (.btn, .seg, .sheet-wrap, .tbar, .opp, .dkc …) und beobachtet das DOM – neue Knöpfe,
@@ -21758,12 +22538,22 @@ var FX = (function () {
   function isPrimary(b) {
     return b.classList.contains('btn') && !/(^| )(sec|ghost|danger|small|away|quiet)( |$)/.test(b.className);
   }
-  function squash(b) {
+  /* Drücken hält CSS (:active, gestaucht); beim Loslassen schnellt der Knopf über die Ruhelage hinaus und pendelt aus */
+  function release(b) {
     var big = b.classList.contains('btn');
     anim(b, big
-      ? [{ scale: '1 1' }, { scale: '1.04 .88', offset: .22 }, { scale: '.972 1.05', offset: .5 }, { scale: '1.012 .988', offset: .76 }, { scale: '1 1' }]
-      : [{ scale: '1 1' }, { scale: '1.07 .9', offset: .25 }, { scale: '.96 1.05', offset: .55 }, { scale: '1 1' }],
-      { duration: big ? 440 : 360, easing: 'ease-out' });
+      ? [{ scale: '.955 .9' }, { scale: '1.07 .9', offset: .2 }, { scale: '.965 1.07', offset: .44 }, { scale: '1.022 .982', offset: .68 }, { scale: '.995 1.004', offset: .86 }, { scale: '1 1' }]
+      : [{ scale: '.9 .9' }, { scale: '1.12 .92', offset: .24 }, { scale: '.95 1.07', offset: .52 }, { scale: '1.02 .99', offset: .78 }, { scale: '1 1' }],
+      { duration: big ? 520 : 420, easing: 'ease-out' });
+  }
+  /* Herzschlag des Hauptknopfs: ein Ring löst sich vom Rand, der Knopf zuckt leicht mit */
+  function beat(b, r) {
+    var d = boxOver(b, 'fxu-beat', r);
+    if (!d) return;
+    var sx = 1 + 26 / r.width, sy = 1 + 26 / r.height;
+    var a = anim(d, [{ scale: '1 1', opacity: .95 }, { scale: sx + ' ' + sy, opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'both' });
+    if (a) a.onfinish = a.oncancel = function () { gone(d); }; else gone(d);
+    anim(b, [{ scale: '1 1' }, { scale: '1.045 1.06', offset: .22 }, { scale: '.99 .985', offset: .55 }, { scale: '1 1' }], { duration: 460, easing: 'ease-out' });
   }
   function ripple(b, x, y) {
     var r = b.getBoundingClientRect();
@@ -21794,13 +22584,19 @@ var FX = (function () {
     downBtn = b;
     if (!b) return;
     segRemember(b);
-    squash(b);
     if (b.matches('.btn, .seg button, .dz button, .game-tile, .rrow, .game-banner')) ripple(b, e.clientX, e.clientY);
+  }), true);
+  doc.addEventListener('pointerup', safe(function (e) {
+    var b = downBtn;
+    if (!P() || !b || !b.contains(e.target) || b.disabled) return;
+    release(b);
   }), true);
   doc.addEventListener('click', safe(function (e) {
     if (!P()) return;
     var b = pressable(e.target);
-    if (!b || !isPrimary(b)) return;
+    if (!b) return;
+    if (!e.detail && now() - lastDown > 700) release(b);   /* Tastatur (Enter/Leertaste): kein pointerup */
+    if (!isPrimary(b)) return;
     var x = e.clientX, y = e.clientY;
     if (!x && !y) { var c = FX.centerOf(b); x = c.x; y = c.y; }
     var acc = accCss(1);
@@ -21816,20 +22612,24 @@ var FX = (function () {
     b._fxuSh = now();
     sheen(b, 560);
   }), true);
-  /* Hauptknopf glänzt ab und zu von selbst (nur Stufe 2, nur wenn er wirklich oben liegt) */
+  /* Hauptknopf lädt ein: Herzschlag (Ring + Zucken), auf Stufe 2 dazu ein Glanzstreifen – nur wenn er wirklich oben liegt */
   var IDLE = '.btn.big:not(.sec):not(.ghost):not(.danger), .foot > .btn:not(.sec):not(.ghost):not(.danger), .over.open .over-btns > .btn:not(.sec)';
+  var beatN = 0;
   win.setInterval(safe(function () {
-    if (P() < 2 || doc.visibilityState === 'hidden' || now() - lastDown < 1200) return;
-    var l = doc.querySelectorAll(IDLE), done = 0;
-    for (var i = 0; i < l.length && done < 2; i++) {
+    beatN++;
+    if (!P() || FX.lite() || doc.visibilityState === 'hidden' || now() - lastDown < 1500 || now() < quietUntil + 600) return;
+    if (P() < 2 && beatN % 2) return;
+    var l = doc.querySelectorAll(IDLE);
+    for (var i = 0; i < l.length; i++) {
       var b = l[i];
       if (b.disabled) continue;
       var r = b.getBoundingClientRect();
       if (!onTop(b, r)) continue;
-      sheen(b, 820, r);
-      done++;
+      beat(b, r);
+      if (P() > 1 && beatN % 2) sheen(b, 820, r);
+      break;
     }
-  }), 4600);
+  }), 2700);
 
   /* ---------- Segment-Schalter: die Auswahl gleitet vom alten zum neuen Feld ---------- */
   var GROUP = '.seg, .dz, [role="tablist"], [role="radiogroup"]';
@@ -21898,14 +22698,9 @@ var FX = (function () {
     var l = doc.querySelectorAll('.logo');
     for (var i = 0; i < l.length; i++) if (l[i].querySelector('.fxu-ll')) l[i].textContent = l[i].getAttribute('aria-label') || l[i].textContent;
   }
-  function intro() {
-    var st = doc.getElementById('start');
-    if (!st || FX.screen() !== 'start' || !P()) return;
-    st.classList.add('fxu-intro');
-    win.setTimeout(function () { st.classList.remove('fxu-intro'); }, 1700);
-  }
 
-  /* ================= 3. Bildschirmwechsel: Lichtwisch ================= */
+  /* ================= 3. Bildschirmwechsel: Lichtwisch (nur an den Tisch und vom Tisch weg; die Bewegung der Inhalte
+   * macht fx-screens.js) ================= */
   var wipeAt = 0;
   function wipe(back) {
     if (!P() || !canAnim || now() - wipeAt < 600) return;
@@ -22123,7 +22918,7 @@ var FX = (function () {
     spotHide();
     watchBars(); watchSheets();
     if (P()) splitLogo();
-    if (d.was) wipe((ORDER[d.id] || 0) < (ORDER[d.was] || 0));
+    if (d.was && Math.max(ORDER[d.id] || 0, ORDER[d.was] || 0) >= 3) wipe((ORDER[d.id] || 0) < (ORDER[d.was] || 0));
   }));
   FX.on('level', safe(function (d) {
     if (d.power) { splitLogo(); return; }
@@ -22141,8 +22936,1177 @@ var FX = (function () {
   safe(function () {
     quietUntil = now() + 900;
     watchBars(); watchSheets();
-    if (P()) { splitLogo(); intro(); }
+    if (P()) splitLogo();
   })();
+})();
+
+</script>
+<script>
+/* fx-screens – echte Bildschirmübergänge und Leben in den Menüs (Vorbild Balatro / Revolut).
+ *   1. Bildschirmwechsel: der alte Bildschirm weicht zurück (schrumpft, verblasst, rutscht), der neue kommt gestaffelt
+ *      herein – Leiste von oben, Blöcke, Zeilen, Knöpfe nacheinander mit Feder-Überschwingen. Vorwärts und zurück
+ *      laufen in verschiedene Richtungen.
+ *   2. Startseite: die Logo-Buchstaben schlagen einzeln ein (Funken, Druckwelle, der Fächer hüpft mit).
+ *   3. Lobby: der Raumcode tickt Buchstabe für Buchstabe ein, Plätze poppen gestaffelt.
+ *   4. Blätter: federndes Hochfahren, Kacheln der Spielwahl poppen, die gewählte Kachel federt.
+ *   5. Tausch-Bildschirm: Hinweis, Bereit-Schilder und Countdown bewegen sich, wenn sich etwas tut.
+ * Regeln: Der alte Bildschirm bleibt nur über das Attribut data-fxs-out sichtbar (nie umgekehrt: kein Bildschirm kann
+ * unsichtbar zurückbleiben), es fängt keine Eingaben ab und wird nach spätestens 0,45 s sicher entfernt. Alles Neue
+ * bewegt sich per Web Animations mit fill „backwards“ – nach dem Ende bleibt nichts am Knoten hängen. Auf fremden
+ * Knoten nur translate / scale / rotate / opacity. Am Spieltisch bewegen sich nur Leiste und Knöpfe, nie Behälter mit
+ * Karten (Juice misst dort Rechtecke für die Kartenflüge). */
+(function () {
+  'use strict';
+  var win = window, doc = document, FX = win.FX;
+  if (!FX || !doc.body) return;
+  var body = doc.body;
+  var canAnim = !!(win.Element && win.Element.prototype.animate);
+  function P() { return FX.power(); }
+  function now() { return win.performance.now(); }
+  function safe(fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { console.error(e); } }; }
+  function $(id) { return doc.getElementById(id); }
+  function all(root, sel) { return root ? Array.prototype.slice.call(root.querySelectorAll(sel)) : []; }
+  function anim(n, kf, o) {
+    if (!canAnim || !n) return null;
+    try { return n.animate(kf, o); } catch (e) { return null; }
+  }
+  function accCss(a) { var c = FX.accent(); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')'; }
+
+  /* ---------- Feder: gedämpfte Schwingung als Stützstellen (läuft überall gleich, auch ohne linear()) ---------- */
+  var NS = 18, springs = {};
+  function spring(z) {
+    if (springs[z]) return springs[z];
+    var w = 6.6 / z, wd = w * Math.sqrt(1 - z * z), s = [], k;
+    for (k = 0; k <= NS; k++) {
+      var t = k / NS;
+      s.push(1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t)));
+    }
+    s[NS] = 1;
+    return (springs[z] = s);
+  }
+  var kfCache = {};
+  /* Bilder einer Feder-Bewegung: von (x, y) verschoben und auf sc verkleinert zurück in die Ruhelage */
+  function springKf(x, y, sc, z, rot) {
+    var key = [x, y, sc, z, rot || 0].join('|');
+    if (kfCache[key]) return kfCache[key];
+    var s = spring(z), kf = [], k;
+    for (k = 0; k <= NS; k++) {
+      var r = 1 - s[k], f = { offset: k / NS, opacity: Math.min(1, k / NS * 4.5), translate: (x * r).toFixed(1) + 'px ' + (y * r).toFixed(1) + 'px', scale: (1 - (1 - sc) * r).toFixed(4) };
+      if (rot) f.rotate = (rot * r).toFixed(2) + 'deg';
+      kf.push(f);
+    }
+    return (kfCache[key] = kf);
+  }
+
+  /* ---------- laufende Bewegungen (zum Aufräumen bei schnellem Hin und Her) ---------- */
+  var live = [];
+  function track(a) {
+    if (!a) return a;
+    live.push(a);
+    a.onfinish = a.oncancel = function () { var i = live.indexOf(a); if (i >= 0) live.splice(i, 1); };
+    return a;
+  }
+  function stopAll() {
+    var l = live.slice(), i;
+    live.length = 0;
+    for (i = 0; i < l.length; i++) { try { l[i].cancel(); } catch (e) {} }
+  }
+
+  /* ================= 1. Bildschirmwechsel ================= */
+  var ORDER = { start: 0, connect: 1, lobby: 2, swap: 3, game: 4 };
+  function secOf(id) {
+    if (id === 'game') { var g = body.getAttribute('data-game'); if (g === 'durak' || g === 'naurang') return $(g) || $('game'); }
+    return id ? $(id) : null;
+  }
+  var curSec = null, outSec = null, outDone = null, layT = 0;
+
+  /* Der alte Bildschirm läge sonst sofort auf display:none. Solange er hinausgeht, hält ihn data-fxs-out sichtbar.
+   * Rasteraufteilung (Lobby am Mac) wird vorher gemerkt, weil die Regel dazu am Bildschirm-Attribut des body hängt. */
+  function noteLayout() {
+    var s = curSec;
+    if (!s || s.hasAttribute('data-fxs-out')) return;
+    var c;
+    try { c = win.getComputedStyle(s); } catch (e) { return; }
+    if (c.display === 'grid') {
+      s._fxsLay = { d: 'grid', gc: c.gridTemplateColumns, gr: c.gridTemplateRows, gap: c.columnGap, jc: c.justifyContent, pl: c.paddingLeft, pr: c.paddingRight };
+    } else s._fxsLay = null;
+  }
+  function endOut() { if (outDone) outDone(); }
+  function leave(sec, mode) {
+    endOut();
+    if (!sec || !canAnim || FX.lite()) return;
+    var lay = sec._fxsLay, st = sec.style;
+    if (lay) {
+      st.setProperty('--fxs-gc', lay.gc); st.setProperty('--fxs-gr', lay.gr); st.setProperty('--fxs-gap', lay.gap);
+      st.setProperty('--fxs-jc', lay.jc); st.setProperty('--fxs-pl', lay.pl); st.setProperty('--fxs-pr', lay.pr);
+    }
+    sec.setAttribute('data-fxs-out', lay ? 'grid' : '');
+    var to = mode === 'dive' ? { opacity: 0, scale: '1.12', translate: '0 0' }
+      : mode === 'back' ? { opacity: 0, scale: '.97', translate: '0 34px' }
+      : { opacity: 0, scale: '.9', translate: '0 -18px' };
+    var a = anim(sec, [{ opacity: 1, scale: '1', translate: '0 0' }, to], { duration: P() > 1 ? 230 : 170, easing: 'cubic-bezier(.4, 0, .85, .55)', fill: 'forwards' });
+    var tm = 0, fin = false;
+    function done() {
+      if (fin) return;
+      fin = true;
+      win.clearTimeout(tm);
+      sec.removeAttribute('data-fxs-out');
+      if (a) { try { a.cancel(); } catch (e) {} }
+      if (outSec === sec) { outSec = null; outDone = null; }
+    }
+    outSec = sec; outDone = done;
+    if (a) a.onfinish = done; else { done(); return; }
+    tm = win.setTimeout(done, 450);
+  }
+
+  /* Was auf welchem Bildschirm in welcher Reihenfolge hereinkommt. Art: drop (von oben), rise (von unten bzw. bei
+   * „zurück“ von oben), pop (springt auf), foot (Fußleiste: weiter Weg von unten). */
+  function vis(n) { return n && !n.hidden && n.offsetWidth > 0; }
+  function plan(id, sec) {
+    var L = [];
+    function add(sel, kind, root) {
+      var l = typeof sel === 'string' ? all(root || sec, sel) : sel, i;
+      for (i = 0; i < l.length; i++) L.push({ n: l[i], k: kind });
+    }
+    if (id === 'start') {
+      add('.start-hero > .logo-fan', 'drop');
+      add('.start-hero > .tagline, .start-hero > .origin, .start-hero > .name-chip', 'rise');
+      add('.start-act > .alert, .start-act > .start-block, .start-btns > .btn', 'rise');
+      add('.start-icons > *', 'pop');
+      add('.start-act > .build', 'rise');
+    } else if (id === 'connect') {
+      add('.con-box > *', 'rise');
+    } else if (id === 'lobby') {
+      add('.topbar > *', 'drop');
+      add('.code-card, .seat-box', 'rise');
+      add('#lobbyList > .seat', 'pop');
+      add('.game-banner, #lobbyOpts, #lobbyDesign, #lobbyPlay', 'rise');
+      add('.foot > *', 'foot');
+    } else if (id === 'swap') {
+      add('.topbar > *', 'drop');
+      add('#swHint, .sw-label', 'rise');
+      /* Karten: nur wenn nicht gerade ausgeteilt wird (dann fliegen sie ohnehin einzeln herein) */
+      if (!sec.querySelector('.sw-row .jhide, .sw-row .deal')) add('.sw-row .card', 'pop');
+      add('#swReady > *', 'pop');
+      add('#swStart, #swClock', 'rise');
+      add('.foot > *', 'foot');
+    } else {
+      add('.topbar > *', 'drop');
+      add('.emo-btn', 'pop');
+    }
+    return L.filter(function (o) { return vis(o.n); });
+  }
+  /* soft: erster Aufruf der Seite – sie ist schon gemalt, bevor dieses Skript läuft. Nichts verschwindet noch einmal:
+   * eine Welle läuft durch die Blöcke (kurz anheben und zurückfedern). */
+  function enter(id, was, back, soft) {
+    var sec = secOf(id), p = P();
+    if (!sec || !p || !canAnim) return;
+    var items = plan(id, sec), full = p > 1 && !FX.lite(), i;
+    if (soft) {
+      for (i = 0; i < items.length; i++) {
+        track(anim(items[i].n, [{ translate: '0 0', scale: '1' }, { translate: '0 -9px', scale: '1.05', offset: .3 }, { translate: '0 3px', scale: '.985', offset: .62 }, { translate: '0 -1px', scale: '1.004', offset: .84 }, { translate: '0 0', scale: '1' }],
+          { duration: 560, delay: 120 + i * 60, easing: 'ease-in-out' }));
+      }
+      return null;
+    }
+    var t0 = was ? (FX.lite() ? 40 : 120) : 60;
+    var step = full ? 46 : 30, far = full ? 1 : .6, z = full ? .5 : .68;
+    if (items.length * step > 540) step = 540 / items.length;
+    /* ganzer Bildschirm blendet kurz ein (fängt alles, was nicht einzeln hereinkommt) */
+    track(anim(sec, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: Math.max(0, t0 - 70), easing: 'ease-out', fill: 'backwards' }));
+    for (i = 0; i < items.length; i++) {
+      var o = items[i], kf, dur = 640;
+      if (o.k === 'drop') { kf = springKf(0, -30 * far, .86, z); dur = 600; }
+      else if (o.k === 'pop') { kf = springKf(0, 12 * far, .3, Math.max(.42, z - .06), i % 2 ? 10 : -10); dur = 600; }
+      else if (o.k === 'foot') { kf = springKf(0, 56 * far, .92, z + .06); dur = 700; }
+      else kf = springKf(0, (back ? -26 : 36) * far, .9, z);
+      track(anim(o.n, kf, { duration: full ? dur : dur * .8, delay: t0 + i * step, easing: 'linear', fill: 'backwards' }));
+    }
+    return { t0: t0, step: step, items: items };
+  }
+  /* Lichtblitz in der Tischfarbe, wenn es an den Tisch geht (nur opacity, einmal) */
+  function bloom() {
+    if (P() < 2 || FX.lite()) return;
+    var d = doc.createElement('div');
+    d.className = 'fxs-bloom';
+    d.setAttribute('aria-hidden', 'true');
+    body.appendChild(d);
+    var a = anim(d, [{ opacity: 0, scale: '.6' }, { opacity: .85, scale: '1', offset: .3 }, { opacity: 0, scale: '1.5' }], { duration: 620, easing: 'ease-out', fill: 'both' });
+    function rm() { if (d.parentNode) d.parentNode.removeChild(d); }
+    if (a) a.onfinish = a.oncancel = rm; else rm();
+    win.setTimeout(rm, 900);
+  }
+  function onScreen(d) {
+    var id = d.id, was = d.was, prev = curSec, sec = secOf(id);
+    stopAll();
+    curSec = sec;
+    if (sec && sec === outSec) endOut();   /* schnell zurück auf den Bildschirm, der gerade hinausging */
+    win.clearTimeout(layT);
+    layT = win.setTimeout(safe(noteLayout), 900);
+    if (!P()) { endOut(); return; }
+    var back = (ORDER[id] || 0) < (ORDER[was] || 0), table = id === 'game' || id === 'swap';
+    if (was && prev && prev !== sec) leave(prev, back ? 'back' : table ? 'dive' : 'fwd');
+    var run = enter(id, was, back);
+    if (table && was && !back) bloom();
+    if (id === 'start') logoSlam(was ? 260 : 200);
+    if (id === 'lobby') codeTick(run ? run.t0 + 150 : 200);
+    if (id === 'swap') swapReset();
+  }
+
+  /* ================= 2. Startseite: Logo schlägt ein ================= */
+  var slamT = [];
+  function logoSlam(t0, soft) {
+    var st = $('start'), logo = st && st.querySelector('.logo');
+    var ls = logo ? all(logo, '.fxu-ll') : [], p = P(), i;
+    for (i = 0; i < slamT.length; i++) win.clearTimeout(slamT[i]);
+    slamT.length = 0;
+    if (!ls.length || !p || !canAnim || logo.offsetWidth < 10) return;
+    var step = 86, dur = 540, hit = .4, cs = [];
+    for (i = 0; i < ls.length; i++) { var r = ls[i].getBoundingClientRect(); cs.push({ x: r.left + r.width / 2, y: r.top + r.height * .82, w: r.width }); }
+    var col = accCss(1), cols = [col, '#fff', '#ffe9a8'];
+    ls.forEach(function (n, k) {
+      var rot = (k % 2 ? 1 : -1) * (10 + k * 3), d = t0 + k * step;
+      track(anim(n, [
+        soft ? { opacity: 1, scale: '1', rotate: '0deg', translate: '0 0', easing: 'cubic-bezier(.3, 0, .2, 1)' }
+          : { opacity: 0, scale: '3.4', rotate: rot + 'deg', translate: '0 -.5em', easing: 'cubic-bezier(.6, 0, .9, .4)' },
+        soft ? { opacity: 1, scale: '1.5', rotate: rot + 'deg', translate: '0 -.7em', offset: .22, easing: 'cubic-bezier(.6, 0, .9, .4)' }
+          : { opacity: 0, scale: '3.4', rotate: rot + 'deg', translate: '0 -.5em', offset: .01, easing: 'cubic-bezier(.6, 0, .9, .4)' },
+        { opacity: 1, scale: '.74 .82', rotate: '0deg', translate: '0 .06em', offset: hit, easing: 'ease-out' },
+        { opacity: 1, scale: '1.2 1.14', rotate: (-rot * .18) + 'deg', translate: '0 -.1em', offset: .6, easing: 'ease-in-out' },
+        { opacity: 1, scale: '.95', rotate: '0deg', translate: '0 0', offset: .8, easing: 'ease-in-out' },
+        { opacity: 1, scale: '1', rotate: '0deg', translate: '0 0' }
+      ], { duration: dur, delay: d, fill: 'backwards' }));
+      slamT.push(win.setTimeout(safe(function () {
+        if (FX.screen() !== 'start' || !P()) return;
+        var c = cs[k], last = k === ls.length - 1;
+        FX.burst(c.x, c.y, { n: last ? 18 : 7, colors: cols, shape: 'spark', speed: [120, last ? 520 : 340], angle: -90, spread: 170, life: [.25, .6], size: [1.5, 3], g: 800, drag: .1, add: true });
+        FX.ring(c.x, c.y - c.w * .3, { r0: 6, r1: last ? 130 : 46, life: last ? .6 : .36, color: col, alpha: last ? .7 : .45, width: last ? 3 : 2 });
+        if (!last) return;
+        /* letzter Buchstabe: das ganze Wort und der Fächer bekommen den Stoß ab */
+        if (P() > 1) FX.burst(c.x - (cs[k].x - cs[0].x) / 2, c.y, { n: 10, colors: cols, shape: 'star', speed: [80, 300], spread: 200, angle: -90, life: [.5, .9], size: [3, 6], size2: 0, g: 380, add: true });
+        var fan = st.querySelector('.start-hero .logo-fan');
+        anim(fan, [{ translate: '0 0', scale: '1' }, { translate: '0 -12px', scale: '1.05 .97', offset: .3 }, { translate: '0 2px', scale: '.985 1.01', offset: .62 }, { translate: '0 0', scale: '1' }], { duration: 480, easing: 'ease-out' });
+        var rest = all(st, '.start-btns > .btn');
+        rest.forEach(function (b, j) {
+          anim(b, [{ translate: '0 0' }, { translate: '0 5px', offset: .3 }, { translate: '0 -2px', offset: .65 }, { translate: '0 0' }], { duration: 380, delay: 40 + j * 35, easing: 'ease-out' });
+        });
+      }), d + dur * hit));
+    });
+  }
+
+  /* ================= 3. Lobby: Raumcode tickt ein ================= */
+  var tick = null;   /* { text, t0 (ms, Beginn des ersten Buchstabens), end } */
+  var TSTEP = 78, TDUR = 440;
+  function codeWrite(node) {
+    var t = tick, ch = Array.from ? Array.from(t.text) : t.text.split(''), el = now() - t.t0, i;
+    node.textContent = '';
+    for (i = 0; i < ch.length; i++) {
+      var s = doc.createElement('span');
+      s.className = 'fxs-cl';
+      s.style.animationDelay = Math.round(i * TSTEP - el) + 'ms';
+      s.textContent = ch[i];
+      node.appendChild(s);
+    }
+  }
+  function codeTick(delay) {
+    var node = $('lobbyCode'), txt = node ? node.textContent : '';
+    tick = null;
+    if (!node || !P() || !txt || txt.length < 2 || txt.length > 12 || txt === '–') return;
+    tick = { text: txt, t0: now() + (delay || 0), end: 0 };
+    tick.end = tick.t0 + (txt.length - 1) * TSTEP + TDUR;
+    var t = tick;
+    codeWrite(node);
+    win.setTimeout(safe(function () {
+      if (tick !== t) return;
+      tick = null;
+      if (FX.screen() !== 'lobby' || !P() || !node.offsetWidth) return;
+      anim(node, [{ scale: '1' }, { scale: '1.09', offset: .35 }, { scale: '.98', offset: .7 }, { scale: '1' }], { duration: 360, easing: 'ease-out' });
+      if (P() > 1) {
+        var r = node.getBoundingClientRect(), col = accCss(1);
+        FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 10, colors: [col, '#fff', '#ffe9a8'], shape: 'spark', speed: [100, 320], life: [.25, .5], size: [1.5, 2.5], g: 500, drag: .1, add: true, jitter: r.width * .3 });
+      }
+    }), Math.max(0, t.end - now()) + 20);
+  }
+  var codeWas = '';
+  function watchCode() {
+    var node = $('lobbyCode');
+    if (!node || !win.MutationObserver) return;
+    codeWas = node.textContent || '';
+    new MutationObserver(safe(function () {
+      var txt = node.textContent || '';
+      if (tick && txt === tick.text && now() < tick.end) {
+        if (!node.firstElementChild) codeWrite(node);   /* das Spiel hat neu geschrieben: nahtlos weiterticken */
+      } else if (txt !== codeWas && FX.screen() === 'lobby' && !node.firstElementChild) {
+        codeWas = txt;
+        codeTick(60);   /* neuer Code, während die Lobby schon steht */
+      }
+      codeWas = txt;
+    })).observe(node, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ================= 4. Blätter und Spielwahl ================= */
+  function sheetIn(w) {
+    var sh = w.querySelector('.sheet');
+    if (!sh || !P()) return;
+    /* von ganz unten, deutlich über das Ziel hinaus, zweimal nachfedern (transform wie der vorhandene Einzug) */
+    var up = P() > 1 ? 16 : 9;
+    track(anim(sh, [
+      { transform: 'translateY(100%) scale(.96, 1)', easing: 'cubic-bezier(.2, .8, .25, 1)' },
+      { transform: 'translateY(-' + up + 'px) scale(1.006, 1)', offset: .46, easing: 'ease-in-out' },
+      { transform: 'translateY(' + (up * .38).toFixed(1) + 'px) scale(1, 1)', offset: .68, easing: 'ease-in-out' },
+      { transform: 'translateY(-' + (up * .14).toFixed(1) + 'px) scale(1, 1)', offset: .85, easing: 'ease-in-out' },
+      { transform: 'translateY(0) scale(1, 1)' }
+    ], { duration: 620 }));
+    var tiles = all(w, '.game-tile, .rrow'), i;
+    for (i = 0; i < tiles.length && i < 10; i++) {
+      track(anim(tiles[i], springKf(0, 26, .72, .5, i % 2 ? 4 : -4), { duration: 620, delay: 130 + i * 60, easing: 'linear', fill: 'backwards' }));
+    }
+  }
+  function watchSheets() {
+    if (!win.MutationObserver) return;
+    all(doc, '.sheet-wrap').forEach(function (w) {
+      if (w._fxsW) return;
+      w._fxsW = true;
+      var was = w.classList.contains('open');
+      new MutationObserver(safe(function () {
+        var is = w.classList.contains('open') && !w.classList.contains('closing');
+        if (is && !was) sheetIn(w);
+        was = is;
+      })).observe(w, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  /* gewählte Kachel federt und funkelt */
+  var lastTap = 0;
+  doc.addEventListener('pointerdown', function () { lastTap = now(); }, true);
+  function watchTiles() {
+    var box = $('gameTiles');
+    if (!box || !win.MutationObserver) return;
+    new MutationObserver(safe(function (ms) {
+      if (!P() || now() - lastTap > 1200) return;
+      for (var i = 0; i < ms.length; i++) {
+        var t = ms[i].target;
+        if (ms[i].oldValue === 'true' || t.getAttribute('aria-checked') !== 'true' || !t.classList.contains('game-tile')) continue;
+        anim(t, [{ scale: '1', rotate: '0deg' }, { scale: '.93', rotate: '-1.5deg', offset: .16 }, { scale: '1.1', rotate: '1.6deg', offset: .42 }, { scale: '.975', rotate: '-.6deg', offset: .68 }, { scale: '1.012', rotate: '0deg', offset: .86 }, { scale: '1', rotate: '0deg' }], { duration: 560, easing: 'ease-out' });
+        var ck = t.querySelector('.gt-check') || t, c = FX.centerOf(ck), col = accCss(1);
+        FX.ring(c.x, c.y, { r0: 6, r1: 60, life: .45, color: col, alpha: .7, width: 2.5 });
+        FX.burst(c.x, c.y, { n: 12, colors: [col, '#fff', '#ffe9a8'], shape: 'star', speed: [80, 280], life: [.4, .8], size: [2.5, 5], size2: 0, g: 320, add: true });
+        break;
+      }
+    })).observe(box, { attributes: true, subtree: true, attributeFilter: ['aria-checked'], attributeOldValue: true });
+  }
+
+  /* ================= 5. Tausch-Bildschirm ================= */
+  var swHint = '', swOk = [], swQuiet = 0;
+  function swapReset() {
+    var h = $('swHint');
+    swHint = h ? h.textContent : '';
+    swOk = all($('swReady'), '.pchip').map(function (c) { return c.classList.contains('ok'); });
+    swQuiet = now() + 900;
+  }
+  function watchSwap() {
+    if (!win.MutationObserver) return;
+    var hint = $('swHint'), chips = $('swReady'), clock = $('swClock');
+    if (hint) new MutationObserver(safe(function () {
+      var t = hint.textContent || '';
+      if (t === swHint) return;
+      swHint = t;
+      if (!P() || !t || now() < swQuiet || FX.screen() !== 'swap') return;
+      anim(hint, [{ opacity: 0, translate: '0 10px', scale: '.96' }, { opacity: 1, translate: '0 -2px', scale: '1.02', offset: .6 }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 340, easing: 'ease-out' });
+    })).observe(hint, { childList: true, characterData: true, subtree: true });
+    if (chips) new MutationObserver(safe(function () {
+      var l = all(chips, '.pchip'), ok = l.map(function (c) { return c.classList.contains('ok'); }), i;
+      if (P() && now() > swQuiet && FX.screen() === 'swap' && ok.length === swOk.length) {
+        for (i = 0; i < l.length; i++) if (ok[i] !== swOk[i]) {
+          anim(l[i], ok[i]
+            ? [{ scale: '1', rotate: '0deg' }, { scale: '1.32', rotate: '-5deg', offset: .3 }, { scale: '.94', rotate: '3deg', offset: .62 }, { scale: '1', rotate: '0deg' }]
+            : [{ scale: '1' }, { scale: '.88', offset: .4 }, { scale: '1' }], { duration: ok[i] ? 460 : 260, easing: 'ease-out' });
+          if (ok[i]) {
+            var c = FX.centerOf(l[i]);
+            FX.ring(c.x, c.y, { r0: 8, r1: 44, life: .4, color: '#8dffb9', alpha: .6, width: 2 });
+            FX.burst(c.x, c.y, { n: 8, colors: ['#8dffb9', '#fff', accCss(1)], shape: 'spark', speed: [90, 260], life: [.25, .5], size: [1.5, 2.5], g: 500, add: true });
+          }
+        }
+      }
+      swOk = ok;
+    })).observe(chips, { childList: true });
+    if (clock) new MutationObserver(safe(function () {
+      if (!P() || !clock.textContent || FX.screen() !== 'swap') return;
+      var go = clock.classList.contains('go'), low = clock.classList.contains('low');
+      anim(clock, go
+        ? [{ scale: '1', rotate: '0deg' }, { scale: '1.3', rotate: '-2deg', offset: .25 }, { scale: '.95', rotate: '1deg', offset: .6 }, { scale: '1', rotate: '0deg' }]
+        : low ? [{ scale: '1', rotate: '0deg' }, { scale: '1.18', rotate: '2deg', offset: .25 }, { scale: '.97', rotate: '-1.5deg', offset: .6 }, { scale: '1', rotate: '0deg' }]
+        : [{ scale: '1' }, { scale: '1.07', offset: .3 }, { scale: '1' }],
+        { duration: go ? 460 : low ? 380 : 260, easing: 'ease-out' });
+    })).observe(clock, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ================= Anschlüsse ================= */
+  FX.on('screen', safe(onScreen));
+  FX.on('level', safe(function (d) {
+    if (d.power) return;
+    stopAll(); endOut(); tick = null;
+    for (var i = 0; i < slamT.length; i++) win.clearTimeout(slamT[i]);
+    slamT.length = 0;
+    all(doc, '.fxs-bloom').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+  }));
+  var rsT = 0;
+  win.addEventListener('resize', function () { win.clearTimeout(rsT); rsT = win.setTimeout(safe(noteLayout), 350); });
+
+  safe(function () {
+    watchSheets(); watchTiles(); watchSwap(); watchCode();
+    var id = FX.screen();
+    curSec = secOf(id);
+    layT = win.setTimeout(safe(noteLayout), 900);
+    if (!P() || !id) return;
+    /* erster Aufruf der Seite: gleicher Auftritt wie bei einem Wechsel */
+    enter(id, '', false, true);
+    if (id === 'start') logoSlam(260, true);
+    if (id === 'lobby') codeTick(260);
+    if (id === 'swap') swapReset();
+  })();
+})();
+
+</script>
+<script>
+/* fx-motion – Gewicht und Federung rund um die Kartenbewegung (zweite Runde, Vorbild Balatro).
+ * Juice (juice.js) bewegt die fliegende Karte selbst: Anlauf, Schräglage, Überschwingen, Stauchen. Diese Datei kümmert
+ * sich um alles, was DANEBEN reagiert – in allen drei Spielen gleich, weil alle dieselbe Hand (.hand > .hc > .bob > .card)
+ * und dieselben Flüge benutzen:
+ *   1. Landung in der Hand: der Flug-Klon verschwindet im Moment der Landung, die echte Karte „schnappt“ ein
+ *      (stauchen, strecken, aus dem geschlossenen Fächer aufdrehen) und die Nachbarn zucken als Welle nach außen.
+ *   2. Landung auf dem Tisch: die Karten, die schon dort liegen, zittern kurz.
+ *   3. Abheben vom Nachziehstapel: der Stapel gibt einen Rückstoß gegen die Flugrichtung und federt nach.
+ *   4. Auswählen: die Karte wackelt beim Abheben, die Nachbarn rücken zur Seite, solange sie gewählt ist.
+ * Geschrieben werden nur Klassen und CSS-Variablen; bewegt wird in fx-motion.css über translate, rotate und scale
+ * (einzelne Eigenschaften – transform und opacity der Karten gehören Juice). Layout wird nie in einer Schleife über
+ * Bilder gelesen: nur einmal je Landung bzw. höchstens alle 400 ms für die Stapel. Bei FX.power() === 0 passiert nichts. */
+(function () {
+  'use strict';
+  var doc = document, win = window, FXK = win.FX;
+  if (!FXK || !doc.body || !win.MutationObserver) return;
+  var HANDS = ['hand', 'dkHand', 'nrHand'], STOCKS = [['stock', 'stockCards'], ['dkStock', 'dkStack'], ['nrStock', 'nrStack']];
+  function now() { return win.performance.now(); }
+  function live() { return FXK.power() > 0; }
+
+  /* Eine Klassen-Animation (neu) starten, ohne Layout zu erzwingen: Läuft sie schon, wechselt die Klasse fxm-alt auf
+   * die gleichlautende zweite Keyframe-Regel – der Browser beginnt dann von vorn. */
+  function pulse(n, cls, ms) {
+    if (!n || !n.classList) return;
+    var T = n._fxmT || (n._fxmT = {});
+    if (T[cls]) { clearTimeout(T[cls]); n.classList.toggle('fxm-alt'); }
+    else n.classList.add(cls);
+    T[cls] = setTimeout(function () { T[cls] = 0; n.classList.remove(cls); }, ms);
+  }
+  function cardOf(hc) { return hc._card || hc.querySelector('.card'); }
+  function idx(hc, fallback) { return hc._i == null ? fallback : hc._i; }
+
+  /* ---------- 1 + 2: Landung ---------- */
+  var landed = [], flushT = 0;
+  FXK.on('land', function (d) {
+    if (!live() || !d.to || !d.node) return;
+    var to = d.to;
+    landed.push({ node: d.node, cx: to.x + to.w / 2, cy: to.y + to.h / 2, w: to.w, h: to.h, land: d.opt && d.opt.land != null ? d.opt.land : 1, used: false });
+    /* Erst kommen (als Mikrotask) die aufgedeckten Handkarten dran, danach der Rest: Karten auf dem Tisch */
+    if (!flushT) flushT = setTimeout(flush, 0);
+  });
+  function flush() {
+    flushT = 0;
+    var l = landed, i, n, hits = [];
+    landed = [];
+    if (!live()) return;
+    try {
+      for (i = 0; i < l.length && hits.length < 3; i++) {
+        if (l[i].used || !(l[i].land > 0)) continue;
+        var el = doc.elementFromPoint(l[i].cx, l[i].cy), c = el && el.closest ? el.closest('.card') : null;
+        if (c && !c.closest('.hand')) hits.push(c);
+      }
+      for (i = 0; i < hits.length; i++) {
+        var kids = hits[i].parentNode ? hits[i].parentNode.children : [], k = 0;
+        for (n = kids.length - 1; n >= 0 && k < 5; n--) {
+          var s = kids[n];
+          if (s === hits[i] || !s.classList.contains('card') || s.classList.contains('inflight') || s.classList.contains('jhide')) continue;
+          s.style.setProperty('--fxm-a', (k % 2 ? -1 : 1) * (1 - k * .15));
+          pulse(s, 'fxm-jolt', 420);
+          k++;
+        }
+      }
+    } catch (e) { console.error(e); }
+  }
+  /* Eine Handkarte wurde sichtbar (Klasse incoming fiel weg) – gehört dazu ein Klon, der gerade eben gelandet ist? */
+  function reveal(list) {
+    if (!landed.length || !live()) return;
+    var i, j, rs = [];
+    for (i = 0; i < list.length; i++) rs.push(list[i].isConnected ? list[i].getBoundingClientRect() : null);
+    for (i = 0; i < list.length; i++) {
+      var hc = list[i], r = rs[i], best = null, bd = 1e9;
+      if (!r || !r.width) continue;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      for (j = 0; j < landed.length; j++) {
+        var L = landed[j], dd = Math.abs(L.cx - cx) + Math.abs(L.cy - cy);
+        if (!L.used && Math.abs(L.cx - cx) < L.w * .8 && Math.abs(L.cy - cy) < L.h * .8 && dd < bd) { best = L; bd = dd; }
+      }
+      if (!best) continue;
+      best.used = true;
+      /* Übergabe: Der Klon hat seine Arbeit getan (Juice räumt ihn weg, sobald er ruht) – ab jetzt federt die echte Karte */
+      best.node.style.visibility = 'hidden';
+      snapIn(hc, best.land);
+    }
+  }
+  function snapIn(hc, land) {
+    var hand = hc.parentNode, card = cardOf(hc);
+    if (!hand || !card) return;
+    var kids = hand.children, n = kids.length, me = idx(hc, 0), i;
+    /* aus dem geschlossenen Fächer aufdrehen: außen stärker, in der Mitte gerade */
+    var t = n > 1 ? me / (n - 1) - .5 : 0;
+    card.style.setProperty('--fxm-r', (Math.round(-t * 26 * 10) / 10 || (Math.random() < .5 ? -4 : 4)) + 'deg');
+    pulse(card, 'fxm-pop', 560);
+    if (FXK.lite()) return;
+    var reach = FXK.power() > 1 ? 3 : 2;
+    for (i = 0; i < n; i++) {
+      var o = kids[i], di = idx(o, i) - me, ad = Math.abs(di);
+      if (!di || ad > reach || o.classList.contains('incoming')) continue;
+      var oc = cardOf(o);
+      if (!oc || oc.classList.contains('lifted')) continue;
+      oc.style.setProperty('--fxm-a', String((di < 0 ? -1 : 1) * (1 - (ad - 1) * .3) * Math.min(1.3, .6 + .5 * land)));
+      oc.style.setProperty('--fxm-d', (ad - 1) * 42 + 'ms');
+      pulse(oc, 'fxm-rip', 520 + ad * 42);
+    }
+  }
+
+  /* ---------- 4: Auswählen ---------- */
+  var dirty = [], dirtyT = false;
+  function spread(hand) {
+    var kids = hand.children, n = kids.length, i, by = [], any = false;
+    for (i = 0; i < n; i++) { by[idx(kids[i], i)] = kids[i]; if (kids[i].classList.contains('sel')) any = true; }
+    var on = any && live();
+    for (i = 0; i < by.length; i++) {
+      var o = by[i];
+      if (!o) continue;
+      var me = o.classList.contains('sel'), l = by[i - 1], r = by[i + 1];
+      /* Nachbar einer gewählten Karte rückt von ihr weg (Karten zwischen zwei gewählten bleiben, wo sie sind) */
+      var pl = on && !me && !!r && r.classList.contains('sel'), pr = on && !me && !!l && l.classList.contains('sel');
+      if (pl && pr) pl = pr = false;
+      if (o._fxmL !== pl) { o._fxmL = pl; o.classList.toggle('fxm-pl', pl); }
+      if (o._fxmR !== pr) { o._fxmR = pr; o.classList.toggle('fxm-pr', pr); }
+    }
+  }
+  function mark(hand) {
+    if (dirty.indexOf(hand) < 0) dirty.push(hand);
+    if (dirtyT) return;
+    dirtyT = true;
+    win.requestAnimationFrame(function () {
+      dirtyT = false;
+      var l = dirty;
+      dirty = [];
+      for (var i = 0; i < l.length; i++) { try { spread(l[i]); } catch (e) { console.error(e); } }
+    });
+  }
+  function seen(hc) {
+    hc._fxmIn = hc.classList.contains('incoming');
+    hc._fxmSel = hc.classList.contains('sel');
+  }
+  var mo = new MutationObserver(function (ms) {
+    var shown = null, i, j;
+    try {
+      for (i = 0; i < ms.length; i++) {
+        var m = ms[i], t = m.target;
+        if (m.type === 'childList') {
+          if (!t.classList.contains('hand')) continue;
+          for (j = 0; j < m.addedNodes.length; j++) if (m.addedNodes[j].nodeType === 1) seen(m.addedNodes[j]);
+          mark(t);
+          continue;
+        }
+        if (!t.classList.contains('hc') || !t.parentNode) continue;
+        var inc = t.classList.contains('incoming'), sel = t.classList.contains('sel');
+        if (t._fxmIn && !inc) (shown = shown || []).push(t);
+        t._fxmIn = inc;
+        if (t._fxmSel !== undefined && t._fxmSel !== sel) {
+          mark(t.parentNode);
+          if (live()) { var c = cardOf(t); if (c && !c.classList.contains('lifted')) pulse(c, sel ? 'fxm-sel' : 'fxm-unsel', sel ? 520 : 320); }
+        }
+        t._fxmSel = sel;
+      }
+      if (shown) reveal(shown);
+    } catch (e) { console.error(e); }
+  });
+  HANDS.forEach(function (id) {
+    var h = doc.getElementById(id);
+    if (!h) return;
+    for (var i = 0; i < h.children.length; i++) seen(h.children[i]);
+    mo.observe(h, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+  });
+
+  /* ---------- 3: Rückstoß des Nachziehstapels ---------- */
+  var stockAt = -1e9, stockR = [];
+  function stocks() {
+    var t = now();
+    if (t - stockAt < 400) return stockR;
+    stockAt = t;
+    stockR = [];
+    for (var i = 0; i < STOCKS.length; i++) {
+      var n = doc.getElementById(STOCKS[i][0]), r = n ? n.getBoundingClientRect() : null;
+      if (r && r.width) stockR.push({ n: doc.getElementById(STOCKS[i][1]) || n, x: r.left, y: r.top, w: r.width, h: r.height, next: 0 });
+    }
+    return stockR;
+  }
+  FXK.on('fly', function (d) {
+    if (!live() || !d.from || !d.to) return;
+    try {
+      var f = d.from, cx = f.x + f.w / 2, cy = f.y + f.h / 2, l = stocks(), i;
+      for (i = 0; i < l.length; i++) {
+        var s = l[i];
+        if (cx < s.x || cx > s.x + s.w || cy < s.y || cy > s.y + s.h) continue;
+        var dl = Math.max(0, (d.opt && d.opt.delay) || 0), at = now() + dl;
+        if (at < s.next) return;                 // im Strom: höchstens ein Ruck je 90 ms
+        s.next = at + 90;
+        var dx = d.to.x + d.to.w / 2 - cx, dy = d.to.y + d.to.h / 2 - cy, m = Math.sqrt(dx * dx + dy * dy) || 1;
+        kick(s.n, -dx / m, -dy / m, dl);
+        return;
+      }
+    } catch (e) { console.error(e); }
+  });
+  function kick(n, ux, uy, dl) {
+    function go() {
+      if (!live() || !n.isConnected) return;
+      n.style.setProperty('--fxm-x', Math.round(ux * 60) / 10 + 'px');
+      n.style.setProperty('--fxm-y', Math.round(uy * 60) / 10 + 'px');
+      pulse(n, 'fxm-kick', 460);
+    }
+    if (dl > 8) setTimeout(go, dl); else go();
+  }
+
+  /* 3D-Neigung fliegender Karten (juice.js) nur auf voller Stufe und nicht auf gebremsten Geräten */
+  function syncTilt() { if (win.Juice && win.Juice.cfg) win.Juice.cfg.tilt = FXK.power() > 1 && !FXK.lite(); }
+  syncTilt();
+  FXK.on('level', function (d) {
+    syncTilt();
+    stockAt = -1e9;
+    HANDS.forEach(function (id) { var h = doc.getElementById(id); if (h) mark(h); });
+    if (!d.power) landed = [];
+  });
+})();
+
+</script>
+<script>
+/* fx-moments – die großen Momente am Tisch (Vorbild Balatro: jeder Moment hat Gewicht und Timing):
+ *   1. FXSnd      kurze Zusatztöne aus WebAudio (Wusch, dumpfer Schlag, Glitzern, Serien-Töne, Fanfare, Absturz). Sie liegen
+ *                 ÜBER den Tönen des Spiels (KarmaApp.Snd), halten sich an dessen Lautstärke, Effekt-Regler und Stummschalter
+ *                 und entstehen erst nach der ersten Berührung.
+ *   2. Zugwechsel Lichtkegel schwenkt zum Spieler, der dran ist · sein Platz bekommt einen pulsierenden Ring · bin ich dran:
+ *                 Band „DU BIST DRAN“ schlägt ein (genau auf den Glockenton), der Bildschirmrand glüht, solange ich dran bin.
+ *   3. Finale     Sieg: Hit-Stop, Lichtblitz, Strahlenkranz, großes Wort mit Wucht, Karten-Fontäne, Plätze poppen einzeln
+ *                 mit steigender Tonleiter. Niederlage: die Welt verliert die Farbe, das Wort fällt schwer herab und sinkt weg,
+ *                 Plätze kommen mit dumpfem Klopfen. Dazwischen (mittlerer Platz, Unentschieden): kleiner Auftritt.
+ * Alles hängt von außen am Spiel (FX-Ereignisse, MutationObserver) – Regeln und Tisch-Code bleiben unberührt.
+ * Bei FX.power() === 0 (Effekte aus oder Ruhig-Modus) passiert nichts. */
+(function () {
+  'use strict';
+  var win = window, doc = document, root = doc.documentElement, FX = win.FX;
+  if (!FX || !doc.body) return;
+  var rand = FX.rand, pick = FX.pick, clamp = FX.clamp;
+  function P() { return FX.power(); }
+  function now() { return win.performance.now(); }
+  function $(id) { return doc.getElementById(id); }
+  function mk(tag, cls) { var n = doc.createElement(tag); if (cls) n.className = cls; return n; }
+  function drop(n) { if (n && n.parentNode) n.parentNode.removeChild(n); }
+  function safe(fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { console.error(e); } }; }
+  function I() { return win.FXImpact || null; }
+  function kit() { var i = I(); return i ? i.kit : null; }
+  function view() { var s = FX.snap(); return s && s.view ? s.view : null; }
+  function accCss(a) { var c = FX.accent(); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')'; }
+  function rectOf(n) { try { var r = n.getBoundingClientRect(); return r.width && r.height ? r : null; } catch (e) { return null; } }
+
+  /* ================= 1. Zusatztöne ================= */
+  var FXSnd = (function () {
+    var AC = win.AudioContext || win.webkitAudioContext, ctx = null, out = null, nbuf = null;
+    /* Lautstärke des Spiels: Gesamt (quadratisch wie dort) mal Effekt-Regler; stumm = 0 */
+    function master() {
+      var S = win.KarmaApp && win.KarmaApp.Snd;
+      if (!S) return 0;
+      try {
+        if (S.muted()) return 0;
+        var v = S.vol(), g = S.groupVol('fx');
+        if (g == null) g = .8;
+        return v * v * g * g;
+      } catch (e) { return 0; }
+    }
+    /* Nur aus einer Nutzer-Geste heraus: Kontext anlegen bzw. wecken (Safari gibt vorher keinen Ton) */
+    function unlock() {
+      if (!AC) return;
+      try {
+        if (!ctx) {
+          if (!P() || !master()) return;      /* ohne Effekte oder stumm: gar nicht erst anlegen */
+          ctx = new AC();
+          out = ctx.createGain();
+          out.gain.value = 0;
+          var comp = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
+          if (comp) { comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2; out.connect(comp); comp.connect(ctx.destination); }
+          else out.connect(ctx.destination);
+        }
+        if (ctx.state !== 'running' && ctx.resume) ctx.resume();
+      } catch (e) { ctx = null; }
+    }
+    ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { doc.addEventListener(ev, unlock, true); });
+    /* Startzeit des Tons – oder 0, wenn gerade nichts klingen darf */
+    function t0() {
+      if (!ctx || ctx.state !== 'running' || doc.visibilityState === 'hidden' || !P()) return 0;
+      var m = master();
+      if (!m) return 0;
+      out.gain.value = m;
+      return ctx.currentTime + .008;
+    }
+    function noise() {
+      if (!nbuf) {
+        var n = Math.floor(ctx.sampleRate), d;
+        nbuf = ctx.createBuffer(1, n, ctx.sampleRate);
+        d = nbuf.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      return nbuf;
+    }
+    function hiss(t, dur, type, f0, f1, q, peak, attack) {
+      var src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noise(); src.loop = true;
+      flt.type = type; flt.Q.value = q;
+      flt.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + (attack || .005));
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(out);
+      src.start(t, Math.random() * .5); src.stop(t + dur + .03);
+    }
+    function tone(t, dur, type, f0, f1, peak, attack) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + (attack || .008));
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + .03);
+    }
+    function bell(t, f, dur, peak) { tone(t, dur, 'sine', f, f, peak); tone(t, dur * .5, 'sine', f * 2.01, f * 2.01, peak * .22); }
+    /* Dur-Pentatonik ab C5 – Serien und Platzierungen steigen darauf */
+    var PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    function step(n) { return 523.25 * Math.pow(2, PENT[Math.min(PENT.length - 1, Math.max(0, n))] / 12); }
+    function play(fn) { return function (a, b) { var t = t0(); if (!t) return; try { fn(t, a, b); } catch (e) {} }; }
+    return {
+      unlock: unlock,
+      ready: function () { return !!t0(); },
+      /* Luftzug (Band fliegt ein, Schieben) */
+      whoosh: play(function (t, k) { k = k || 1; hiss(t, .24, 'bandpass', 500, 3200, 1.1, .22 * k, .09); }),
+      swish: play(function (t, k) { k = k || 1; hiss(t, .2, 'bandpass', 900, 3800, 1.6, .2 * k, .05); hiss(t + .08, .16, 'highpass', 5000, 7000, 1, .07 * k, .04); }),
+      /* dumpfer Schlag unter einer schweren Landung */
+      thud: play(function (t, k) { k = k || .5; tone(t, .17, 'sine', 125, 42, .85 * k, .004); hiss(t, .06, 'lowpass', 700, 160, .7, .4 * k, .003); }),
+      /* großer Einschlag (Verbrennen, Sieg-Wort) */
+      boom: play(function (t, k) { k = k || 1; tone(t, .75, 'sine', 96, 30, .95 * k, .004); tone(t, .3, 'triangle', 180, 50, .3 * k, .004); hiss(t, .5, 'lowpass', 500, 70, .6, .55 * k, .004); }),
+      /* helles Aufblitzen (Sonderkarte, Trumpf) */
+      glint: play(function (t, k) { k = k || 1; [2093, 3136, 4186].forEach(function (f, i) { tone(t + i * .028, .26, 'sine', f, f, .075 * k); }); }),
+      glitter: play(function (t, n) { n = n || 6; for (var i = 0; i < n; i++) { var f = 2600 + Math.random() * 3400; tone(t + i * .045 + Math.random() * .03, .14, 'sine', f, f, .055); } }),
+      /* 7: Ton fällt ab */
+      drop: play(function (t, k) { k = k || 1; tone(t, .26, 'sine', 560, 120, .3 * k); tone(t + .02, .2, 'triangle', 280, 60, .2 * k); }),
+      /* Serie: n-ter Schlag, die Leiter hinauf */
+      combo: play(function (t, n) { var f = step(n); tone(t, .13, 'triangle', f, f, .17); tone(t, .09, 'sine', f * 2, f * 2, .06); }),
+      /* „Du bist dran“: Wusch und ein kurzer Einschlag */
+      turn: play(function (t, k) { k = k || 1; hiss(t, .16, 'bandpass', 700, 3600, 1.2, .2 * k, .07); tone(t + .13, .12, 'sine', 150, 60, .45 * k, .004); hiss(t + .13, .04, 'highpass', 3500, 3500, 1, .14 * k, .002); }),
+      /* Lichtkegel kommt bei einem Gegner an: leises Tippen */
+      seat: play(function (t) { tone(t, .06, 'sine', 880, 660, .08); }),
+      /* Platz n poppt auf: Sieg hell die Leiter hoch, Niederlage dumpfes Klopfen abwärts */
+      row: play(function (t, n, dull) {
+        if (dull) { tone(t, .12, 'sine', Math.max(70, 190 - n * 22), 60, .5, .004); hiss(t, .04, 'lowpass', 900, 300, .7, .2, .003); }
+        else { bell(t, step(n + 2), .32, .16); hiss(t, .03, 'highpass', 5000, 5000, 1, .05, .002); }
+      }),
+      /* Sieg: Anlauf (Rauschen schwillt an), Einschlag, Akkord mit Glitzern */
+      fanfare: play(function (t) {
+        hiss(t, .2, 'bandpass', 400, 5000, .9, .26, .18);
+        var s = t + .19;
+        tone(s, .8, 'sine', 98, 32, .9, .004); hiss(s, .45, 'lowpass', 600, 80, .6, .5, .004);
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { bell(s + .02 + i * .055, f, 1.3 - i * .1, .13); });
+        for (var i = 0; i < 9; i++) { var f = 2800 + Math.random() * 3600; tone(s + .15 + i * .06 + Math.random() * .04, .16, 'sine', f, f, .045); }
+      }),
+      /* Niederlage: schwerer Aufschlag, Ton sackt ab */
+      defeat: play(function (t) {
+        var s = t + .27;
+        hiss(t, .26, 'lowpass', 1800, 300, .7, .16, .2);
+        tone(s, 1.1, 'sine', 82, 30, .95, .004); hiss(s, .35, 'lowpass', 420, 70, .6, .6, .004);
+        tone(s + .05, 1.3, 'sawtooth', 110, 48, .07, .05); tone(s + .05, 1.3, 'sawtooth', 112.5, 49, .06, .05);
+      }),
+      /* mittlerer Platz / Unentschieden: zwei ruhige Töne */
+      settle: play(function (t) { bell(t + .18, 523.25, .5, .16); bell(t + .3, 392, .7, .14); tone(t + .18, .14, 'sine', 130, 55, .4, .004); })
+    };
+  })();
+  win.FXSnd = FXSnd;
+
+  /* ================= Schichten ================= */
+  var layer = null, topLayer = null, edge = null;
+  function lay() {
+    if (!layer) { layer = mk('div'); layer.id = 'fxmLayer'; layer.setAttribute('aria-hidden', 'true'); doc.body.appendChild(layer); }
+    return layer;
+  }
+  function top() {
+    if (!topLayer) { topLayer = mk('div'); topLayer.id = 'fxmTop'; topLayer.setAttribute('aria-hidden', 'true'); doc.body.appendChild(topLayer); }
+    return topLayer;
+  }
+  function edgeNode() {
+    if (!edge) { edge = mk('div'); edge.id = 'fxmEdge'; edge.setAttribute('aria-hidden', 'true'); doc.body.appendChild(edge); }
+    return edge;
+  }
+
+  /* ================= 2. Zugwechsel ================= */
+  var G = {
+    game: { sec: 'game', bar: 'turn', hand: 'handScroll', mine: 'mine', seat: '.opp.turn', all: '.opp', over: 'over', boxes: ['oppTop', 'oppL', 'oppR'] },
+    durak: { sec: 'durak', bar: 'dkTurn', hand: 'dkHandScroll', mine: 'dkMine', seat: '.dkc.wait', all: '.dkc', over: 'dkOver', boxes: ['dkTop', 'dkL', 'dkR'] },
+    naurang: { sec: 'naurang', bar: 'nrTurn', hand: 'nrHandScroll', mine: 'nrMine', seat: '.dkc.turn', all: '.dkc', over: 'nrOver', boxes: ['nrTop', 'nrL', 'nrR'] }
+  };
+  /* Der Bildschirm heißt bei allen drei Spielen „game“ – welcher Tisch offen ist, sagt das laufende Spiel */
+  function curG() {
+    if (FX.screen() !== 'game') return null;
+    var g = FX.game();
+    return g === 'durak' ? G.durak : g === 'naurang' ? G.naurang : g ? G.game : null;
+  }
+  var turnKey = null, lastPt = null, halos = [], dirty = false, quietUntil = 0, lastBanner = -1e9, bannerNode = null, chimeAt = -1e9;
+  function seatCore(n) { return n.querySelector('.dkc-av') || n; }
+  function clearHalos() { for (var i = 0; i < halos.length; i++) drop(halos[i]); halos.length = 0; }
+  function setHalos(seats) {
+    var i, r, h;
+    while (halos.length > seats.length) drop(halos.pop());
+    for (i = 0; i < seats.length; i++) {
+      r = rectOf(seatCore(seats[i]));
+      if (!r) { if (halos[i]) halos[i].style.display = 'none'; continue; }
+      h = halos[i];
+      if (!h) { h = halos[i] = mk('i', 'fxm-halo'); lay().appendChild(h); }
+      h.style.display = '';
+      h.style.left = (r.left - 3).toFixed(1) + 'px'; h.style.top = (r.top - 3).toFixed(1) + 'px';
+      h.style.width = (r.width + 6).toFixed(1) + 'px'; h.style.height = (r.height + 6).toFixed(1) + 'px';
+      h.style.borderRadius = Math.abs(r.width - r.height) < 8 ? '50%' : '14px';
+    }
+  }
+  function clearTurn() {
+    turnKey = null; lastPt = null;
+    win.clearTimeout(bannerT); bannerT = 0;
+    clearHalos();
+    if (edge) edge.classList.remove('on');
+  }
+  /* Lichtkegel: weicher Schein wandert vom letzten Platz zum neuen und verglüht dort */
+  function beam(a, b, mine) {
+    if (!win.Element || !Element.prototype.animate) return;
+    var n = mk('i', 'fxm-beam' + (mine ? ' me' : '')), S = mine ? 300 : 210;
+    if (!a) a = { x: b.x, y: b.y + (mine ? -90 : 60) };
+    n.style.width = n.style.height = S + 'px';
+    n.style.left = (-S / 2) + 'px'; n.style.top = (-S / 2) + 'px';
+    lay().appendChild(n);
+    var d = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)), dur = clamp(260 + d * .45, 300, 520);
+    function tr(p, s) { return 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) scale(' + s + ')'; }
+    var an = n.animate([
+      { transform: tr(a, .5), opacity: 0 },
+      { transform: tr({ x: a.x + (b.x - a.x) * .25, y: a.y + (b.y - a.y) * .25 }, .9), opacity: 1, offset: .2 },
+      { transform: tr(b, 1.12), opacity: 1, offset: .62 },
+      { transform: tr(b, 1.6), opacity: 0 }
+    ], { duration: dur + 420, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'both' });
+    an.onfinish = an.oncancel = function () { drop(n); };
+    return dur * .62 + 20;
+  }
+  function arrive(p, mine) {
+    if (!P()) return;
+    var k = kit(), col = accCss(1);
+    FX.ring(p.x, p.y, { r0: 14, r1: mine ? 150 : 58, life: mine ? .6 : .5, color: col, alpha: mine ? .5 : .7, width: mine ? 4 : 2.5, add: !(k && k.light()) });
+    if (mine) {
+      FX.ring(p.x, p.y, { r0: 10, r1: 90, life: .45, color: col, alpha: .5, width: 2.5, delay: .1, add: !(k && k.light()) });
+      /* Funken laufen flach über die Hand nach beiden Seiten */
+      var o = { n: 12, colors: k ? k.sparkCols(.3) : [col, '#fff'], shape: 'spark', speed: [200, 620], life: [.3, .65], size: [1.5, 3], g: 200, drag: .08, add: !(k && k.light()), spread: 26 };
+      o.angle = 184; FX.burst(p.x, p.y, o);
+      o.angle = -4; FX.burst(p.x, p.y, o);
+      if (k) k.stars(p.x, p.y, 8, { jitter: 70, speed: [40, 190], g: -40 });
+    } else {
+      FX.burst(p.x, p.y, { n: 8, colors: k ? k.sparkCols(.1) : [col, '#fff'], shape: 'dot', speed: [80, 220], life: [.3, .6], size: [1.5, 3], size2: 0, g: 220, add: !(k && k.light()) });
+      FXSnd.seat();
+    }
+  }
+  /* Band „DU BIST DRAN“: schlägt knapp über der eigenen Hand ein, hält einen Moment und taucht in die Hand ab.
+   * strong = voller Auftritt (nach längerer Pause), sonst die kurze, kleinere Fassung. */
+  function banner(g, text, strong) {
+    if (!P()) return;
+    var t = now();
+    if (t - lastBanner < 700) return;
+    lastBanner = t;
+    var mr = rectOf($(g.mine)), W = win.innerWidth, H = win.innerHeight;
+    var y = mr ? clamp(mr.top - 40, 110, H - 150) : H * .55;
+    drop(bannerNode);
+    var w = bannerNode = mk('div', 'fxm-turn' + (strong ? ' strong' : ''));
+    w.style.top = y.toFixed(0) + 'px';
+    var b = mk('b', 'fxm-turn-b'), s = mk('span', 'fxm-turn-t');
+    s.textContent = text;
+    b.appendChild(s); b.appendChild(mk('i', 'fxm-turn-s'));
+    w.appendChild(mk('i', 'fxm-turn-l')); w.appendChild(b); w.appendChild(mk('i', 'fxm-turn-r'));
+    lay().appendChild(w);
+    win.setTimeout(function () { drop(w); if (bannerNode === w) bannerNode = null; }, strong ? 1250 : 900);
+    /* Ton nur, wenn das Spiel nicht ohnehin gerade seine Glocke schlägt – sonst nur der leise Luftzug davor */
+    FXSnd.turn(t - chimeAt < 200 ? .55 : strong ? 1 : .7);
+    var I0 = I();
+    win.setTimeout(safe(function () {
+      if (!P() || !w.parentNode) return;
+      var r = rectOf(b), k = kit();
+      if (!r) return;
+      var cy = r.top + r.height / 2, o = { n: strong ? 12 : 7, colors: k ? k.sparkCols(.35) : ['#fff', accCss(1)], shape: 'spark', speed: [160, strong ? 520 : 380], life: [.3, .6], size: [1.5, 3], g: 420, drag: .1, add: !(k && k.light()), spread: 110 };
+      o.angle = 180; FX.burst(r.left + 4, cy, o);
+      o.angle = 0; FX.burst(r.right - 4, cy, o);
+      if (k) k.dust({ x: r.left, y: r.top, w: r.width, h: r.height }, strong ? 8 : 4, 1);
+      if (I0) { I0.punch(strong ? .012 : .006, strong ? 40 : 0); if (strong) I0.trauma(.14); }
+    }), 130);
+  }
+  function scan() {
+    dirty = false;
+    var g = curG();
+    if (!P() || !g) { clearTurn(); return; }
+    var sec = $(g.sec), bar = $(g.bar), ov = $(g.over);
+    if (!sec || !bar || (ov && ov.classList.contains('open'))) { clearTurn(); return; }
+    var mine = bar.classList.contains('me'), seats = mine ? [] : sec.querySelectorAll(g.seat), key = '', i;
+    if (mine) key = 'me';
+    else if (seats.length) {
+      var all = sec.querySelectorAll(g.all);
+      for (i = 0; i < seats.length; i++) key += (key ? ',' : 's') + Array.prototype.indexOf.call(all, seats[i]);
+    }
+    edgeNode().classList.toggle('on', mine);
+    setHalos(seats);
+    if (key === turnKey) return;
+    var was = turnKey, calm = now() < quietUntil;
+    turnKey = key;
+    if (!key) return;
+    var p = null, r;
+    if (mine) { r = rectOf($(g.hand)); if (r) p = { x: r.left + r.width / 2, y: r.top + Math.min(r.height * .5, 54) }; }
+    else { r = rectOf(seatCore(seats[0])); if (r) p = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    if (!p) return;
+    var from = lastPt;
+    lastPt = p;
+    if (calm && !mine) return;
+    /* nur ein weiterer Angreifer kam dazu (Durak): kein neuer Schwenk */
+    if (!mine && was && was !== 'me' && key.indexOf(was) === 0) return;
+    var wait = P() > 1 || mine ? beam(from, p, mine) : 0;
+    win.setTimeout(safe(function () { if (turnKey === key) arrive(p, mine); }), wait || 0);
+    if (mine) {
+      /* Das Band wartet einen Wimpernschlag auf die Glocke des Spiels (kurz nach dem Austeilen länger), damit beide
+       * zusammen einschlagen; bleibt sie aus (Klang „Aus“, Naurang im schnellen Wechsel), kommt es von selbst. */
+      win.clearTimeout(bannerT);
+      bannerT = win.setTimeout(safe(fireBanner), now() < dealUntil ? 3200 : 280);
+      if (now() - chimeAt < 120) fireBanner();
+    }
+  }
+  var bannerT = 0, dealUntil = 0;
+  function fireBanner() {
+    win.clearTimeout(bannerT); bannerT = 0;
+    var g = curG(), bar = g && $(g.bar);
+    if (!P() || turnKey !== 'me' || !bar || !bar.classList.contains('me')) return;
+    banner(g, bar.classList.contains('def') ? 'Verteidige!' : 'Du bist dran', now() - lastBanner > 7000);
+  }
+  function queue() { if (!dirty) { dirty = true; win.requestAnimationFrame(safe(scan)); } }
+  function watchTurn() {
+    if (!win.MutationObserver) return;
+    var mo = new MutationObserver(queue), k, g, n, i;
+    for (k in G) {
+      g = G[k];
+      n = $(g.bar);
+      if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+      for (i = 0; i < g.boxes.length; i++) { n = $(g.boxes[i]); if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); }
+      n = $(g.over);
+      if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'] });
+    }
+    win.addEventListener('resize', queue);
+  }
+  /* Der Glockenton des Spiels („Du bist dran“) ist der Takt: Das Spiel schlägt ihn zusammen mit der Vibration ‚turn‘
+   * (Snd.turn() selbst läuft am FX-Kern vorbei) – kommt sie, startet das Band im selben Augenblick. */
+  FX.on('hap', function (d) {
+    if (d.kind !== 'turn') return;
+    chimeAt = now();
+    if (!curG()) return;
+    dirty = true; safe(scan)();
+    if (bannerT) fireBanner();
+  });
+  FX.on('snd', function (d) { if (d.name === 'glocke' && d.o && d.o.group === 'turn') chimeAt = now(); });
+  FX.on('screen', function () { win.clearTimeout(bannerT); bannerT = 0; dealUntil = now() + 4000; clearTurn(); quietUntil = now() + 900; lastBanner = -1e9; drop(bannerNode); bannerNode = null; stopFinale(); queue(); });
+
+  /* ================= 3. Finale: Sieg, Niederlage, dazwischen ================= */
+  var fin = null;      /* laufende Inszenierung: { node, kind, timers[], nodes[], stop } */
+  function stopFinale() {
+    var f = fin;
+    if (!f) return;
+    fin = null;
+    f.stop = true;
+    f.timers.forEach(function (t) { win.clearTimeout(t); });
+    f.nodes.forEach(drop);
+    if (f.node) { f.node.removeAttribute('data-fxm'); }
+  }
+  function at(f, ms, fn) { f.timers.push(win.setTimeout(safe(function () { if (!f.stop && P()) fn(); }), ms)); }
+  function outcome() {
+    var v = view(), g = FX.game();
+    if (!v || v.phase !== 'over') return null;
+    var me = v.you;
+    if (v.draw || (v.deadlock && v.winner == null)) return { kind: 'mid', word: 'Unentschieden' };
+    if (g === 'durak') {
+      if (v.loser == null) return { kind: 'mid', word: 'Unentschieden' };
+      if (v.loser === me) return { kind: 'lose', word: 'Verloren' };
+      var pl = v.players && v.players[me] ? v.players[me].place : 0;
+      return { kind: 'win', word: pl === 1 ? 'Sieg!' : 'Geschafft!' };
+    }
+    if (v.winner === me) return { kind: 'win', word: 'Sieg!' };
+    if (g === 'naurang') return v.winner == null ? { kind: 'mid', word: 'Runde vorbei' } : { kind: 'lose', word: 'Verloren' };
+    if (v.loser === me) return { kind: 'lose', word: 'Verloren' };
+    var i = v.finished ? v.finished.indexOf(me) : -1;
+    return { kind: 'mid', word: i >= 0 ? (i + 1) + '. Platz' : 'Runde vorbei' };
+  }
+  function bigWord(f, text, kind, y) {
+    var W = win.innerWidth, n = mk('div', 'fxm-word ' + kind), s = mk('span', 'fxm-word-t');
+    var fs = Math.min(W > 900 ? 150 : 104, W * .88 / (Math.max(4, text.length) * (kind === 'lose' ? .7 : .6)));
+    s.textContent = text;
+    n.style.top = y.toFixed(0) + 'px';
+    n.style.setProperty('--fxm-fs', fs.toFixed(0) + 'px');
+    n.appendChild(s);
+    top().appendChild(n);
+    f.nodes.push(n);
+    return n;
+  }
+  /* Plätze poppen einzeln: Verzögerung je Zeile setzen (CSS in fx-moments.css nimmt sie auf), dazu Ring, Funken, Ton */
+  function rows(f, base, stepMs, dull) {
+    var l = f.node.querySelectorAll('.rank.drop-in, .dk-place.drop-in'), i;
+    for (i = 0; i < l.length; i++) (function (r, i) {
+      r.style.animationDelay = (base + i * stepMs) + 'ms';
+      at(f, base + i * stepMs + 90, function () {
+        var q = rectOf(r), k = kit();
+        if (!q || !r.isConnected) return;
+        var x = q.left + Math.min(22, q.width * .12), y = q.top + q.height / 2, first = i === 0 && !dull;
+        FXSnd.row(i, dull);
+        if (dull) { if (k) k.dust({ x: q.left, y: q.top, w: q.width, h: q.height }, 4, .6); return; }
+        FX.ring(x, y, { r0: 6, r1: first ? 70 : 38, life: .42, color: accCss(1), alpha: .65, width: first ? 3.5 : 2.2, add: !(k && k.light()) });
+        if (k) k.stars(x, y, first ? 9 : 4, { jitter: 10, speed: [50, first ? 260 : 170] });
+        if (k && first) k.edgeBurst({ x: q.left, y: q.top, w: q.width, h: q.height }, 14, { colors: k.sparkCols(.5), speed: [90, 300], life: [.3, .6], size: [1.5, 3] });
+      });
+    })(l[i], i);
+    return l.length;
+  }
+  /* Karten-Fontäne: Karten schießen von unten hoch, trudeln und fallen wieder aus dem Bild (nur transform) */
+  var SUITS = ['H', 'S', 'D', 'C'];
+  function cascade(f, n) {
+    var W = win.innerWidth, H = win.innerHeight, wide = W > 900, cards = [], i, L = lay(), k = Math.min(1.25, Math.max(.8, H / 844));
+    for (i = 0; i < n; i++) {
+      var su = SUITS[i % 4], c = mk('i', 'fxm-card' + (su === 'H' || su === 'D' ? ' red' : ''));
+      c.innerHTML = '<svg viewBox="0 0 24 24"><use href="#s-' + su + '"/></svg>';
+      c.style.opacity = '0';
+      L.appendChild(c);
+      f.nodes.push(c);
+      var side = i % 2 ? 1 : -1, a = (-90 + side * rand(4, wide ? 38 : 24)) * Math.PI / 180, v = rand(1150, 1650) * k;
+      cards.push({ n: c, x: W / 2 + side * rand(10, wide ? 160 : 50), y: H + 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(-30, 30), vr: rand(-420, 420), ry: rand(0, 360), vy3: rand(180, 520) * (Math.random() < .5 ? -1 : 1), d: i * (wide ? .045 : .06) + rand(0, .03), on: false });
+    }
+    FX.tick(function (dt) {
+      if (f.stop || !P()) return false;
+      var live = 0, j, q;
+      for (j = 0; j < cards.length; j++) {
+        q = cards[j];
+        if (q.done) continue;
+        live++;
+        if (q.d > 0) { q.d -= dt; continue; }
+        if (!q.on) { q.on = true; q.n.style.opacity = '1'; }
+        q.vy += 2100 * k * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.ry += q.vy3 * dt;
+        if (q.y > H + 90 && q.vy > 0) { q.done = true; drop(q.n); continue; }
+        q.n.style.transform = 'translate3d(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px,0) rotate(' + q.r.toFixed(1) + 'deg) rotateY(' + q.ry.toFixed(0) + 'deg)';
+      }
+      if (!live) return false;
+    });
+  }
+  function finale(node, o) {
+    stopFinale();
+    var f = fin = { node: node, kind: o.kind, timers: [], nodes: [], stop: false };
+    var W = win.innerWidth, H = win.innerHeight, y = Math.max(118, H * (H > W ? .25 : .2)), k = kit(), I0 = I(), full = P() > 1, light = !!(k && k.light());
+    node.setAttribute('data-fxm', o.kind);
+    if (o.kind === 'win') {
+      /* 0 ms Anlauf (Hit-Stop, Blitz) · 190 ms Einschlag des Worts · danach Fontäne, Plätze einzeln, Wort fliegt weg */
+      FXSnd.fanfare();
+      var fl = mk('i', 'fxm-flash'); top().appendChild(fl); f.nodes.push(fl);
+      if (full && !FX.lite()) { var ry = mk('i', 'fxm-rays'); ry.style.top = y.toFixed(0) + 'px'; top().appendChild(ry); f.nodes.push(ry); }
+      if (I0) I0.punch(.03, 110);
+      var w = bigWord(f, o.word, 'win', y);
+      at(f, 190, function () {
+        var c = { x: W / 2, y: y }, col = accCss(1);
+        FX.ring(c.x, c.y, { r0: 30, r1: Math.max(W, H) * .62, life: .7, color: col, alpha: .7, width: 8, add: !light });
+        FX.ring(c.x, c.y, { r0: 20, r1: Math.min(W, 700) * .5, life: .5, color: '#fff', alpha: light ? .3 : .6, width: 4, delay: .08, add: !light });
+        FX.burst(c.x, c.y, { n: 44, shape: 'spark', colors: k ? k.sparkCols(.5) : [col, '#fff'], speed: [300, 950], life: [.4, .9], size: [1.6, 3.4], g: 380, drag: .12, add: !light, jitter: 40 });
+        if (k) k.stars(c.x, c.y, 18, { jitter: Math.min(W * .35, 240), speed: [80, 360], life: [.7, 1.3], size: [4, 9] });
+        if (I0) { I0.trauma(.5); I0.jolt(0, 8, 60); I0.punch(.016); }
+      });
+      at(f, 320, function () { cascade(f, full ? (W > 900 ? 30 : 20) : 10); });
+      var n = rows(f, 1150, 150, false);
+      at(f, 1500, function () { w.classList.add('out'); });
+      at(f, 1150 + n * 150 + 500, function () { FXSnd.glitter(8); });
+    } else if (o.kind === 'lose') {
+      /* 0 ms die Farbe weicht, das Wort fällt · 280 ms Aufschlag · 1,9 s Wort sinkt weg · 2,8 s die Farbe kehrt halb zurück */
+      FXSnd.defeat();
+      var ws = mk('i', 'fxm-wash' + (FX.lite() ? ' plain' : '')); doc.body.appendChild(ws); f.nodes.push(ws);   /* direkt am body: nur dort mischt sich die Entsättigung mit dem Tisch */
+      if (I0) I0.punch(-.012);
+      var lw = bigWord(f, o.word, 'lose', y);
+      at(f, 280, function () {
+        var r = rectOf(lw.firstChild) || { left: W * .2, top: y - 40, width: W * .6, height: 80 };
+        var rr = { x: r.left, y: r.top + r.height * .55, w: r.width, h: r.height * .45 };
+        if (k) { k.dust(rr, 16, 1.8); }
+        FX.burst(W / 2, r.top + r.height, { n: 22, shape: 'rect', colors: light ? ['#4a4642', '#6b655f', '#2d2a28'] : ['#9a958f', '#6b6762', '#c2bdb6'], speed: [80, 360], angle: 90, spread: 150, life: [.5, 1.1], size: [2, 5], g: 900, drag: .3, add: false, jitter: r.width * .4 });
+        FX.ring(W / 2, r.top + r.height * .8, { r0: 20, r1: Math.min(W, 600) * .55, life: .5, color: light ? '#3a3632' : '#b8b2aa', alpha: .4, width: 5, add: false });
+        if (I0) { I0.jolt(0, 13, 90); I0.trauma(.5); I0.punch(-.02, 90); }
+      });
+      rows(f, 1300, 180, true);
+      at(f, 1900, function () { lw.classList.add('out'); });
+      at(f, 2800, function () { ws.classList.add('ease'); });
+    } else {
+      FXSnd.settle();
+      var mw = bigWord(f, o.word, 'mid', y);
+      at(f, 170, function () {
+        FX.ring(W / 2, y, { r0: 20, r1: Math.min(W, 600) * .45, life: .5, color: accCss(1), alpha: .5, width: 4, add: !light });
+        if (k) k.stars(W / 2, y, 10, { jitter: Math.min(W * .3, 180), speed: [60, 240] });
+        if (I0) { I0.punch(.01, 40); I0.trauma(.2); }
+      });
+      rows(f, 900, 130, false);
+      at(f, 1300, function () { mw.classList.add('out'); });
+    }
+  }
+  function watchOver() {
+    if (!win.MutationObserver) return;
+    ['over', 'dkOver', 'nrOver'].forEach(function (id) {
+      var n = $(id), was = false;
+      if (!n) return;
+      new MutationObserver(safe(function () {
+        var open = n.classList.contains('open');
+        if (open === was) return;
+        was = open;
+        if (!open) { if (fin && fin.node === n) stopFinale(); return; }
+        clearTurn();
+        if (!P()) return;
+        var o = outcome();
+        if (o) finale(n, o);
+      })).observe(n, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
+  /* ---------- Stufe: bei „Aus“ / Ruhig alles abräumen ---------- */
+  FX.on('level', function (d) {
+    if (d.power) { queue(); return; }
+    stopFinale(); clearTurn();
+    drop(bannerNode); bannerNode = null;
+    if (layer) layer.textContent = '';
+    if (topLayer) topLayer.textContent = '';
+    halos.length = 0;
+  });
+  doc.addEventListener('visibilitychange', function () { if (doc.visibilityState !== 'hidden') queue(); });
+
+  watchTurn();
+  watchOver();
+  queue();
+  /* Zum Ausprobieren in der Konsole: FXMoments.banner('Du bist dran'), .finale('win' | 'lose' | 'mid', 'Sieg!') */
+  win.FXMoments = {
+    banner: function (text, strong) { var g = curG() || G.game; lastBanner = -1e9; banner(g, text || 'Du bist dran', strong !== false); },
+    finale: function (kind, word) {
+      var g = curG() || G.game, n = $(g.over);
+      if (n) finale(n, { kind: kind || 'win', word: word || (kind === 'lose' ? 'Verloren' : kind === 'mid' ? '2. Platz' : 'Sieg!') });
+    },
+    stop: stopFinale, scan: scan
+  };
 })();
 
 </script>
